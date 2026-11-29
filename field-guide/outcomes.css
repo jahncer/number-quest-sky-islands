@@ -1,0 +1,117 @@
+.outcome-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(156px, 24vw, 235px);
+  overflow: hidden;
+  border: 1px solid #7e9b8c;
+  border-radius: 14px;
+  background: #74b6ad var(--backdrop) center 60% / cover;
+}
+.outcome-scene .outcome-caption {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  max-width: calc(100% - 1.4rem);
+  margin: 0;
+  padding: .4rem .75rem;
+  border: 1px solid #d1ae74;
+  border-radius: .65rem;
+  color: #263f39;
+  background: #fff5dc;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  line-height: 1.2;
+  box-shadow: 0 2px 5px #203d432d;
+}
+.outcome-art {
+  position: absolute;
+  inset: 0;
+}
+.outcome-art img {
+  position: absolute;
+  bottom: 10%;
+  left: 67%;
+  width: clamp(78px, 19%, 130px);
+  height: 62%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 3px #193c444d);
+}
+.outcome-sail { background-position: center 61%; }
+.outcome-sail .outcome-prop {
+  width: clamp(96px, 23%, 165px);
+  bottom: 21%;
+  left: 77%;
+  transform: translateX(-50%) scale(.86);
+}
+.at-dock .outcome-prop {
+  bottom: 15%;
+  left: 21%;
+  transform: translateX(-50%);
+}
+.outcome-art .outcome-bag { left: 74%; bottom: 5%; width: clamp(90px, 21%, 145px); }
+.outcome-deliver .outcome-prop { left: 70%; bottom: 31%; width: clamp(55px, 14%, 95px); }
+.outcome-scene + .success { margin: .6rem 0; }
+.outcome-result { width: min(100%, 48rem); }
+.outcome-result .success p { overflow-wrap: anywhere; }
+.maker-studio .harbor-console {
+  padding: .6rem .8rem;
+  color: #273e39;
+  background: #fbf1d7;
+  border: 1px solid #ba9968;
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+}
+.maker-studio .outcome-scene {
+  height: clamp(136px, 18vw, 180px);
+  border-radius: 14px 14px 0 0;
+}
+.maker-studio .harbor-console .maker-audition { margin-top: .35rem; }
+.maker-studio .outcome-caption { font-weight: 800; }
+.gg-finish:has(.outcome-scene) { display: block; }
+.gg-finish .outcome-scene { margin-bottom: .65rem; }
+.quiet .visual-replay { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .visual-replay { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .celebrating .outcome-prop { animation: var(--journey) var(--play-time, 1.5s) ease-in-out both; }
+  .outcome-sail { --journey: outcome-crossing; --play-time: 2.5s; }
+  .outcome-deliver { --journey: outcome-delivery; }
+  .outcome-load { --journey: outcome-loading; }
+  .outcome-file { --journey: outcome-filing; }
+  .outcome-discover { --journey: outcome-discovery; }
+  .outcome-drum { --journey: outcome-drumming; }
+}
+@keyframes outcome-crossing {
+  0%, 10% { left: 21%; bottom: 15%; transform: translateX(-50%) rotate(0deg); }
+  38% { bottom: 17%; transform: translateX(-50%) rotate(-2deg) scale(.97); }
+  66% { bottom: 16%; transform: translateX(-50%) rotate(1deg) scale(.92); }
+  100% { left: 77%; bottom: 21%; transform: translateX(-50%) scale(.86); }
+}
+@keyframes outcome-delivery {
+  0% { left: 14%; bottom: 12%; transform: translateX(-50%) rotate(-18deg); }
+  48% { bottom: 45%; transform: translateX(-50%) rotate(9deg); }
+  100% { left: 70%; bottom: 31%; }
+}
+@keyframes outcome-loading {
+  0% { left: 28%; transform: translate(-50%, -45%) rotate(-8deg); }
+  70% { transform: translate(-50%, -15%) rotate(3deg); }
+  100% { left: 67%; transform: translateX(-50%); }
+}
+@keyframes outcome-filing {
+  0% { left: 26%; transform: translateX(-50%) rotate(-24deg); }
+  75% { transform: translateX(-50%) rotate(6deg); }
+  100% { left: 67%; transform: translateX(-50%); }
+}
+@keyframes outcome-discovery {
+  0% { transform: translate(-50%, 12%) scale(.7); }
+  52% { transform: translate(-50%, -12%) scale(1.08); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes outcome-drumming {
+  0%, 47%, 85%, 100% { transform: translateX(-50%); }
+  22% { transform: translate(-50%, -18%) rotate(-7deg); }
+  66% { transform: translate(-50%, -11%) rotate(5deg); }
+}

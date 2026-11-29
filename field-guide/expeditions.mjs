@@ -9,9 +9,10 @@ import {
   fieldSource,
   guardianPortrait,
 } from "./worlds.mjs";
-import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=clear-cues-1";
+import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=path-outcomes-1";
 import { clueSceneView, clueSceneMove } from "./clue-scenes.mjs?v=clear-cues-1";
-import { makerSceneView, makerSceneMove, transferView, transferMove } from "./maker-scenes.mjs?v=clear-cues-1";
+import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove } from "./maker-scenes.mjs?v=path-outcomes-1";
+import { outcomeScene, animateOutcome } from "./outcomes.mjs";
 import { scaleView, scaleMove, practiceView, practiceMove } from "./practice-games.mjs?v=clear-cues-1";
 import { trailView, trailMove } from "./trail-games.mjs?v=clear-cues-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
@@ -33,7 +34,7 @@ import {
 import { speakOverMusic, stopSpeaking } from "../audio-mix.mjs";
 import { playNotes, stopNotes } from "./beat-audio.mjs";
 import { instrumentView, instrumentMove } from "./instruments.mjs?v=clear-cues-1";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=clear-cues-1";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=path-outcomes-1";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
@@ -328,24 +329,21 @@ function meter(step, count) {
 function workControls(step, r, i) {
   const a = r.answers[i],
     d = r.draft[i] || {};
-  if (a && !d.revising)
-    return (
-      '<div class="arrival"><img class="arrived-pip" alt="" src="./pip.webp"><div class="success"><b>' +
-      esc(a.type === "record" ? "Field note saved" : "You did it!") +
-      "</b><p>" +
-      esc(
-        a.type === "record"
-          ? a.text ||
-              (a.strokes?.length ? "Your drawing is in the family journal." : "Shared aloud or on paper.")
-          : a.type === "experiment"
-            ? a.text
-            : step.why,
-      ) +
-      '</p></div></div><div class="controls">' +
+  if (a && !d.revising) {
+    const launch = mission.id === "rhythm" && i === 0;
+    const controls = '<div class="controls">' +
       button("next", i === mission.steps.length - 1 ? "Finish expedition" : "Continue →", "", "primary") +
+      button("replay-outcome", launch ? "Replay launch" : "Watch again", "", launch ? "" : "visual-replay") +
       button("redo", "Try this step again") +
-      "</div>"
-    );
+      "</div>";
+    if (launch) return rhythmScene({ seq: a.seq || step.sequence }, controls);
+    const detail = a.type === "record"
+      ? a.text || (a.strokes?.length ? "Your drawing is in the family journal." : "Shared aloud or on paper.")
+      : a.type === "experiment" ? a.text : step.why;
+    return '<div class="outcome-result">' +
+      outcomeScene(mission.subject, a.type === "record" ? { title: "Field note saved!" } : {}) +
+      '<div class="success"><p>' + esc(detail) + "</p></div>" + controls + "</div>";
+  }
   if (isOpener(mission, i)) return firstView(mission.id, d);
   if (mission.id === "matter" && i === 1) return transferView(d);
   if (step.type === "choose" || step.type === "order") return trailView(mission, step, i, d);
@@ -447,10 +445,10 @@ function lesson(r) {
     '<h1 id="step-title" tabindex="-1">' +
     esc(title) +
     "</h1>" +
-    (sourceFirst ? notes : "") +
+    (sourceFirst && !answered ? notes : "") +
     workControls(step, r, i) +
     '<p class="response" id="feedback">' +
-    esc(message) +
+    esc(answered ? "" : message) +
     "</p>" +
     (answered
       ? ""
@@ -579,7 +577,7 @@ function speak() {
   if (!window.speechSynthesis) return;
   const stage = main.querySelector(".stage");
   const pieces = stage?.querySelectorAll(
-    "#step-title, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .maker-conductor li, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
+    "#step-title, .outcome-caption, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .harbor-console li, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
   );
   const text = [
     ...new Set(
@@ -606,12 +604,14 @@ function lessonAction(act, val) {
   }
   if (!step) return;
   const draft = r.draft[i] || {};
-  const commit = (answer) =>
+  const commit = (answer) => {
     save((p) => {
       p.answers[i] = answer;
       if (p.draft[i]) delete p.draft[i].revising;
       p.review = "";
     }, true);
+    return true;
+  };
   const hint = (txt) => {
     message = txt;
     save((p) => {
@@ -651,8 +651,7 @@ function lessonAction(act, val) {
     return;
   }
   if (act === "ink-save" && draft.strokes?.length) {
-    commit({ type: "record", strokes: draft.strokes, text: draft.text || "" });
-    return;
+    return commit({ type: "record", strokes: draft.strokes, text: draft.text || "" });
   }
   if (act === "next" || act === "previous") {
     demoOpen = false;
@@ -668,8 +667,8 @@ function lessonAction(act, val) {
         : trailMove(mission, step, i, draft, act, val);
     if (Object.keys(move).length) {
       if (move.notes) {
-        const strip = act === "maker-hear" ? "cue" : act === "maker-play" ? "mine" : undefined;
-        playNotes(move.notes, { strip, explicit: Boolean(strip), action: act });
+        const strip = act === "maker-hear" ? "cue" : ["maker-play", "maker-send"].includes(act) ? "mine" : undefined;
+        playNotes(move.notes, { strip, explicit: act === "maker-hear" || act === "maker-play", action: act });
       }
       if (move.draft || move.answer || move.hint)
         save((p) => {
@@ -682,7 +681,7 @@ function lessonAction(act, val) {
           if (move.hint) p.hints[i] = true;
         }, true);
       message = move.hint || move.message || "";
-      return;
+      return Boolean(move.answer);
     }
   }
   if (["plot", "experiment", "compose"].includes(step.type)) {
@@ -692,10 +691,7 @@ function lessonAction(act, val) {
       return;
     }
     const move = instrumentMove(step, draft, act, val);
-    if (move.answer) {
-      commit(move.answer);
-      return;
-    }
+    if (move.answer) return commit(move.answer);
     if (move.draft) {
       if (act === "beat") playNotes([val]);
       save((p) => {
@@ -722,7 +718,7 @@ function lessonAction(act, val) {
     case "check-build": {
       const count = draft.count || 0;
       const needsMore = count < step.goal;
-      if (count === step.goal) commit({ type: "build", count });
+      if (count === step.goal) return commit({ type: "build", count });
       else if (mission.id === "water") {
         const retry = needsMore ? "Place another fresh drop." : "Use Undo one to return a drop.";
         hint(`You marked ${count} of the 100 drops. The field note tells how many are fresh. ${retry}`);
@@ -738,8 +734,7 @@ function lessonAction(act, val) {
         message = "Type your idea above, or choose Draw or Aloud or on paper.";
         break;
       }
-      commit({ type: "record", text: (draft.text || "").trim(), shared: act === "share" });
-      break;
+      return commit({ type: "record", text: (draft.text || "").trim(), shared: act === "share" });
     case "next":
       if (r.answers[i])
         save((p) => {
@@ -776,6 +771,16 @@ function activate(act, val = "") {
     return;
   }
   stopSpeaking();
+  if (act === "replay-outcome") {
+    const scene = main.querySelector("[data-outcome]");
+    if (mission?.id === "rhythm" && row().index === 0 && scene) {
+      const beats = row().answers[0]?.seq ?? mission.steps[0].sequence;
+      playNotes(notesFor(beats), { explicit: true, strip: "mine", action: act });
+    }
+    animateOutcome(scene);
+    return;
+  }
+  let earned = false;
   message = "";
   const previousPip = main.querySelector(".investigator-pip")?.style.left;
   const oldTitle = main.querySelector("#step-title")?.textContent;
@@ -800,6 +805,7 @@ function activate(act, val = "") {
     if (act === "reset-rehearsal" && practiceBattle) rehearsal = {};
     else {
       const move = guardianMove(guardian, getGuardianRow(), act, val);
+      earned = move.finished === true;
       if (move.notes) playNotes(move.notes, {
         strip: act === "guardian-listen" ? "guardian" : undefined,
         explicit: act === "guardian-listen",
@@ -819,13 +825,23 @@ function activate(act, val = "") {
     const old = boatState(row()).site;
     change(who, (s) => {
       const p = progress(s, "dock");
+      const before = boatState(p).phase;
       if (moveBoat(p, act, val)) visit(s);
+      earned = before === 3 && boatState(p).phase === 4;
       s.missions.dock = p;
     });
     if (act === "ring") playNotes(["Bell", "Bell"], { explicit: true, action: act });
     if (act === "land") main.dataset.oldSite = String(old ?? 1);
-  } else if (mission) lessonAction(act, val);
+  } else if (mission) earned = lessonAction(act, val) === true;
   render();
+  if (earned) {
+    const scene = main.querySelector("[data-outcome]");
+    scene?.querySelector(".outcome-caption")?.focus({ preventScroll: true });
+    animateOutcome(scene);
+    const detail = main.querySelector(".outcome-result .success p")?.textContent;
+    if (detail) emit(detail);
+    return;
+  }
   if (
     act === "clue-inspect" &&
     mission?.id === "dispatch" &&

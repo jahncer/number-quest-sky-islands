@@ -185,33 +185,7 @@
   padding-inline: 0.85rem;
   border: 2px solid #83a298;
 }
-.maker-conductor {
-  position: relative;
-  display: grid;
-  grid-template-columns: clamp(56px, 12vw, 102px) minmax(0, 1fr);
-  align-items: end;
-  padding: 0.85rem;
-  gap: 0.65rem;
-  border-radius: 16px;
-  background: #f1e0b8;
-  background-image:
-    linear-gradient(90deg, #f7e5bf52, #f8eccbdc 26%, #fff2d4f2 80%), url("./maker-wharf.webp");
-  background-size: cover;
-  background-position: center 61%;
-  border: 1px solid #c29c65;
-}
-.maker-conductor > img {
-  display: block;
-  width: 100%;
-  max-height: 118px;
-  object-fit: contain;
-  object-position: bottom;
-  transform-origin: center bottom;
-}
-.maker-conductor > div {
-  min-width: 0;
-}
-.maker-conductor strong,
+.harbor-console strong,
 .maker-myscore strong {
   display: block;
   color: #433c38;
@@ -318,21 +292,9 @@
     transform: rotate(12deg);
   }
 }
-@keyframes maker-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  45% {
-    transform: translateY(-5px) rotate(-3deg);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   body:not(.quiet) .maker-workbench:has(.scale[aria-label="Scale reading covered"]) .maker-glass {
     animation: maker-swish 0.45s ease-in-out;
-  }
-  body:not(.quiet) .maker-conductor .conducting {
-    animation: maker-bob 0.3s ease-out;
   }
 }
 /* Mark the beat throughout its full count, including rests and reduced-motion play. */
@@ -351,11 +313,6 @@
   background: #eef7ec;
 }
 @media (max-width: 410px) {
-  .maker-conductor {
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 0.4rem;
-    padding: 0.6rem 0.45rem;
-  }
   .maker-score-beat small {
     font-size: 0.65rem;
   }

@@ -1,4 +1,5 @@
 import { button, esc } from "./ui.mjs";
+import { outcomeScene } from "./outcomes.mjs";
 
 const predictions = [
   ["less", "Less than 230 g"],
@@ -170,7 +171,7 @@ const beatDirections = [
   "Press Clap to add the hand clap.",
   "Press Ring to add the bell.",
 ];
-function rhythmScene(d) {
+export function rhythmScene(d, resultControls = "") {
   const seq = performance(d);
   const next = nextBeat(seq);
   const fix = next < seq.length;
@@ -219,30 +220,27 @@ function rhythmScene(d) {
         "</b></button>",
     )
     .join("");
-  return (
-    '<section class="maker-scene maker-studio"><p class="maker-goal">Play Pip’s cue to hear the four beats. Then copy them with the pads below, at your own speed.</p><div class="maker-conductor"><img src="./field-guide/heron.webp" alt=""' +
-    (seq.length ? ' class="conducting"' : "") +
-    "><div><strong>Pip’s cue</strong>" +
-    score(rhythm, false) +
-    button("maker-hear", "Play Pip’s cue", "", "maker-audition") +
-    "</div></div>" +
-    '<p class="maker-direct">' +
-    (next === 4
-      ? "Your four beats match! Press Signal the crew to launch."
-      : (fix ? "Beat " + (next + 1) + " has " + seq[next] + ". " : "Beat " + (next + 1) + " of 4. ") +
-        beatDirections[next] + (fix ? " That changes just this beat." : "")) +
-    '</p><div class="maker-pads" role="group" aria-label="Instrument pads">' +
-    pads +
-    '</div><div class="maker-myscore"><strong>Your signal</strong>' +
-    score(seq, true) +
-    '</div><div class="controls">' +
+  const direction = next === 4
+    ? "Your four beats match! Press Signal the crew to launch."
+    : (fix ? "Beat " + (next + 1) + " has " + seq[next] + ". " : "Beat " + (next + 1) + " of 4. ") +
+      beatDirections[next] + (fix ? " That changes just this beat." : "");
+  const input = resultControls ? "" :
+    '<p class="maker-direct">' + direction + '</p><div class="maker-pads" role="group" aria-label="Instrument pads">' + pads + '</div>';
+  const controls = resultControls || '<div class="controls">' +
     button("maker-undo", "Undo last beat", "", "", seq.length ? "" : "disabled") +
     button("maker-play", "Hear my signal", "", "", seq.length ? "" : "disabled") +
-    button("maker-send", "Signal the crew", "", "primary", seq.length === 4 ? "" : "disabled") +
-    "</div></section>"
-  );
+    button("maker-send", "Signal the crew", "", "primary", seq.length === 4 ? "" : "disabled") + '</div>';
+  const goal = resultControls
+    ? "Replay the crossing, or press Continue when you’re ready."
+    : "Play Pip’s cue to hear the four beats. Then copy them with the pads below, at your own speed.";
+  return '<section class="maker-scene maker-studio"><p class="maker-goal">' + goal + '</p>' +
+    outcomeScene("musicLaunch", { waiting: !resultControls }) +
+    '<div class="harbor-console"><strong>Pip’s cue</strong>' + score(rhythm, false) +
+    (resultControls ? "" : button("maker-hear", "Play Pip’s cue", "", "maker-audition")) +
+    '</div>' + input + '<div class="maker-myscore"><strong>Your signal</strong>' +
+    score(seq, true) + '</div>' + controls + '</section>';
 }
-function notesFor(seq) {
+export function notesFor(seq) {
   return seq.map((note) => instruments[note][0]);
 }
 function rhythmMove(d, act, val) {

@@ -1,4 +1,5 @@
 import { esc, button } from "./ui.mjs";
+import { outcomeScene } from "./outcomes.mjs";
 const charts = [
   {
     name: "Pip’s practice cove",
@@ -124,10 +125,12 @@ export function boatScreen(row, state) {
   const msg = '<p id="boat-feedback" class="response">' + esc(b.message) + "</p>";
   if (b.phase === 4)
     return (
-      '<div class="finish"><h2 id="step-title" tabindex="-1">Captain’s route saved</h2><p>' +
+      '<div class="finish"><h2 id="step-title" tabindex="-1">Captain’s route saved</h2>' +
+      outcomeScene("geography", { title: "Your ferry made the crossing!" }) + "<p>" +
       esc(row.portfolio?.route) +
       "</p><p>Your explanation is in the family journal. The heron has another river to explore.</p>" +
       button("boat-next", "Try a new river", "", "primary") +
+      " " + button("replay-outcome", "Watch again", "", "visual-replay") +
       " " +
       button("free", "Back to the toy ferry") +
       "</div>"

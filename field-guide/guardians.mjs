@@ -1,5 +1,6 @@
 import { subjects } from "./library.mjs?v=sky-worlds-1";
 import { button, esc, link, url } from "./ui.mjs";
+import { outcomeScene } from "./outcomes.mjs";
 
 export const guardianInfo = {
   math: {
@@ -301,7 +302,7 @@ export function guardianView(key, row = {}, practice = false) {
   if (row.finished) {
     return (
       '<section class="gg-stage gg-finish">' +
-      portrait(key) +
+      outcomeScene(key) +
       '<div><p class="step-label">' +
       (practice ? "Practice complete" : "Guardian seal earned") +
       '</p><h2 id="step-title" tabindex="-1">' +
@@ -313,6 +314,7 @@ export function guardianView(key, row = {}, practice = false) {
         ? bandScore(picks, -1, false) + control("listen", "Play my signal", "") + " "
         : "") +
       link("Back to " + subjects[key].place, url("subject", key), "primary") +
+      " " + button("replay-outcome", "Watch again", "", "visual-replay") +
       "</div></section>"
     );
   }
