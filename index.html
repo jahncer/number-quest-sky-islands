@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#f8f6ff">
   <title>Number Quest · Sky Islands</title>
   <link rel="icon" href="./star.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=playtest-2">
-  <script type="module" src="./game.mjs?v=playtest-2"></script>
-  <script type="module" src="./music.mjs?v=default-on"></script>
+  <link rel="stylesheet" href="./styles.css?v=worlds-1">
+  <script type="module" src="./game.mjs?v=worlds-1"></script>
+  <script type="module" src="./music.mjs?v=worlds-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to game</a>
@@ -20,7 +20,7 @@
         <span>Number Quest</span>
       </button>
       <div class="header-actions">
-        <button class="music-toggle" id="music-toggle" type="button" aria-pressed="true" aria-label="Background music" title="Above the Clouds">
+        <button class="music-toggle" id="music-toggle" type="button" aria-pressed="true" aria-label="Background music" title="Gates of the Sky">
           <span class="music-note" aria-hidden="true">♫</span><span class="music-label">Music</span>
         </button>
         <div class="star-count" id="star-count" aria-live="polite"></div>
@@ -28,7 +28,7 @@
     </div>
   </header>
   <main class="shell" id="main" tabindex="-1"></main>
-  <audio id="soundtrack" src="./sky-islands-theme.mp3" preload="none" loop></audio>
+  <audio id="soundtrack" src="./adventure-theme.mp3" preload="none" loop></audio>
   <div class="sr-only" id="music-status" role="status"></div>
   <div class="sr-only" id="announcement" role="status" aria-live="polite"></div>
   <noscript>Number Quest needs JavaScript to play. Enable it in your browser and reload.</noscript>

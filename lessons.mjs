@@ -116,12 +116,101 @@ const clueFormats = [
   "Type the larger fraction, like 1/4 or “one quarter.”"
 ];
 
+const campaignLessons = {
+  "same-size": clueLessons[0],
+  "compare": clueLessons[5],
+  "order": {
+    title: "The order of the moves matters",
+    example: "2² + 3 × 5 = 19",
+    steps: ["First work out any parentheses, then powers such as 2² = 4.",
+      "Do the multiplication or division next. Here 3 × 5 is 15.",
+      "Finish with addition or subtraction from left to right. Here 4 + 15 is 19."]
+  },
+  "common-pieces": {
+    title: "Trade for pieces of the same size",
+    example: "1/2 + 1/3 = 3/6 + 2/6 = 5/6",
+    steps: ["You can split both halves and thirds into sixths. Look for a number that both denominators divide into.",
+      "To turn 1/2 into sixths, multiply both numbers by 3. To turn 1/3 into sixths, multiply both by 2.",
+      "Now add or subtract just the top numbers. Keep the bottom number because the pieces are still sixths."]
+  },
+  "decimal-columns": {
+    title: "Make the decimal points line up",
+    example: "5.2 − 1.43 = 5.20 − 1.43 = 3.77",
+    steps: ["Write 5.2 as 5.20. Adding a zero at the end keeps the amount the same.",
+      "Line up the decimal points so ones go with ones, and tenths go with tenths.",
+      "Work from right to left. Trade one tenth for ten hundredths if you need to subtract more hundredths."]
+  },
+  "fraction-scale": {
+    title: "Find one equal share, then count the shares you need",
+    example: "20 × 2/5 = 8",
+    steps: ["The bottom number tells you how many equal groups. Divide 20 by 5 to make groups of 4.",
+      "The top number tells you how many groups to take. Two groups of 4 make 8.",
+      "For a fraction times a fraction, multiply the two top numbers and the two bottom numbers."]
+  },
+  "share-decimal": {
+    title: "Split the number into easier parts",
+    example: "10.4 ÷ 2 = 5.2",
+    steps: ["Split 10.4 into 10 and 0.4. Both are easy to halve.",
+      "Half of 10 is 5, and half of 0.4 is 0.2. Add the two shares to get 5.2."]
+  },
+  "percent": {
+    title: "Use a percent you already know",
+    example: "15% of 80 is 12",
+    steps: ["Ten percent means one tenth. One tenth of 80 is 8.",
+      "Five percent is half of ten percent, so 5% of 80 is 4.",
+      "Add those parts: 8 + 4 = 12."]
+  },
+  "inverse-percent": {
+    title: "Build the whole from equal percent pieces",
+    example: "If 25% is 6, then 100% is 24.",
+    steps: ["Ask how many 25% pieces make 100%. It takes four.",
+      "Each piece is worth 6. Put four together to get 6 × 4 = 24."]
+  },
+  "signed": {
+    title: "Picture a number line with zero in the middle",
+    example: "3 − 8 = −5",
+    steps: ["Start at 3 and move eight spaces left. Three spaces take you to zero.",
+      "You still have five spaces to go. That takes you to −5.",
+      "For a multiplication such as −2 × 4, picture four jumps of two spaces left."]
+  },
+  "divide-fraction": {
+    title: "Ask how many shares fit in the starting amount",
+    example: "3/4 ÷ 1/2 = 3/4 × 2/1 = 3/2",
+    steps: ["Dividing by one half asks how many half-size pieces fit. There are two halves in one whole.",
+      "Multiply by 2, which is what you get by flipping 1/2 to 2/1.",
+      "Three fourths holds one full half plus another half of a half, so it holds 1 1/2 half-size pieces."]
+  },
+  "decimal-product": {
+    title: "Break a decimal into useful pieces",
+    example: "3.6 × 1.5 = 3.6 + 1.8 = 5.4",
+    steps: ["Split 1.5 into one whole and one half.",
+      "One group of 3.6 is 3.6. Half a group is 1.8.",
+      "Add the parts. This is the same idea as multiplying with whole numbers and fractions."]
+  },
+  "linked-bank": {
+    title: "A rune keeps its value in every row",
+    example: "If A + B = 10 and A − B = 4, try A = 7 and B = 3.",
+    steps: ["List pairs from the bank that add to 10. Keep digits separate so each digit has one rune.",
+      "Only keep a pair that also works in the subtraction row. Here 7 + 3 = 10 and 7 − 3 = 4.",
+      "Carry each rune's value to its other rows. Check every row from both sides before you submit."]
+  }
+};
+
+const campaignFormats = {
+  whole: "Use a whole number, like 24 or “twenty-four.”",
+  decimal: "Use a decimal like 1.75, or spell the digits out as “one point seven five.”",
+  fraction: "Use a fraction like 7/4, a mixed number like 1 3/4, or an equal decimal.",
+  signed: "For a negative number, include a minus sign, like -8 or -0.6. “Minus eight” works too."
+};
+
 export function lessonFor(round, index) {
+  if (round.lesson && campaignLessons[round.lesson]) return campaignLessons[round.lesson];
   if (round.kind === "entry") return clueLessons[index];
   if (round.kind !== "trail") return otherLessons[round.kind];
   return trailLessons[round.operation.includes("⅓") ? "fraction" : round.operation[0]];
 }
 
 export function answerFormat(round, index) {
+  if (round.format && campaignFormats[round.format]) return campaignFormats[round.format];
   return round.kind === "trail" ? "Use a whole number, like 24 or “twenty-four.”" : clueFormats[index];
 }

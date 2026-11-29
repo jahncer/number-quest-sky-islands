@@ -2,7 +2,12 @@ const soundtrack = document.querySelector("#soundtrack");
 const toggle = document.querySelector("#music-toggle");
 const status = document.querySelector("#music-status");
 const preferenceKey = "number-quest-music";
+const tracks = {
+  adventure: { file: "./adventure-theme.mp3", title: "Gates of the Sky" },
+  boss: { file: "./guardian-theme.mp3", title: "Guardian Run" }
+};
 let enabled = true;
+let scene = "adventure";
 
 try {
   enabled = localStorage.getItem(preferenceKey) !== "off";
@@ -26,7 +31,17 @@ function tryPlaying() {
   });
 }
 
+function updateScene() {
+  const next = document.body.dataset.scene;
+  if (!tracks[next] || next === scene) return;
+  scene = next;
+  soundtrack.src = tracks[scene].file;
+  toggle.title = tracks[scene].title;
+  tryPlaying();
+}
+
 soundtrack.addEventListener("error", reportError);
+document.addEventListener("number-quest:scene", updateScene);
 toggle.addEventListener("click", () => {
   enabled = !enabled;
   status.textContent = "";
@@ -50,4 +65,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 updateToggle();
+updateScene();
 tryPlaying();

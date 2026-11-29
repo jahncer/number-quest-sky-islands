@@ -1,18 +1,21 @@
-import { levels, checkAnswer } from "./engine.mjs?v=playtest-2";
-import { answerFormat, lessonFor } from "./lessons.mjs";
+import { checkAnswer } from "./engine.mjs?v=worlds-1";
+import { answerFormat, lessonFor } from "./lessons.mjs?v=worlds-1";
+import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs";
 
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
 const live = document.querySelector("#announcement");
 const storageKey = "number-quest-sky-islands-v1";
 const icons = { clues: "?", trail: "↝", fractions: "½", sums: "+", equations: "=" };
+const islandCount = worlds.reduce((count, world) => count + world.islands.length, 0);
 const progress = readProgress();
+let mapWorld = worlds.filter((world) => isWorldOpen(world.index, progress)).at(-1);
 let game = null;
 
 function readProgress() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  return Object.fromEntries(levels.map((level) => {
+  return Object.fromEntries(campaignLevels.map((level) => {
     const count = saved?.[level.id];
     return [level.id, Number.isInteger(count) ? Math.max(0, Math.min(count, level.rounds.length)) : 0];
   }));
@@ -29,11 +32,7 @@ function safe(text) {
 }
 
 function stars() {
-  return levels.filter((level) => progress[level.id] === level.rounds.length).length;
-}
-
-function nextUnfinished() {
-  return levels.find((level) => progress[level.id] < level.rounds.length);
+  return campaignLevels.filter((level) => !level.isBoss && isComplete(level, progress)).length;
 }
 
 function islandUrl(level) {
@@ -45,10 +44,11 @@ function islandUrl(level) {
 
 function islandFromUrl() {
   const id = new URLSearchParams(location.search).get("island");
-  return levels.find((level) => level.id === id);
+  return campaignLevels.find((level) => level.id === id && isLevelOpen(level, progress));
 }
 
 function openIsland(level) {
+  if (!isLevelOpen(level, progress)) return;
   if (game && history.state?.numberQuestMapBehind) {
     history.replaceState({ numberQuestMapBehind: true }, "", islandUrl(level));
   } else {
@@ -74,6 +74,7 @@ function backToMap() {
 
 function start(level) {
   const saved = progress[level.id];
+  mapWorld = worlds[level.world];
   game = { level, index: saved < level.rounds.length ? saved : 0, reward: false };
   newRound();
   render(true);
@@ -107,37 +108,69 @@ function isSlot(token) {
 }
 
 function renderMap() {
-  const ready = nextUnfinished();
+  const ready = nextQuest(progress, mapWorld.index) ?? nextQuest(progress);
   const buttonText = ready
-    ? (Object.values(progress).some(Boolean) ? "Continue adventure" : "Start adventure")
+    ? (ready.isBoss ? `Face ${ready.name}` : Object.values(progress).some(Boolean) ? "Continue adventure" : "Start adventure")
     : "Play again";
   return `
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <h1 id="page-title" tabindex="-1">The Sky <span>Islands</span></h1>
-        <p>Solve puzzles, find the five lost sky stars, and bring the islands back to life.</p>
-        <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? levels[0]).id)}">
-          <span aria-hidden="true">✦</span> ${buttonText}
+        <p>Find the sky stars, outsmart the guardians, and open the way to three worlds.</p>
+        <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? mapWorld.islands[0]).id)}">
+          <span aria-hidden="true">✦</span> ${safe(buttonText)}
         </button>
       </div>
     </section>
-    <section class="map" aria-labelledby="map-title">
+    <section class="map world-region world-${mapWorld.id}" aria-labelledby="map-title">
       <div class="map-title">
-        <h2 id="map-title">Island map</h2>
-        <p>Choose any island. Finish its puzzles to earn a star.</p>
+        <h2 id="map-title" tabindex="-1">World map</h2>
+        <p>Earn every star in a world to face its guardian.</p>
       </div>
-      <div class="map-grid">${levels.map(renderIsland).join("")}</div>
+      <nav class="worlds" aria-label="Adventure worlds">${worlds.map(renderWorldChoice).join("")}</nav>
+      <div class="world-heading">
+        <div><h3>${safe(mapWorld.name)}</h3><p>${safe(mapWorld.description)}</p></div>
+        <span class="world-count">${mapWorld.islands.filter((level) => isComplete(level, progress)).length} / ${mapWorld.islands.length} stars</span>
+      </div>
+      <div class="map-grid">${mapWorld.islands.map(renderIsland).join("")}</div>
+      ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
     </section>`;
+}
+
+function renderWorldChoice(world) {
+  const unlocked = isWorldOpen(world.index, progress);
+  const cleared = isComplete(world.boss, progress);
+  const detail = unlocked ? (cleared ? "Guardian defeated" : world.difficulty) : `Defeat ${worlds[world.index - 1].boss.name} to unlock`;
+  return `<button class="world-choice world-${world.id}" type="button" data-action="world" data-world="${world.index}"
+    ${mapWorld === world ? 'aria-current="step"' : ""} ${unlocked ? "" : "disabled"}>
+    <span class="world-symbol" aria-hidden="true">${unlocked ? world.boss.emblem : "🔒"}</span>
+    <span><strong>${safe(world.name)}</strong><small>${safe(detail)}</small></span>
+  </button>`;
+}
+
+function renderBossGate(world) {
+  const { boss } = world;
+  const open = isLevelOpen(boss, progress);
+  const cleared = isComplete(boss, progress);
+  return `<section class="boss-gate" aria-labelledby="boss-gate-title">
+    <div class="guardian-art" aria-hidden="true"></div>
+    <div class="boss-gate-copy">
+      <span class="boss-tag">${cleared ? "Guardian defeated" : "Boss challenge"}</span>
+      <h3 id="boss-gate-title">${safe(boss.name)}</h3>
+      <p>${open ? safe(boss.story) : "Finish all five islands in this world to open the guardian gate."}</p>
+      <button class="primary boss-button" type="button" data-action="start" data-level="${boss.id}" ${open ? "" : "disabled"}>${cleared ? "Replay battle" : open ? `Face ${safe(boss.name)}` : "Gate locked"}</button>
+    </div>
+  </section>`;
 }
 
 function renderIsland(level) {
   const count = progress[level.id];
   const complete = count === level.rounds.length;
   const label = `${level.name}, ${level.skill}, ${count} of ${level.rounds.length} solved`;
-  return `<button class="island-card ${safe(level.id)}" type="button" data-action="start" data-level="${safe(level.id)}" aria-label="${safe(label)}">
+  return `<button class="island-card ${safe(level.theme)}" type="button" data-action="start" data-level="${safe(level.id)}" aria-label="${safe(label)}">
     <span class="tile-art" aria-hidden="true">
-      <span class="tile-icon">${icons[level.id]}</span>
+      <span class="tile-icon">${icons[level.theme]}</span>
       ${complete ? '<span class="tile-star">★</span>' : ""}
     </span>
     <span class="tile-copy">
@@ -149,31 +182,52 @@ function renderIsland(level) {
 }
 
 function renderPlay() {
-  const { level, index, reward } = game;
-  return `<div class="play ${safe(level.id)}">
+  const { level, index, reward, status } = game;
+  const world = worlds[level.world];
+  const broken = Math.min(level.rounds.length, index + (status === "correct" ? 1 : 0));
+  return `<div class="play ${safe(level.theme)} world-${world.id}">
     <button class="back" type="button" data-action="map">Back to map</button>
-    <div class="play-header">
-      <span class="play-icon" aria-hidden="true">${icons[level.id]}</span>
-      <div><h1 id="page-title" tabindex="-1">${safe(level.name)}</h1><p>${safe(level.skill)}</p></div>
+    ${level.isBoss ? `<div class="boss-arena">
+      <div class="guardian-art" aria-hidden="true"></div>
+      <div class="boss-arena-copy">
+        <p class="arena-kicker">${safe(world.name)} guardian</p>
+        <h1 id="page-title" tabindex="-1">${safe(level.name)}</h1>
+        <p>${safe(level.story)}</p>
+        <div class="shield-status" role="progressbar" aria-label="Guardian shields remaining"
+          aria-valuemin="0" aria-valuemax="${level.rounds.length}" aria-valuenow="${level.rounds.length - broken}">
+          ${level.rounds.map((_, i) => `<span class="${i < broken ? "broken" : ""}" aria-hidden="true"></span>`).join("")}
+        </div>
+        <p class="shield-label">${reward ? "Guardian defeated" : `Trial ${index + 1} of ${level.rounds.length} · ${level.rounds.length - broken} shields left`}</p>
+      </div>
+    </div>` : `<div class="play-header">
+      <span class="play-icon" aria-hidden="true">${icons[level.theme]}</span>
+      <div><h1 id="page-title" tabindex="-1">${safe(level.name)}</h1><p>${safe(world.name)} · ${safe(level.skill)}</p></div>
       <span class="round-label">${reward ? "Star found" : `Puzzle ${index + 1} of ${level.rounds.length}`}</span>
-    </div>
+    </div>`}
     <div class="step-track" aria-hidden="true">
-      ${level.rounds.map((_, i) => `<span class="${i < index || reward ? "past" : i === index ? "current" : ""}"></span>`).join("")}
+      ${level.rounds.map((_, i) => `<span class="${i < broken || reward ? "past" : i === index ? "current" : ""}"></span>`).join("")}
     </div>
     ${reward ? renderReward() : renderRound(currentRound())}
   </div>`;
 }
 
 function renderReward() {
-  const ready = nextUnfinished();
+  const { level } = game;
+  const ready = nextQuest(progress, level.world);
+  const unlocked = level.isBoss ? worlds[level.world + 1] : null;
+  const lastBattle = level.isBoss && !unlocked;
+  const title = lastBattle ? "You saved the Sky Islands!" : level.isBoss ? `${level.name} defeated!` : "You found a sky star!";
+  const description = lastBattle ? "All three guardians are defeated. The Sky Islands can fly in peace again."
+    : unlocked ? `The gate to ${unlocked.name} is open. Harder puzzles await!`
+      : `You solved every puzzle on ${level.name}. ${stars()} of ${islandCount} sky stars are shining.`;
   return `<section class="puzzle-card reward" aria-labelledby="puzzle-title">
-    <div class="reward-icon" aria-hidden="true">★</div>
-    <h2 id="puzzle-title" tabindex="-1">${ready ? "You found a sky star!" : "You saved the Sky Islands!"}</h2>
-    <p>${ready ? `You solved every puzzle on ${safe(game.level.name)}. ${stars()} of ${levels.length} sky stars are shining.`
-      : "All five sky stars are shining again. Replay any island whenever you like."}</p>
+    <div class="reward-icon" aria-hidden="true">${level.isBoss ? level.emblem : "★"}</div>
+    <h2 id="puzzle-title" tabindex="-1">${safe(title)}</h2>
+    <p>${safe(description)}</p>
     <div class="actions">
-      ${ready ? `<button class="primary" type="button" data-action="start" data-level="${safe(ready.id)}">Visit ${safe(ready.name)}</button>` : ""}
-      <button class="${ready ? "secondary" : "primary"}" type="button" data-action="map">Back to island map</button>
+      ${unlocked ? `<button class="primary" type="button" data-action="world" data-world="${unlocked.index}">Enter ${safe(unlocked.name)}</button>`
+        : ready ? `<button class="primary" type="button" data-action="start" data-level="${safe(ready.id)}">${ready.isBoss ? "Face" : "Visit"} ${safe(ready.name)}</button>` : ""}
+      <button class="${ready || unlocked ? "secondary" : "primary"}" type="button" data-action="map">Back to map</button>
     </div>
   </section>`;
 }
@@ -193,7 +247,9 @@ function renderRound(round) {
     ${content}
     <div class="actions">
       ${solved
-        ? `<button class="primary" type="button" data-action="next" id="next">${game.index + 1 === game.level.rounds.length ? "Collect star" : "Next puzzle"}</button>`
+        ? `<button class="primary" type="button" data-action="next" id="next">${game.level.isBoss
+          ? (game.index + 1 === game.level.rounds.length ? "Open the gate" : "Next trial")
+          : game.index + 1 === game.level.rounds.length ? "Collect star" : "Next puzzle"}</button>`
         : `<button class="primary" type="submit" id="check" ${hasAnswer(round) ? "" : "disabled"}>Check answer</button>
           <button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${game.showLesson ? "Hide example" : "Show me how"}</button>
           ${["match", "sum", "bank"].includes(round.kind) ? '<button class="text-action" type="button" data-action="clear">Clear</button>' : ""}`}
@@ -316,8 +372,13 @@ function check(round) {
 }
 
 function render(move, focus = null) {
-  starCount.innerHTML = `<span aria-hidden="true">★</span> ${stars()} / ${levels.length} stars`;
+  starCount.innerHTML = `<span aria-hidden="true">★</span> ${stars()} / ${islandCount} stars`;
   main.innerHTML = game ? renderPlay() : renderMap();
+  const scene = game?.level.isBoss && !game.reward ? "boss" : "adventure";
+  if (document.body.dataset.scene !== scene) {
+    document.body.dataset.scene = scene;
+    document.dispatchEvent(new Event("number-quest:scene"));
+  }
   if (move) {
     window.scrollTo(0, 0);
     main.querySelector(game?.reward ? "#puzzle-title" : "#page-title").focus({ preventScroll: true });
@@ -356,14 +417,22 @@ main.addEventListener("input", (event) => {
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
-  const { action, level, side, card, number, slot, focus } = button.dataset;
+  const { action, level, side, card, number, slot, focus, world: worldIndex } = button.dataset;
   if (action === "map") {
     backToMap();
     return;
   }
   if (action === "start") {
-    const choice = levels.find((item) => item.id === level);
+    const choice = campaignLevels.find((item) => item.id === level);
     if (choice) openIsland(choice);
+    return;
+  }
+  if (action === "world") {
+    const choice = worlds[Number(worldIndex)];
+    if (!choice || !isWorldOpen(choice.index, progress)) return;
+    mapWorld = choice;
+    if (game) backToMap();
+    else render(false, "#map-title");
     return;
   }
   if (!game || game.reward) return;
@@ -431,4 +500,7 @@ if (initialIsland) {
     history.replaceState(null, "", islandUrl());
     openIsland(initialIsland);
   } else start(initialIsland);
-} else render(false);
+} else {
+  if (new URLSearchParams(location.search).has("island")) history.replaceState(null, "", islandUrl());
+  render(false);
+}

@@ -84,6 +84,13 @@ class Fraction {
     const text = input.trim().toLowerCase().replace(/−/g, "-");
     if (Object.hasOwn(fractionGlyphs, text)) return new Fraction(...fractionGlyphs[text]);
 
+    const mixed = text.match(/^([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+    if (mixed) {
+      const [, sign, whole, top, bottom] = mixed;
+      if (Number(top) >= Number(bottom)) throw new Error("Invalid mixed number");
+      return new Fraction((sign === "-" ? -1 : 1) * (Number(whole) * Number(bottom) + Number(top)), Number(bottom));
+    }
+
     const writtenFraction = text.match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
     if (writtenFraction) return new Fraction(Number(writtenFraction[1]), Number(writtenFraction[2]));
 
@@ -93,8 +100,9 @@ class Fraction {
       const sign = decimal[1] === "-" ? -1 : 1;
       return new Fraction(sign * Number(decimal[2] + digits), 10 ** digits.length);
     }
-    const words = readNumberWords(text);
-    if (words) return words;
+    const negative = text.match(/^(?:minus|negative)\s+(.+)$/);
+    const words = readNumberWords(negative ? negative[1] : text);
+    if (words) return negative ? new Fraction(-words.n, words.d) : words;
     throw new Error("Invalid answer");
   }
 
@@ -210,7 +218,10 @@ function checkAnswer(round, value) {
 
       case "bank": {
         if (!value || typeof value !== "object") return false;
-        if (Object.keys(value).sort().join(",") !== "a,b,c,d") return false;
+        const keys = new Set(round.rows.flatMap(({ left, right }) => [...left, ...right])
+          .filter((token) => typeof token === "string" && token.startsWith("@"))
+          .map((token) => token.slice(1)));
+        if (Object.keys(value).length !== keys.size || [...keys].some((key) => !Object.hasOwn(value, key))) return false;
         const used = Object.values(value);
         if (new Set(used).size !== round.bank.length || used.some((digit) => !round.bank.includes(digit))) return false;
         return round.rows.every((row) => evaluateEquation(row.left, row.right, value));
