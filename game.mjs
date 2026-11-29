@@ -1,15 +1,17 @@
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
-import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, restoreProgress, worlds } from "./campaign.mjs?v=sky-courier-1";
+import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=sky-courier-1";
 import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=fraction-tiles-1";
 import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=sky-courier-1";
 import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=sky-courier-1";
 
+import { readProgress, storageKey } from "./campaign-store.mjs";
+
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
 const live = document.querySelector("#announcement");
-const storageKey = "number-quest-sky-islands-v2";
+
 const icons = { clues: "?", trail: "↝", fractions: "½", sums: "+", equations: "=" };
 const islandCount = worlds.reduce((count, world) => count + world.islands.length, 0);
 const progress = readProgress();
@@ -20,16 +22,6 @@ function unfinishedIsland() {
 }
 let mapWorld = worlds[unfinishedIsland()?.world] ?? worlds.filter((world) => isWorldOpen(world.index, progress)).at(-1);
 let game = null;
-
-function readProgress() {
-  for (const key of [storageKey, "number-quest-sky-islands-v1"]) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      if (saved && typeof saved === "object") return restoreProgress(saved, key !== storageKey);
-    } catch {}
-  }
-  return restoreProgress();
-}
 
 function saveProgress() {
   try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch {}
@@ -152,6 +144,7 @@ function renderMap() {
         <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? mapWorld.islands[0]).id)}">
           ${safe(buttonText)} <span aria-hidden="true">→</span>
         </button>
+        <a class="workshop-link" href="./expeditions.html?subject=math">Visit the Cargo Workshop →</a>
         ${progress.clues > 0 ? '<button type="button" class="hero-replay" data-action="replay-bridge">Replay the first flight</button>' : ""}
       </div>
       <img class="hero-pip" src="./pip.webp" alt="Pip, a fox courier with goggles and a skyboard">

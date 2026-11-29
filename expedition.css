@@ -163,3 +163,7 @@ body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55re
   .game-breadcrumb .brand { font-size:.88rem; }
   .all-topics { font-size:.8rem; }
 }
+
+.math-more a{display:inline-flex;align-items:center;min-height:44px;color:#d7f9ee;margin-inline:.35rem;font-weight:650}.math-more{color:#b5d6cf}
+
+.hero .workshop-link { display: block; width: fit-content; color: #fff4c5; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; margin-top: .65rem; padding: .45rem 0; }

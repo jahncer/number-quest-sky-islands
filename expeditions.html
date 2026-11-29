@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#193d36" />
+    <title>Expeditions · Adventure Atlas</title>
+    <link rel="icon" href="./star.svg" />
+    <link rel="stylesheet" href="./atlas.css?v=2" />
+    <link rel="stylesheet" href="./field-guide/expeditions.css?v=1" />
+    <script type="module" src="./field-guide/expeditions.mjs"></script>
+    <script type="module" src="./music.mjs?v=orchestra-1"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to adventure</a>
+    <header class="atlas-nav">
+      <div class="nav-inner">
+        <a class="atlas-brand" href="./"
+          ><span class="compass" aria-hidden="true">✥</span>Adventure Atlas</a
+        >
+        <nav aria-label="Main">
+          <a href="./">All topics</a><a href="./expeditions.html?family=1">Family journal</a
+          ><button id="music-toggle" type="button" aria-label="Background music" aria-pressed="true">
+            ♫ <span class="music-label">Music</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="guide" tabindex="-1"></main>
+    <p class="sr" id="music-status" role="status"></p>
+    <div id="announce" role="status" aria-live="polite" class="sr"></div>
+    <audio id="soundtrack" src="./adventure-theme.mp3?v=orchestra-1" preload="none" loop></audio>
+    <footer class="credits">
+      <details>
+        <summary>Music credits</summary>
+        <p>
+          “The World At Your Door” and “Showdown of Misdeeds” by
+          <a href="https://www.jshaw.co.uk/">Jonathan Shaw</a>. Edited for looping and playback level.
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+        </p>
+      </details>
+    </footer>
+    <noscript
+      >Turn on JavaScript to play, or
+      <a href="./curriculum/grade-5-map.html">read the curriculum guide</a>.</noscript
+    >
+  </body>
+</html>

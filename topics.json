@@ -1,10 +1,8 @@
 [
-  {
-    "topic": "Math",
-    "adventure": "Sky Islands",
-    "description": "Fly with Pip, build fraction bridges, and outsmart the guardians of three floating worlds.",
-    "url": "./math.html",
-    "cover": "./flight-world.webp",
-    "character": "./pip.webp"
-  }
+  {"topic":"Math","adventure":"Sky Islands","description":"Fly with Pip, build fraction bridges, and outsmart the guardians of three floating worlds.","url":"./math.html","cover":"./flight-world.webp","character":"./pip.webp"},
+  {"topic":"Geography","adventure":"Hudson River Boathouse","description":"Move a miniature ferry and find a landing for passengers or apples.","url":"./expeditions.html?play=dock","cover":"./field-guide/boathouse.webp"},
+  {"topic":"Reading & writing","adventure":"Dispatch Library","description":"Open a lost letter, track down clues, and write the next scene.","url":"./expeditions.html?subject=reading","cover":"./field-guide/library.webp"},
+  {"topic":"Science","adventure":"Field Station","description":"Test a prediction, trace energy, and investigate a changing sky.","url":"./expeditions.html?subject=science","cover":"./field-guide/lab.webp"},
+  {"topic":"History & societies","adventure":"Museum of the Americas","description":"Follow the evidence and decide what a museum label can tell its visitors.","url":"./expeditions.html?subject=history","cover":"./field-guide/museum.webp"},
+  {"topic":"Arts & practical skills","adventure":"Maker’s Wharf","description":"Design a sail, perform a launch signal, or teach a toy ferry its route.","url":"./expeditions.html?subject=studio","cover":"./field-guide/studio.webp"}
 ]
