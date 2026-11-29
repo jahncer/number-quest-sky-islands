@@ -496,8 +496,8 @@ export const missions = [
       ),
       {
         type: "experiment",
-        prompt: "Use the model balance. Weigh, swirl and weigh again.",
-        why: "Our closed-jar model reads 230 grams before and after dissolving.",
+        prompt: "Balance Pip’s cargo tray",
+        why: "Moving water between the containers changes the separate readings. Their combined mass stays at 220 g.",
       },
       record(
         "A second sealed jar holds an ice cube. Sketch before and after melting. Predict the mass and explain.",

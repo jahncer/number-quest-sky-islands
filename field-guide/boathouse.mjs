@@ -60,11 +60,13 @@ function pinGroup(type, label, values, selected) {
 function river(b, chart, state) {
   const position = b.site === null ? 50 : [15, 50, 85][b.site];
   return (
-    '<div class="river-chart"><div class="water' +
+    '<div class="river-chart phase-' +
+    b.phase +
+    '"><div class="water' +
     (state.quiet ? " quiet-water" : "") +
     '" aria-label="Fictional river chart, ' +
     esc(chart.name) +
-    '"><img class="ferry" draggable="true" alt="Model ferry. Tap a landing to sail there." src="./field-guide/ferry.webp" style="left:' +
+    '"><img class="river-pip" alt="" src="./pip.webp"><img class="ferry" draggable="true" alt="Model ferry. Tap a landing to sail there." src="./field-guide/ferry.webp" style="left:' +
     position +
     '%">' +
     (state.days.length >= 3
@@ -119,7 +121,7 @@ function river(b, chart, state) {
 export function boatScreen(row, state) {
   const b = boatState(row),
     chart = charts[b.phase >= 2 ? b.chart : 0];
-  const msg = '<p id="boat-feedback" class="response" role="status">' + esc(b.message) + "</p>";
+  const msg = '<p id="boat-feedback" class="response">' + esc(b.message) + "</p>";
   if (b.phase === 4)
     return (
       '<div class="finish"><h2 id="step-title" tabindex="-1">Captain’s route saved</h2><p>' +
@@ -286,8 +288,18 @@ export function moveBoat(row, action, value) {
         b.hinted = true;
         break;
       }
+      if (b.job === "cargo" && !s[2].includes("cart track")) {
+        b.hinted = true;
+        b.message =
+          "These clues match the landing. Try the cart track so the wheels can reach the ferry from the " +
+          (b.chart === 1 ? "orchard." : "mill.");
+        break;
+      }
       b.phase = 3;
-      b.message = "";
+      b.message =
+        b.job === "people" && !s[2].includes("road")
+          ? "Tell the crew how passengers would reach this landing and what might make that harder."
+          : "";
       break;
     }
     case "boat-back":

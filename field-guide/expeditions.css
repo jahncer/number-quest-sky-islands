@@ -802,3 +802,7 @@ fieldset {
   margin-top: 0.4rem;
   font-size: 0.85rem;
 }
+
+/* An explorer's sketch is also readable in the family journal. */
+.saved-sketch {display:block;width:min(100%,520px);max-height:240px;color:#1c5368;background:#fffaf0;border:1px solid #8aa49a;border-radius:8px}
+.saved-sketch polyline {fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}

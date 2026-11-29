@@ -1,6 +1,22 @@
+import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs";
+import {
+  locations,
+  worldPage,
+  guardianKey,
+  gateOpen,
+  controlsBar,
+  fieldSource,
+  guardianPortrait,
+} from "./worlds.mjs";
+import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs";
+import { clueSceneView, clueSceneMove } from "./clue-scenes.mjs";
+import { makerSceneView, makerSceneMove, transferView, transferMove } from "./maker-scenes.mjs";
+import { scaleView, scaleMove, practiceView, practiceMove } from "./practice-games.mjs";
+import { trailView, trailMove } from "./trail-games.mjs";
+import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
-import { missions, missionById, subjects, terms, sources } from "./library.mjs";
-import { esc, button, link, panel, url, hero } from "./ui.mjs";
+import { missions, missionById, subjects, terms, sources } from "./library.mjs?v=sky-worlds-1";
+import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,
   explorers,
@@ -9,18 +25,51 @@ import {
   change,
   progress,
   updateMission,
-  orderedChoices,
   canSave,
   visit,
   storagePrefix,
 } from "./state.mjs";
 import { instrumentView, instrumentMove, playNotes } from "./instruments.mjs";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=sky-worlds-1";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
 const mission = missionById(params.get("play"));
+const guardian = Object.hasOwn(guardianInfo, params.get("guardian")) ? params.get("guardian") : null;
 const subjectKey = params.get("subject");
+const practiceBattle = Boolean(guardian && params.get("practice") === "1");
+const worldKey = mission?.subject ?? guardian ?? (Object.hasOwn(locations, subjectKey) ? subjectKey : null);
+let rehearsal = {},
+  demo = {},
+  demoOpen = false,
+  sourcePage = 0,
+  sourceOpen = null;
+const openers = {
+  decimal: "Weigh the delivery",
+  dispatch: "Solve the missing-mail mystery",
+  curator: "Inspect the stone rooms",
+  matter: "Test Pip’s sealed jar",
+  rhythm: "Conduct the launch signal",
+};
+const openingHints = {
+  decimal: "Line up the decimal points. Compare 0.400 with 0.405.",
+  dispatch: "The bag tells you where it ended up. Look for something that shows how someone got there.",
+  matter: "Compare a reading before and after swirling. Keep the lid on.",
+  curator: "Trace the blocks in the wall. What can a visitor see?",
+  rhythm: "Give each action one beat, including the silent one.",
+};
+const isOpener = (m, i) => i === 0 && Object.hasOwn(openers, m?.id);
+function firstView(id, d) {
+  if (id === "decimal") return scaleView(d);
+  return ["matter", "rhythm"].includes(id) ? makerSceneView(id, d) : clueSceneView(id, d);
+}
+function firstMove(id, d, act, val) {
+  if (id === "decimal") return scaleMove(d, act, val);
+  return ["matter", "rhythm"].includes(id)
+    ? makerSceneMove(id, d, act, val)
+    : clueSceneMove(id, d, act, val);
+}
+const routeMissions = (key) => missions.filter((m) => m.subject === key);
 const subject = Object.hasOwn(subjects, subjectKey) ? subjects[subjectKey] : null;
 let who = explorer(),
   selectedTerm = Number(params.get("term")) || 0;
@@ -46,42 +95,8 @@ function crumbs(label, href) {
 function pageLink(m) {
   return url("play", m.id);
 }
-function missionLinks(items, state) {
-  return (
-    '<ul class="mission-list">' +
-    items
-      .map((m) => {
-        const r = progress(state, m.id);
-        const mark = r.finished ? "Saved in journal" : state.missions[m.id] ? "Resume" : "Start";
-        return (
-          '<li><a href="' +
-          pageLink(m) +
-          '"><span><b>' +
-          esc(m.title) +
-          "</b><small>" +
-          esc(m.goal) +
-          '</small></span><span class="trail-link">' +
-          mark +
-          " →</span></a></li>"
-        );
-      })
-      .join("") +
-    "</ul>"
-  );
-}
 function subjectPage() {
-  const st = data(),
-    items = missions.filter((m) => m.subject === subjectKey);
-  return (
-    crumbs("All topics", "./") +
-    hero(subject, subject.place, subject.intro) +
-    panel(
-      "Choose a mission",
-      (subjectKey === "math"
-        ? "<p>" + link("Fly with Pip in the original Sky Islands adventure →", "./math.html") + "</p>"
-        : "") + missionLinks(items, st),
-    )
-  );
+  return worldPage(subjectKey, subject, routeMissions(subjectKey), data(), guardianInfo);
 }
 function profileOptions() {
   return explorers.map((n) => "<option " + (who === n ? "selected" : "") + ">" + n + "</option>").join("");
@@ -136,7 +151,14 @@ function family() {
         (!st.hidePennant ? pennant(st) : "") +
         (message ? '<p role="status">' + esc(message) + "</p>" : ""),
     ) +
-    panel("Saved work", journalEntries(st)) +
+    panel(
+      "Saved work",
+      journalEntries(st) +
+        Object.entries(guardianInfo)
+          .filter(([k]) => st.missions[guardianKey(k)]?.finished)
+          .map(([, g]) => "<p>★ " + esc(g.prize) + " · guardian challenge completed</p>")
+          .join(""),
+    ) +
     panel(
       "Sky Islands on this browser",
       "<p>" +
@@ -200,7 +222,8 @@ function journalEntries(st) {
           "<p><b>" +
           esc(m.steps[k].prompt) +
           "</b><br>" +
-          esc(a.text || "Shared aloud or on paper.") +
+          esc(a.text || (a.strokes?.length ? "Drew a field sketch." : "Shared aloud or on paper.")) +
+          savedSketch(a.strokes) +
           "<br><small>" +
           esc(m.steps[k].lookFor) +
           "</small></p>",
@@ -303,137 +326,79 @@ function meter(step, count) {
 function workControls(step, r, i) {
   const a = r.answers[i],
     d = r.draft[i] || {};
-  const key = mission.id + i;
   if (a && !d.revising)
     return (
-      '<div class="success"><b>' +
+      '<div class="arrival"><img class="arrived-pip" alt="" src="./pip.webp"><div class="success"><b>' +
       esc(a.type === "record" ? "Field note saved" : "You did it!") +
       "</b><p>" +
-      esc(a.type === "record" ? a.text || "Shared aloud or on paper." : step.why) +
-      '</p></div><div class="controls">' +
+      esc(
+        a.type === "record"
+          ? a.text ||
+              (a.strokes?.length ? "Your drawing is in the family journal." : "Shared aloud or on paper.")
+          : a.type === "experiment"
+            ? a.text
+            : step.why,
+      ) +
+      '</p></div></div><div class="controls">' +
       button("next", i === mission.steps.length - 1 ? "Finish expedition" : "Continue →", "", "primary") +
       button("redo", "Try this step again") +
       "</div>"
     );
-  if (["plot", "experiment", "compose"].includes(step.type)) return instrumentView(step, d);
-  if (step.type === "choose") {
+  if (isOpener(mission, i)) return firstView(mission.id, d);
+  if (mission.id === "matter" && i === 1) return transferView(d);
+  if (step.type === "choose" || step.type === "order") return trailView(mission, step, i, d);
+  if (step.type === "record") {
+    const mode = d.mode || "";
     return (
-      '<div class="choices tiles">' +
-      orderedChoices([step.correct, ...step.alternatives.map((pair) => pair[0])], key)
-        .map((v) => button("choose", v, v, "tile"))
-        .join("") +
-      "</div>"
+      '<div class="note-bench"><img alt="" src="./field-guide/' +
+      locations[mission.subject].object +
+      '.webp"><div class="note-tools"><b>How will you show Pip?</b><div class="controls">' +
+      button("note-mode", "Draw", "draw", "chip", 'aria-pressed="' + (mode === "draw") + '"') +
+      button("note-mode", "Write", "write", "chip", 'aria-pressed="' + (mode === "write") + '"') +
+      button(
+        "note-mode",
+        "Aloud or on paper",
+        "share",
+        "chip",
+        'aria-pressed="' + (mode === "share") + '"',
+      ) +
+      "</div></div></div>" +
+      (mode === "draw"
+        ? sketchPad(d.strokes)
+        : mode === "write"
+          ? '<label for="work">Your field note</label><textarea id="work" data-draft="note" maxlength="1600" placeholder="' +
+            esc(step.starter) +
+            '">' +
+            esc(d.text || "") +
+            "</textarea>" +
+            button("record", "Save my words", "", "primary")
+          : mode === "share"
+            ? "<p>Show your idea to someone, then mark it in your journal.</p>" +
+              button("share", "I shared my answer", "", "primary")
+            : "")
     );
   }
   if (step.type === "build") {
     const n = d.count || 0;
     return (
+      '<div class="model-land"><img class="model-pip" src="./pip.webp" alt=""><div class="model-tray">' +
       meter(step, n) +
       '<p class="quantity">' +
       n +
       " × " +
       esc(step.unit) +
-      '</p><div class="controls">' +
-      button("less", "Remove one", "", "", n === 0 ? "disabled" : "") +
-      button("more", "Add one", "", "", n === step.max ? "disabled" : "") +
+      "</p>" +
+      button("more", "Place one " + step.unit, "", "primary", n >= step.max ? "disabled" : "") +
+      '</div></div><div class="controls">' +
+      button("less", "Undo one", "", "", n === 0 ? "disabled" : "") +
       button("check-build", "Check my model", "", "primary") +
       "</div>"
     );
   }
-  if (step.type === "order") {
-    const seq = d.seq || [];
-    return (
-      '<p class="tray" aria-label="Chosen order">' +
-      (seq.length
-        ? seq.map((v, j) => "<span>" + String(j + 1) + ". " + esc(v) + "</span>").join("")
-        : "Tap the pieces in order.") +
-      '</p><div class="choices">' +
-      orderedChoices(step.sequence, key)
-        .map((v) => button("piece", v, v, "chip", seq.includes(v) ? "disabled" : ""))
-        .join("") +
-      '</div><div class="controls">' +
-      button("undo", "Undo last", "", "", seq.length ? "" : "disabled") +
-      button(
-        "check-order",
-        "Check my sequence",
-        "",
-        "primary",
-        seq.length === step.sequence.length ? "" : "disabled",
-      ) +
-      "</div>"
-    );
-  }
   return (
-    '<label for="work">Your field note</label><textarea id="work" data-draft="note" maxlength="1600" placeholder="' +
-    esc(step.starter) +
-    '">' +
-    esc(d.text || "") +
-    '</textarea><div class="controls">' +
-    button("record", "Save my words", "", "primary") +
-    button("share", "I showed it aloud or on paper") +
-    "</div>"
-  );
-}
-function exampleTool(step) {
-  const examples = {
-    choose: [
-      "Tap a clue to try it.",
-      "On a rainy day, which clue shows someone has been indoors?",
-      "Dry footprints by the stove",
-      "Dry prints near a warm stove support that idea. Now try your own clue.",
-    ],
-    order: [
-      "Build a small sequence.",
-      "Before a letter can travel, what comes first?",
-      "Write the letter",
-      "Write it, then post it. For your mission, tap each piece in order. You can undo a piece.",
-    ],
-    build: [
-      "Try a smaller model.",
-      "A practice tank has four equal spaces. Add a quarter.",
-      "Add one of four",
-      "One filled space out of four is one quarter. In your mission, check how many equal pieces make a whole.",
-    ],
-    plot: [
-      "Try another point.",
-      "Starting at zero, which way do you move first for (1, 2)?",
-      "One space to the right",
-      "Then go up two. In your mission, use the bottom numbers first and the side numbers second.",
-    ],
-    experiment: [
-      "Try making a comparison.",
-      "How could you tell whether a wrapped parcel lost mass?",
-      "Weigh it before and after",
-      "Two readings on the same scale let you compare. Try that with the sealed jar.",
-    ],
-    compose: [
-      "Try an echo.",
-      "For two steady beats, tap your knee once, then hold still for one beat.",
-      "Tap · rest",
-      "Silence takes a beat too. Try it in your own four-beat signal.",
-    ],
-    record: [
-      "Try a starter.",
-      "Pip chose a sheltered bench for a rainy afternoon. How could she explain her choice?",
-      "I chose it because the roof kept me dry.",
-      "Name your idea, then point to something you saw, made or measured. You may also show a partner.",
-    ],
-  };
-  const [title, question, tryIt, outcome] = examples[step.type];
-  return (
-    '<details class="example"><summary>Show me how</summary><p><b>' +
-    esc(title) +
-    "</b> " +
-    esc(question) +
-    "</p><details><summary>" +
-    esc(tryIt) +
-    "</summary>" +
-    (step.type === "build"
-      ? '<span class="quarter-demo" aria-label="One of four spaces filled">▰ ▱ ▱ ▱</span>'
-      : "") +
-    "<p>" +
-    esc(outcome) +
-    "</p></details></details>"
+    '<div class="instrument-land"><div class="instrument-station">' +
+    instrumentView(step, d) +
+    "</div></div>"
   );
 }
 function lesson(r) {
@@ -442,7 +407,7 @@ function lesson(r) {
     const course = missions.filter((m) => m.subject === mission.subject && m.id !== mission.id);
     const next = course.find((m) => !data().missions[m.id]?.finished);
     return (
-      '<div class="finish"><h2 id="step-title" tabindex="-1">Expedition complete</h2><p>Your work is saved for ' +
+      '<div class="finish star-arrival"><img alt="" src="./star.svg"><h2 id="step-title" tabindex="-1">Expedition complete</h2><p>One mission star earned. Your work is saved for ' +
       esc(who) +
       ' crew. Share a discovery or return when you’re ready.</p><div class="controls">' +
       (next ? link("Next mission · " + next.title, pageLink(next), "primary") : "") +
@@ -453,65 +418,58 @@ function lesson(r) {
     );
   }
   const step = mission.steps[i];
-  const exhibit =
-    mission.id === "curator" && i === 0
-      ? '<figure class="stone-sketch"><div class="room-plan" role="img" aria-label="Simplified overhead sketch of four rooms with thick stone walls"><i></i><i></i><i></i><i></i></div><figcaption>Practice sketch · stone walls seen from above</figcaption></figure>'
-      : "";
-  const passage =
-    mission.id === "book"
-      ? '<details class="passage" ' +
-        (i === 0 ? "open" : "") +
-        '><summary>Read Nia’s story</summary><div class="quote">' +
-        esc(mission.clue) +
-        "</div></details>"
-      : '<div class="quote">' + esc(mission.clue) + "</div>";
+  const opener = isOpener(mission, i),
+    d = r.draft[i] || {},
+    answered = r.answers[i] && !d.revising;
+  const title = opener ? openers[mission.id] : step.prompt;
+  const trail = !opener && ["choose", "order"].includes(step.type);
+  const sourceFirst =
+    !opener &&
+    !(mission.id === "matter" && i === 1) &&
+    (mission.id === "book" || (!trail && step.type !== "record"));
+  const notes = fieldSource(
+    mission.clue,
+    sourcePage,
+    sourceOpen ?? ((mission.id === "book" && i === 0) || step.type === "build"),
+  );
   return (
-    '<div class="step-label">Field mission · ' +
-    (i + 1) +
-    " / " +
-    mission.steps.length +
-    '</div><h2 id="step-title" tabindex="-1">' +
-    esc(step.prompt) +
-    "</h2>" +
-    passage +
-    exhibit +
+    '<h1 id="step-title" tabindex="-1">' +
+    esc(title) +
+    "</h1>" +
+    (sourceFirst ? notes : "") +
     workControls(step, r, i) +
-    '<p class="response" id="feedback" role="status">' +
+    '<p class="response" id="feedback">' +
     esc(message) +
     "</p>" +
-    '<div class="controls secondary">' +
-    (i ? button("previous", "‹ Previous step") : "") +
-    (!r.answers[i] || r.draft[i]?.revising ? button("hint", "Give me a clue") : "") +
-    "</div>" +
-    (!r.answers[i] || r.draft[i]?.revising ? exampleTool(step) : "")
+    (answered
+      ? ""
+      : '<div class="controls secondary">' +
+        button("hint", "Give me a clue") +
+        (i ? button("previous", "‹ Previous step") : "") +
+        "</div>" +
+        '<details class="demo-drawer" ' +
+        (demoOpen ? "open" : "") +
+        "><summary>Show me how</summary>" +
+        (opener ? openingPracticeView(mission.id, demo) : practiceView(step.type, demo)) +
+        "</details>") +
+    (!sourceFirst && !answered && !trail ? notes : "")
   );
 }
 function play() {
   const r = row(),
     s = subjects[mission.subject],
     boat = mission.id === "dock";
+  const count = boat
+    ? boatState(r).phase >= 2
+      ? "Guardian chart"
+      : "First crossing"
+    : "Mission · " + Math.min(r.index + 1, mission.steps.length) + " / " + mission.steps.length;
   return (
-    crumbs(s.place, url("subject", mission.subject)) +
-    '<header class="play-title"><img alt="" src="./field-guide/' +
-    esc(s.cover) +
-    '"><div><span>' +
-    esc(s.name) +
-    "</span><h1>" +
-    esc(boat ? "Pip’s Hudson boathouse" : mission.title) +
-    "</h1></div></header>" +
-    '<section class="paper stage">' +
+    controlsBar(mission.subject, s, mission.title, count) +
+    '<section class="paper stage flight-panel">' +
     (boat ? boatScreen(r, data()) : lesson(r)) +
-    '<div class="access">' +
-    ("speechSynthesis" in window ? button("read", "Read aloud") : "") +
-    button(
-      "quiet",
-      data().quiet ? "Quiet view on" : "Quiet view off",
-      "",
-      "chip",
-      'aria-pressed="' + data().quiet + '"',
-    ) +
-    link("Rest at camp", url("subject", mission.subject)) +
-    "</div></section>" +
+    "</section>" +
+    campFooter(mission.subject) +
     '<details class="teacher"><summary>For families & educators</summary><p>' +
     esc(mission.standard) +
     " · " +
@@ -524,12 +482,75 @@ function play() {
     "</details>"
   );
 }
+function campFooter(key) {
+  return (
+    '<div class="access game-access">' +
+    button(
+      "quiet",
+      data().quiet ? "Quiet view on" : "Quiet view off",
+      "",
+      "chip",
+      'aria-pressed="' + data().quiet + '"',
+    ) +
+    link("Rest at camp", url("subject", key)) +
+    "</div>"
+  );
+}
+function getGuardianRow() {
+  return practiceBattle ? rehearsal : progress(data(), guardianKey(guardian));
+}
+function canMeet() {
+  return practiceBattle || gateOpen(routeMissions(guardian), data(), guardian);
+}
+function guardianPage() {
+  const g = guardianInfo[guardian],
+    r = getGuardianRow(),
+    home = url("subject", guardian);
+  return (
+    controlsBar(
+      guardian,
+      subjects[guardian],
+      g.name,
+      practiceBattle ? "Practice battle" : "Guardian gate",
+    ) +
+    (canMeet()
+      ? '<section class="battle-frame"><aside class="battle-companion">' +
+        guardianPortrait(guardian) +
+        "<div><span>Guardian</span><h2>" +
+        esc(g.name) +
+        '</h2></div></aside><section class="paper stage flight-panel">' +
+        guardianView(guardian, r, practiceBattle) +
+        (practiceBattle && r.finished ? button("reset-rehearsal", "Play again", "", "primary") : "") +
+        "</section></section>"
+      : '<section class="paper stage"><h1 id="step-title">The guardian gate</h1><p>Finish two missions in this world to earn your entry stars.</p>' +
+        link("Back to the map", home, "primary") +
+        " " +
+        link("Try a practice battle", url("guardian", guardian) + "&practice=1") +
+        "</section>") +
+    campFooter(guardian)
+  );
+}
 function render(focus = false) {
   const st = data();
   document.body.classList.toggle("quiet", !!st.quiet);
+  if (worldKey) {
+    main.className = "guide shell " + (mission || guardian ? "expedition" : "field-world");
+    main.style.setProperty(
+      "--scene",
+      "url(" + new URL(locations[worldKey].sky + ".webp", import.meta.url).href + ")",
+    );
+    const top = document.querySelector(".atlas-brand");
+    if (top && !top.dataset.game) {
+      top.dataset.game = "true";
+      top.innerHTML = '<span class="brand-mark" aria-hidden="true">✦</span>Adventure Atlas';
+    }
+  }
   if (mission) {
     main.innerHTML = play();
     document.title = mission.title + " · Adventure Atlas";
+  } else if (guardian) {
+    main.innerHTML = guardianPage();
+    document.title = guardianInfo[guardian].name + " · Guardian challenge";
   } else if (subject) {
     main.innerHTML = subjectPage();
     document.title = subject.place + " · Adventure Atlas";
@@ -542,7 +563,9 @@ function render(focus = false) {
       "beforeend",
       '<p role="status">Browser storage is unavailable. This visit will last while this page stays open.</p>',
     );
-  const boss = mission?.id === "dock" && [2, 3].includes(boatState(row()).phase);
+  const boss =
+    (guardian && canMeet() && !getGuardianRow().finished) ||
+    (mission?.id === "dock" && [2, 3].includes(boatState(row()).phase));
   musicScene(boss ? "boss" : "adventure");
   if (focus) main.querySelector("#step-title,h2,h1")?.focus({ preventScroll: true });
 }
@@ -552,10 +575,15 @@ function speak() {
   const player = document.querySelector("#soundtrack");
   const stage = main.querySelector(".stage");
   const pieces = stage?.querySelectorAll(
-    "#step-title, .quote, .response, .success, .stage > p, .stage > label, .stage > fieldset legend",
+    "#step-title, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
   );
   const text = [
-    ...new Set(Array.from(pieces || [], (part) => part.textContent.trim()).filter(Boolean)),
+    ...new Set(
+      Array.from(pieces || [])
+        .filter((part) => part.getClientRects().length && !part.closest("details:not([open])"))
+        .map((part) => part.textContent.trim())
+        .filter(Boolean),
+    ),
   ].join(". ");
   speaking = new SpeechSynthesisUtterance(text);
   speaking.lang = "en-US";
@@ -599,6 +627,66 @@ function lessonAction(act, val) {
       p.hints[i] = true;
     }, true);
   };
+  if (act.startsWith("demo-")) {
+    if (act === "demo-cue" && mission.id === "rhythm") playNotes(["Bell", "Rest"]);
+    if (act === "demo-beat" && val !== "Rest") playNotes([val]);
+    if (act === "demo-listen") playNotes(demo.beats || []);
+    demo = isOpener(mission, i)
+      ? openingPracticeMove(mission.id, demo, act, val)
+      : practiceMove(step.type, demo, act, val);
+    demoOpen = true;
+    return;
+  }
+  if (act === "source-prev" || act === "source-next") {
+    sourcePage = Math.max(0, sourcePage + (act === "source-next" ? 1 : -1));
+    sourceOpen = true;
+    return;
+  }
+  if (act === "note-mode") {
+    if (["share", "draw", "write"].includes(val))
+      save((p) => {
+        p.draft[i] = { ...draft, mode: val };
+      });
+    return;
+  }
+  if (act === "ink-undo") {
+    save((p) => {
+      p.draft[i] = { ...draft, strokes: (draft.strokes || []).slice(0, -1) };
+    });
+    return;
+  }
+  if (act === "ink-save" && draft.strokes?.length) {
+    commit({ type: "record", strokes: draft.strokes, text: draft.text || "" });
+    return;
+  }
+  if (act === "next" || act === "previous") {
+    demoOpen = false;
+    demo = {};
+    sourcePage = 0;
+    sourceOpen = null;
+  }
+  if (isOpener(mission, i) || act.startsWith("maker-transfer-") || act.startsWith("trail-")) {
+    const move = isOpener(mission, i)
+      ? firstMove(mission.id, draft, act, val)
+      : mission.id === "matter" && i === 1
+        ? transferMove(draft, act, val)
+        : trailMove(mission, step, i, draft, act, val);
+    if (Object.keys(move).length) {
+      if (move.notes) playNotes(move.notes);
+      if (move.draft || move.answer || move.hint)
+        save((p) => {
+          if (move.draft) p.draft[i] = { ...draft, ...move.draft };
+          if (move.answer) {
+            p.answers[i] = move.answer;
+            if (p.draft[i]) delete p.draft[i].revising;
+            p.review = "";
+          }
+          if (move.hint) p.hints[i] = true;
+        }, true);
+      message = move.hint || move.message || "";
+      return;
+    }
+  }
   if (["plot", "experiment", "compose"].includes(step.type)) {
     if (act === "listen") {
       playNotes(draft.beats || []);
@@ -623,14 +711,6 @@ function lessonAction(act, val) {
     }
   }
   switch (act) {
-    case "choose":
-      if (step.type !== "choose") break;
-      if (val === step.correct) commit({ type: "choose", text: val });
-      else {
-        const wrong = step.alternatives.find((a) => a[0] === val);
-        if (wrong) hint(wrong[1]);
-      }
-      break;
     case "more":
     case "less":
       if (step.type === "build")
@@ -649,25 +729,6 @@ function lessonAction(act, val) {
             ? "Your model needs more. Add one and compare again."
             : "Your model has extra pieces. Try removing one.",
         );
-      break;
-    case "piece":
-      if (step.type === "order" && step.sequence.includes(val) && !(draft.seq || []).includes(val))
-        save((p) => {
-          p.draft[i] = { ...draft, seq: [...(draft.seq || []), val] };
-        }, true);
-      break;
-    case "undo":
-      save((p) => {
-        p.draft[i] = { ...draft, seq: (draft.seq || []).slice(0, -1) };
-      });
-      break;
-    case "check-order":
-      if (step.type === "order" && step.sequence.every((v, j) => v === draft.seq?.[j]))
-        commit({ type: "order", seq: draft.seq });
-      else {
-        const at = step.sequence.findIndex((v, j) => v !== draft.seq?.[j]);
-        hint("Recheck piece " + (at + 1) + ". Try “" + step.sequence[at] + "” there. Use Undo to revise.");
-      }
       break;
     case "record":
     case "share":
@@ -696,11 +757,13 @@ function lessonAction(act, val) {
       break;
     case "hint":
       hint(
-        step.type === "order"
-          ? "Start with “" + step.sequence[0] + "”."
-          : step.type === "record"
-            ? step.starter
-            : mission.clue,
+        isOpener(mission, i)
+          ? openingHints[mission.id]
+          : step.type === "order"
+            ? "Start with “" + step.sequence[0] + "”."
+            : step.type === "record"
+              ? step.starter
+              : mission.clue,
       );
       break;
   }
@@ -712,7 +775,10 @@ function activate(act, val = "") {
   }
   stopSpeech();
   message = "";
+  const previousPip = main.querySelector(".investigator-pip")?.style.left;
   const oldTitle = main.querySelector("#step-title")?.textContent;
+  demoOpen = main.querySelector(".demo-drawer")?.open || false;
+  sourceOpen = main.querySelector("[data-source]")?.open ?? null;
   if (act === "quiet")
     change(who, (s) => {
       s.quiet = !s.quiet;
@@ -728,7 +794,22 @@ function activate(act, val = "") {
     change(who, (s) => {
       if (s.days.length >= 3 && ["amber", "teal", "plum"].includes(val)) s.sail = val;
     });
-  else if (mission?.id === "dock") {
+  else if (guardian && canMeet()) {
+    if (act === "reset-rehearsal" && practiceBattle) rehearsal = {};
+    else {
+      const move = guardianMove(guardian, getGuardianRow(), act, val);
+      if (move.notes) playNotes(move.notes);
+      if (move.draft || move.finished) {
+        const apply = (p) => {
+          if (move.draft) p.guardian = move.draft;
+          if (move.finished) p.finished = true;
+        };
+        if (practiceBattle) apply(rehearsal);
+        else updateMission(who, guardianKey(guardian), apply, true);
+      }
+      message = move.message || "";
+    }
+  } else if (mission?.id === "dock") {
     const old = boatState(row()).site;
     change(who, (s) => {
       const p = progress(s, "dock");
@@ -739,6 +820,16 @@ function activate(act, val = "") {
     if (act === "land") main.dataset.oldSite = String(old ?? 1);
   } else if (mission) lessonAction(act, val);
   render();
+  if (
+    act === "clue-inspect" &&
+    mission?.id === "dispatch" &&
+    !data().quiet &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const pip = main.querySelector(".investigator-pip");
+    if (pip && previousPip)
+      pip.animate([{ left: previousPip }, { left: pip.style.left }], { duration: 370, easing: "ease-out" });
+  }
   if (act === "land" && main.dataset.oldSite !== undefined) {
     const ferry = main.querySelector(".ferry");
     if (ferry && !data().quiet && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -752,12 +843,25 @@ function activate(act, val = "") {
     main.querySelector("#step-title,.finish h2")?.focus();
   } else {
     const choices = [...main.querySelectorAll("[data-act]")];
+    const nextControl = {
+      "trail-place": '[data-act="trail-deliver"]',
+      "clue-inspect": '[data-act="clue-pin"],[data-act="clue-label"]',
+      "maker-predict": '[data-act="maker-swirl"]',
+      "maker-swirl": '[data-act="maker-read"]',
+      "maker-transfer-pour": '[data-act="maker-transfer-load"]',
+      "note-mode": val === "write" ? "#work" : val === "draw" ? "[data-pad]" : '[data-act="share"]',
+    }[act];
+    const enabledNext = nextControl ? main.querySelector(nextControl) : null;
     const target =
+      (enabledNext && !enabledNext.disabled ? enabledNext : null) ??
       choices.find((el) => el.dataset.act === act && el.dataset.val === val && !el.disabled) ??
-      main.querySelector(".primary:not(:disabled),#step-title");
+      (demoOpen ? main.querySelector(".demo-drawer button:not(:disabled),.demo-drawer summary") : null) ??
+      main.querySelector(".stage .primary:not(:disabled),.stage button:not(:disabled)") ??
+      main.querySelector("#step-title");
     target?.focus({ preventScroll: true });
   }
-  const feedback = message || main.querySelector("#boat-feedback,.success")?.textContent;
+  const feedback =
+    message || main.querySelector("#boat-feedback,.success,.pg-feedback,.gg-feedback")?.innerText;
   if (feedback) emit(feedback);
 }
 main.addEventListener("click", (e) => {
@@ -782,6 +886,18 @@ main.addEventListener("change", (e) => {
       p.review = e.target.value;
     });
     emit("Observation saved.");
+  }
+});
+bindSketch(main, (path) => {
+  if (!mission) return;
+  save((p) => {
+    const i = p.index,
+      d = p.draft[i] || {};
+    p.draft[i] = { ...d, strokes: [...(d.strokes || []), path].slice(-48) };
+  }, true);
+  for (const name of ["ink-undo", "ink-save"]) {
+    const btn = main.querySelector('[data-act="' + name + '"]');
+    if (btn) btn.disabled = false;
   }
 });
 main.addEventListener("input", (e) => {

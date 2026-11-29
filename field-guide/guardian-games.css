@@ -1,0 +1,261 @@
+.gg-stage {
+  --gg-ink: #213d40;
+  --gg-brass: #e8c989;
+  --gg-line: #bea97c;
+  color: var(--gg-ink);
+}
+.gg-header {
+  display: flex;
+  gap: clamp(0.65rem, 2vw, 1.2rem);
+  align-items: center;
+}
+.gg-header h2,
+.gg-finish h2 {
+  margin: 0.12em 0 0;
+}
+.gg-header .step-label,
+.gg-finish .step-label {
+  margin: 0;
+  color: #705126;
+  font-weight: 800;
+}
+.gg-portrait {
+  display: block;
+  flex: none;
+  width: clamp(72px, 15vw, 130px);
+  height: clamp(72px, 15vw, 130px);
+  object-fit: contain;
+  border-radius: 18px;
+}
+.gg-copperwing {
+  background: #45292d url("../guardians.jpg") left center / 300% auto no-repeat;
+}
+.gg-board {
+  margin: 0.75rem 0 0;
+  padding: clamp(12px, 2.5vw, 23px);
+  background: linear-gradient(145deg, #fff5d8, #f6edd8);
+  border: 1px solid var(--gg-line);
+  border-radius: 15px;
+}
+.gg-board .gg-goal {
+  margin: 0 0 0.7rem;
+  line-height: 1.4;
+  font-weight: 710;
+  max-width: 60ch;
+}
+.gg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+.gg-controls button,
+.gg-reading,
+.gg-cell {
+  min-height: 46px;
+}
+.gg-controls button,
+.gg-reading {
+  box-shadow: 0 2px #baa778;
+}
+.gg-stage button[aria-pressed="true"] {
+  background: #215d4e;
+  color: #fff;
+  border-color: #164b42;
+  box-shadow: 0 2px #14473e;
+}
+.gg-stage button[aria-pressed="true"]::before {
+  content: "✓ ";
+  font-weight: 800;
+}
+.gg-foot {
+  margin-top: 0.4rem;
+}
+.gg-foot:empty,
+.gg-controls:empty {
+  display: none;
+}
+.gg-undo {
+  border: 0;
+  color: #454e44;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  padding-inline: 0.2rem;
+}
+.gg-stage .gg-feedback {
+  padding: 0.55rem 0.8rem;
+  border-left: 4px solid #c3934e;
+  background: #fff9e9;
+  margin: 0.65rem 0 0;
+}
+.gg-finish {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: center;
+}
+.gg-finish > div:last-child {
+  flex: 1 1 205px;
+}
+.gg-stage .gg-quantity {
+  margin: 0.35rem 0 0.65rem;
+  font-size: 0.91rem;
+  font-weight: 700;
+}
+.gg-tank {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 33rem;
+  padding: 4px;
+  border: 3px solid #406565;
+  border-radius: 13px;
+  background: #375859;
+}
+.gg-tank .gg-cell {
+  padding: 0.45rem 0.1rem;
+  border: 1px solid #586c63;
+  border-radius: 0;
+  min-height: 63px;
+  font-size: clamp(0.84rem, 2.2vw, 1rem);
+  color: #173e3b;
+}
+.gg-cell:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.gg-cell:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.gg-tank .gg-filled {
+  background: linear-gradient(#b6f0d6, #87cbb8);
+}
+.gg-tank .gg-empty {
+  background: repeating-linear-gradient(135deg, #f4f2e9 0 7px, #dedfd1 7px 8px);
+}
+.gg-tank .gg-cell[aria-pressed="true"] {
+  background: #285f50;
+  color: #fff;
+}
+.gg-log,
+.gg-ledger {
+  margin: 0.35rem 0 0.55rem;
+  border: 1px solid #c7b799;
+  padding: 0.75rem;
+  border-radius: 0.55rem;
+  color: #333d36;
+  background: #fffaf0;
+}
+.gg-log > b,
+.gg-ledger > b {
+  font:
+    bold 1.1rem Georgia,
+    serif;
+  color: #374b3b;
+}
+.gg-log > p {
+  margin: 0.22rem 0 0.55rem;
+}
+.gg-log .gg-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gg-log .gg-slip {
+  text-align: left;
+  line-height: 1.27;
+  padding: 0.4rem 0.65rem;
+}
+.gg-science {
+  border-collapse: collapse;
+  width: min(100%, 27rem);
+  margin-bottom: 0.7rem;
+  text-align: left;
+}
+.gg-science caption {
+  font-weight: 680;
+  text-align: left;
+  padding: 0.25rem 0 0.45rem;
+}
+.gg-science th {
+  color: #294f47;
+  font-size: 0.92rem;
+}
+.gg-science :is(td, th) {
+  padding: 0.3rem;
+  border-bottom: 1px solid #c9c6a9;
+}
+.gg-science .gg-reading {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.gg-ledger {
+  width: min(100%, 29rem);
+}
+.gg-ledger small,
+.gg-tag small,
+.gg-score small {
+  display: block;
+  font-size: 0.8rem;
+  color: #4e5d4e;
+}
+.gg-ledger small {
+  margin: 0.12rem 0 0.4rem;
+}
+.gg-ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45rem;
+  border-top: 1px solid #d5cab1;
+  padding-top: 0.25rem;
+  margin-top: 0.2rem;
+}
+.gg-tag {
+  margin: 0.7rem 0 0.4rem;
+}
+.gg-score {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.32rem;
+  margin-bottom: 0.65rem;
+}
+.gg-score > span {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-height: 57px;
+  border: 1px solid #a4b5aa;
+  border-radius: 0.55rem;
+  background: #f8fff7;
+  color: #18463c;
+}
+.gg-score b {
+  font-size: 1.02rem;
+  font-weight: 780;
+}
+.gg-score ~ .gg-controls {
+  margin-block: 0.5rem;
+}
+.gg-controls .gg-pad {
+  flex: 1 1 50px;
+  color: #28483d;
+  background: #fcf0b9;
+  border-color: #bda75c;
+}
+@media (max-width: 460px) {
+  .gg-header {
+    gap: 0.55rem;
+  }
+  .gg-portrait {
+    width: 70px;
+    height: 70px;
+  }
+  .gg-controls button {
+    padding-inline: 0.55rem;
+  }
+  .gg-board {
+    padding: 0.65rem;
+  }
+  .gg-log .gg-controls {
+    grid-template-columns: 1fr;
+  }
+}

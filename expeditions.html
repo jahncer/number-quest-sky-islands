@@ -7,8 +7,30 @@
     <title>Expeditions · Adventure Atlas</title>
     <link rel="icon" href="./star.svg" />
     <link rel="stylesheet" href="./atlas.css?v=2" />
-    <link rel="stylesheet" href="./field-guide/expeditions.css?v=1" />
-    <script type="module" src="./field-guide/expeditions.mjs"></script>
+    <link rel="stylesheet" href="./field-guide/expeditions.css?v=2" />
+    <script>
+      const route = new URLSearchParams(location.search);
+      if (["play", "subject", "guardian"].some((key) => route.has(key))) {
+        document.documentElement.classList.add("game-world");
+        document.querySelector('meta[name="theme-color"]').content = "#102732";
+        for (const path of [
+          "styles.css?v=fraction-tiles-1",
+          "expedition.css?v=curriculum-1",
+          "field-guide/clue-scenes.css",
+          "field-guide/maker-scenes.css",
+          "field-guide/practice-games.css",
+          "field-guide/trail-games.css",
+          "field-guide/guardian-games.css",
+          "field-guide/game-world.css?v=1",
+        ]) {
+          const sheet = document.createElement("link");
+          sheet.rel = "stylesheet";
+          sheet.href = "./" + path;
+          document.head.append(sheet);
+        }
+      }
+    </script>
+    <script type="module" src="./field-guide/expeditions.mjs?v=game-world-1"></script>
     <script type="module" src="./music.mjs?v=orchestra-1"></script>
   </head>
   <body>
