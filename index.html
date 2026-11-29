@@ -3,38 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Solve five kinds of math puzzles in a playful sky-island adventure.">
-  <meta name="theme-color" content="#102732">
-  <title>Number Quest · Sky Islands</title>
+  <meta name="theme-color" content="#193d36">
+  <meta name="description" content="Choose a topic and play a learning adventure. Explore math with Pip in Sky Islands.">
+  <title>Adventure Atlas · Choose a topic</title>
+  <script>
+    const atlasQuery = new URLSearchParams(location.search);
+    if (["island", "flight", "preview"].some(key => atlasQuery.has(key))) {
+      location.replace("./math.html" + location.search + location.hash);
+    }
+  </script>
   <link rel="icon" href="./star.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=fraction-tiles-1">
-  <link rel="stylesheet" href="./field-tools.css?v=flight-1">
-  <link rel="stylesheet" href="./cargo.css?v=sky-courier-1">
-  <link rel="stylesheet" href="./crossings.css?v=sky-courier-1">
-  <link rel="stylesheet" href="./expedition.css?v=orchestra-1">
-  <script type="module" src="./game.mjs?v=orchestra-1"></script>
-  <script type="module" src="./music.mjs?v=orchestra-1"></script>
+  <link rel="stylesheet" href="./atlas.css?v=1">
+  <script type="module" src="./atlas.mjs?v=1"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to game</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <button class="brand" data-action="map" type="button">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>Number Quest</span>
-      </button>
-      <div class="header-actions">
-        <button class="music-toggle" id="music-toggle" type="button" aria-pressed="true" aria-label="Background music" title="The World At Your Door">
-          <span class="music-note" aria-hidden="true">♫</span><span class="music-label">Music</span>
-        </button>
-        <div class="star-count" id="star-count" aria-live="polite"></div>
-      </div>
+  <a class="skip" href="#topics">Skip to topics</a>
+  <header class="atlas-nav">
+    <div class="nav-inner">
+      <a class="atlas-brand" href="./" aria-label="Adventure Atlas home">
+        <span class="compass" aria-hidden="true">✥</span>
+        Adventure Atlas
+      </a>
+      <a class="topics-nav" href="#topics">Topics</a>
     </div>
   </header>
-  <main class="shell" id="main" tabindex="-1"></main>
-  <audio id="soundtrack" src="./adventure-theme.mp3?v=orchestra-1" preload="none" loop></audio>
-  <div class="sr-only" id="music-status" role="status"></div>
-  <div class="sr-only" id="announcement" role="status" aria-live="polite"></div>
-  <noscript>Number Quest needs JavaScript to play. Enable it in your browser and reload.</noscript>
+  <main>
+    <section class="cover" aria-labelledby="page-title">
+      <div class="cover-inner">
+        <h1 id="page-title">Where to <em>next?</em></h1>
+        <p>Pick a topic. Set off on a quest.</p>
+      </div>
+    </section>
+    <section class="shelf" id="topics" tabindex="-1" aria-labelledby="topics-title">
+      <div class="shelf-title"><h2 id="topics-title">Choose a topic</h2></div>
+      <div class="topic-list" id="topic-list"></div>
+      <noscript>Turn on JavaScript to play the adventures.</noscript>
+      <template id="topic-card">
+        <a class="topic-card">
+          <span class="card-art" aria-hidden="true">
+            <img class="landscape" alt="">
+          </span>
+          <span class="card-info">
+            <span class="topic-title"></span>
+            <span class="topic-description"></span>
+            <span class="play-link"><span class="play-label"></span><span aria-hidden="true"> →</span></span>
+          </span>
+        </a>
+      </template>
+    </section>
+  </main>
 </body>
 </html>

@@ -1,0 +1,10 @@
+[
+  {
+    "topic": "Math",
+    "adventure": "Sky Islands",
+    "description": "Fly with Pip, build fraction bridges, and outsmart the guardians of three floating worlds.",
+    "url": "./math.html",
+    "cover": "./flight-world.webp",
+    "character": "./pip.webp"
+  }
+]

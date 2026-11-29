@@ -149,3 +149,17 @@ body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55re
     100% { transform:translateY(0) rotate(0); }
   }
 }
+
+.game-breadcrumb { display:flex; align-items:center; gap:14px; min-width:0; }
+.all-topics { color:#e3f5ed; font-weight:700; font-size:.88rem; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; white-space:nowrap; }
+.all-topics:hover { text-decoration:underline; text-underline-offset:.22em; }
+.game-breadcrumb .brand { border-inline-start:1px solid #4d6970; border-radius:0; padding-inline-start:14px; }
+@media(max-width:555px) {
+  .game-breadcrumb, .header-actions { gap:6px; }
+  .game-breadcrumb .brand { padding-inline-start:7px; }
+  .game-breadcrumb .brand-mark { display:none; }
+}
+@media(max-width:390px) {
+  .game-breadcrumb .brand { font-size:.88rem; }
+  .all-topics { font-size:.8rem; }
+}
