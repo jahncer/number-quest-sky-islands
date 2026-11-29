@@ -131,13 +131,18 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .step-track .past { background: var(--accent); }
 .step-track .current { background: var(--accent); opacity: .46; }
 .puzzle-card { background: white; border: 1px solid var(--line); border-radius: 24px; padding: clamp(18px, 4.8vw, 37px); box-shadow: 0 7px 0 #eee7f7, 0 15px 30px #4229790c; }
-.puzzle-card h2 { margin: 0 0 .75rem; font-size: clamp(1.36rem, 3vw, 1.9rem); letter-spacing: -.036em; line-height: 1.22; text-wrap: pretty; }
+.puzzle-heading { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .7rem 1rem; margin-bottom: .75rem; }
+.puzzle-heading h2 { flex: 1 1 24rem; margin: 0; font-size: clamp(1.36rem, 3vw, 1.9rem); letter-spacing: -.036em; line-height: 1.22; text-wrap: pretty; }
 .prompt-long { max-width: 38rem; }
 .puzzle-instruction { margin: 0 0 1rem; color: var(--muted); font-size: .98rem; line-height: 1.5; }
-.entry-label { display: grid; gap: .45rem; font-size: .91rem; color: var(--muted); font-weight: 730; margin-top: 1.15rem; width: min(100%, 23rem); }
-.entry { width: 100%; padding: .7rem .9rem; min-height: 53px; border: 2px solid #dcd1ee; border-radius: 13px; background: #fcfaff; color: var(--ink); font-size: 1.32rem; font-weight: 730; }
+.entry-group { margin-top: 1.15rem; }
+.entry-label { display: block; color: var(--ink); font-size: 1.1rem; font-weight: 810; }
+.answer-format { max-width: 39rem; margin: .28rem 0 .65rem; color: var(--ink); line-height: 1.45; font-size: 1rem; }
+.entry-line { display: flex; gap: .65rem; align-items: center; }
+.entry-equation { flex: none; white-space: nowrap; font-size: clamp(1.25rem, 5vw, 1.8rem); font-weight: 850; }
+.entry { width: 100%; max-width: 23rem; min-width: 0; padding: .7rem .9rem; min-height: 53px; border: 2px solid #dcd1ee; border-radius: 13px; background: #fcfaff; color: var(--ink); font-size: 1.32rem; font-weight: 730; }
+.entry[aria-invalid="true"] { border-color: #a55b35; }
 .entry:read-only { background: #f2fbf4; }
-.answer-format { max-width: 39rem; margin: .54rem 0 0; color: var(--muted); line-height: 1.46; font-size: .93rem; }
 .actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; margin-top: 1.15rem; }
 .text-action { background: none; border: none; color: var(--purple-dark); font-weight: 780; padding: .58rem .3rem; min-height: 44px; }
 .text-action:hover:not(:disabled) { text-decoration: underline; }
@@ -149,11 +154,12 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .lesson ol { display: grid; gap: .45rem; padding-inline-start: 1.55rem; margin: .85rem 0; }
 .lesson li::marker { color: var(--purple-dark); font-weight: 800; }
 .lesson-next { margin: .8rem 0 0; padding-top: .7rem; border-top: 1px solid #e4d6f5; }
-.lesson-bars { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; margin: .8rem 0 .2rem; font-weight: 850; color: var(--purple-dark); }
-.lesson-bar { display: flex; width: clamp(50px, 13vw, 113px); min-height: 23px; overflow: hidden; background: #fff; border: 1px solid #7856ba; border-radius: 5px; }
-.lesson-bar i { flex: 1; border-right: 1px solid #7856ba; }
-.lesson-bar i:last-child { border-right: 0; }
-.lesson-bar .colored { background: #a17aeb; }
+.lesson-bars { display: flex; gap: .4rem; align-items: center; margin: .8rem 0 .2rem; font-weight: 850; color: var(--purple-dark); }
+.lesson-bars .fraction-bar { flex: 0 1 7rem; min-width: 0; }
+.strip-model { margin: 1rem 0 0; padding: .8rem 1rem; border-radius: 13px; background: #f7f0ff; color: #3f305b; }
+.strip-rows { display: grid; gap: .35rem; }
+.strip-row { display: grid; grid-template-columns: 3ch minmax(0, 145px); align-items: center; gap: .45rem; font-weight: 800; }
+.strip-model figcaption { margin-top: .5rem; line-height: 1.4; }
 .success { background: #e4f8e8; color: #21553b; }
 .retry { background: #fff2e8; color: #783918; }
 .trail-board { display: flex; gap: clamp(.5rem,3vw,1.5rem); flex-wrap: wrap; align-items: center; padding-block: .65rem .25rem; }

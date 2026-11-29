@@ -21,7 +21,7 @@ const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seve
 const tensWords = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 const fractionWords = {
   half: 2, halves: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6,
-  seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12, fifteenth: 15,
+  seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12, fifteenth: 15, sixteenth: 16,
   twentieth: 20, hundredth: 100, thousandth: 1000
 };
 const fractionGlyphs = { "½": [1, 2], "¼": [1, 4], "¾": [3, 4], "⅓": [1, 3], "⅔": [2, 3], "⅕": [1, 5], "⅛": [1, 8] };
@@ -40,6 +40,14 @@ function readNumberWords(text) {
   const words = text.replace(/(\p{L})[-–](?=\p{L})/gu, "$1 ").split(/\s+/);
   const whole = readWholeWords(words);
   if (whole !== null) return new Fraction(whole);
+
+  const over = words.indexOf("over");
+  if (over > 0) {
+    const readPart = (part) => /^\d+$/.test(part.join(" ")) ? Number(part[0]) : readWholeWords(part);
+    const numerator = readPart(words.slice(0, over));
+    const denominator = readPart(words.slice(over + 1));
+    return numerator !== null && denominator !== null ? new Fraction(numerator, denominator) : null;
+  }
 
   const point = words.indexOf("point");
   if (point >= 0) {
@@ -81,7 +89,7 @@ class Fraction {
   }
 
   static parse(input) {
-    const text = input.trim().toLowerCase().replace(/−/g, "-");
+    const text = input.trim().toLowerCase().replace(/−/g, "-").replace(/[⁄∕]/g, "/");
     if (Object.hasOwn(fractionGlyphs, text)) return new Fraction(...fractionGlyphs[text]);
 
     const mixed = text.match(/^([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
@@ -193,6 +201,14 @@ function evaluateEquation(leftTokens, rightTokens, mapping) {
 // Answer checking
 // ============================================
 
+function gradeNumberAnswer(round, value) {
+  try {
+    return Fraction.from(value).equals(round.answer) ? "correct" : "incorrect";
+  } catch {
+    return "invalid";
+  }
+}
+
 function checkAnswer(round, value) {
   if (!round || !round.kind) return false;
 
@@ -200,7 +216,7 @@ function checkAnswer(round, value) {
     switch (round.kind) {
       case "entry":
       case "trail":
-        return Fraction.from(value).equals(round.answer);
+        return gradeNumberAnswer(round, value) === "correct";
       case "match": {
         if (!value || typeof value !== "object" || Object.keys(value).length !== 2) return false;
         const left = round.left.find((card) => card.id === value.left);
@@ -240,7 +256,7 @@ function checkAnswer(round, value) {
 // ============================================
 
 const levels = [
-  // 1. Cloud Clues - Number riddles (6 rounds, kind: "entry")
+  // 1. Cloud Clues - Number riddles (8 rounds, kind: "entry")
   {
     id: "clues",
     name: "Cloud Clues",
@@ -250,9 +266,29 @@ const levels = [
       {
         kind: "entry",
         prompt: "What is three quarters plus one quarter?",
-        hint: "Add the numerators when the denominators match.",
-        explanation: "3/4 + 1/4 = 4/4 = 1 whole.",
+        equation: "3/4 + 1/4",
+        format: "total",
+        hint: "The whole bar still has four equal parts. Count all the quarter-size pieces you have.",
+        explanation: "Four quarters fill the bar. 3/4 + 1/4 = 4/4 = 1 whole.",
         answer: 1
+      },
+      {
+        kind: "entry",
+        prompt: "What is one half plus one quarter?",
+        equation: "1/2 + 1/4",
+        format: "total",
+        model: { strips: [[1, 2], [2, 4]], caption: "These strips show the same whole. One half covers the same length as two quarters." },
+        hint: "Rename the half as two quarters. Then add one more quarter. How many quarters do you have?",
+        explanation: "One half is two quarters. With one more quarter, you have 2/4 + 1/4 = 3/4.",
+        answer: "3/4"
+      },
+      {
+        kind: "entry",
+        prompt: "You hiked half the trail, then another eighth of the whole trail. What fraction of the trail did you hike?",
+        format: "total",
+        hint: "Picture the whole trail split into eight equal parts. How many of those parts make up half the trail?",
+        explanation: "Half the trail is 4/8. Add 1/8 to get 5/8. That makes sense because you hiked farther than halfway.",
+        answer: "5/8"
       },
       {
         kind: "entry",
@@ -528,4 +564,4 @@ const levels = [
   }
 ];
 
-export { levels, checkAnswer };
+export { levels, checkAnswer, gradeNumberAnswer };

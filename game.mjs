@@ -1,11 +1,11 @@
-import { checkAnswer } from "./engine.mjs?v=worlds-1";
-import { answerFormat, lessonFor } from "./lessons.mjs?v=worlds-1";
-import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs";
+import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=cloud-clues-1";
+import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
+import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, restoreProgress, worlds } from "./campaign.mjs?v=cloud-clues-1";
 
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
 const live = document.querySelector("#announcement");
-const storageKey = "number-quest-sky-islands-v1";
+const storageKey = "number-quest-sky-islands-v2";
 const icons = { clues: "?", trail: "↝", fractions: "½", sums: "+", equations: "=" };
 const islandCount = worlds.reduce((count, world) => count + world.islands.length, 0);
 const progress = readProgress();
@@ -13,12 +13,13 @@ let mapWorld = worlds.filter((world) => isWorldOpen(world.index, progress)).at(-
 let game = null;
 
 function readProgress() {
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  return Object.fromEntries(campaignLevels.map((level) => {
-    const count = saved?.[level.id];
-    return [level.id, Number.isInteger(count) ? Math.max(0, Math.min(count, level.rounds.length)) : 0];
-  }));
+  for (const key of [storageKey, "number-quest-sky-islands-v1"]) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved && typeof saved === "object") return restoreProgress(saved, key !== storageKey);
+    } catch {}
+  }
+  return restoreProgress();
 }
 
 function saveProgress() {
@@ -234,6 +235,8 @@ function renderReward() {
 
 function renderRound(round) {
   const solved = game.status === "correct";
+  const teachingRound = round.format === "total";
+  const typed = round.kind === "entry" || round.kind === "trail";
   let content;
   switch (round.kind) {
     case "trail": content = renderTrail(round); break;
@@ -243,7 +246,12 @@ function renderRound(round) {
     default: content = renderEntry(round, false);
   }
   return `<form class="puzzle-card" id="puzzle-form" aria-labelledby="puzzle-title">
-    <h2 class="prompt-long" id="puzzle-title" tabindex="-1">${safe(round.prompt)}</h2>
+    <div class="puzzle-heading">
+      <h2 class="prompt-long" id="puzzle-title" tabindex="-1">${safe(round.prompt)}</h2>
+      ${teachingRound && !solved ? renderLessonButton() : ""}
+    </div>
+    ${teachingRound && !solved ? renderLesson(round) : ""}
+    ${round.model ? renderModel(round.model) : ""}
     ${content}
     <div class="actions">
       ${solved
@@ -251,13 +259,25 @@ function renderRound(round) {
           ? (game.index + 1 === game.level.rounds.length ? "Open the gate" : "Next trial")
           : game.index + 1 === game.level.rounds.length ? "Collect star" : "Next puzzle"}</button>`
         : `<button class="primary" type="submit" id="check" ${hasAnswer(round) ? "" : "disabled"}>Check answer</button>
-          <button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${game.showLesson ? "Hide example" : "Show me how"}</button>
+          ${teachingRound ? "" : renderLessonButton()}
           ${["match", "sum", "bank"].includes(round.kind) ? '<button class="text-action" type="button" data-action="clear">Clear</button>' : ""}`}
     </div>
-    ${solved ? "" : renderLesson(round)}
+    ${solved || teachingRound ? "" : renderLesson(round)}
     ${solved ? `<p class="feedback success"><strong>You got it!</strong> ${safe(round.explanation)}</p>` : ""}
-    ${game.status === "incorrect" ? '<p class="feedback retry"><strong>Try again.</strong> Tap Show me how to see a worked example.</p>' : ""}
+    ${!typed ? renderRetry(round) : ""}
   </form>`;
+}
+
+function renderLessonButton() {
+  return `<button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${game.showLesson ? "Hide example" : "Show me how"}</button>`;
+}
+
+function renderModel({ strips, caption }) {
+  return `<figure class="strip-model">
+    <div class="strip-rows" aria-hidden="true">${strips.map(([n, d]) => `
+      <span class="strip-row">${n}/${d}${renderFraction({ style: "bar", n, d })}</span>`).join("")}</div>
+    <figcaption>${safe(caption)}</figcaption>
+  </figure>`;
 }
 
 function renderLesson(round) {
@@ -266,8 +286,7 @@ function renderLesson(round) {
     <h3 id="lesson-title">${safe(lesson.title)}</h3>
     <p class="lesson-example"><strong>Worked example</strong> ${safe(lesson.example)}</p>
     ${lesson.bars ? `<div class="lesson-bars" aria-hidden="true">
-      ${lesson.bars.map((amount, index) => `${index === 0 ? "" : index === 1 ? "+" : "="}
-        <span class="lesson-bar">${Array.from({ length: 5 }, (_, i) => `<i class="${i < amount ? "colored" : ""}"></i>`).join("")}</span>`).join("")}
+      ${lesson.bars.map(([n, d], index) => `${["", "+", "="][index]}${renderFraction({ style: "bar", n, d })}`).join("")}
     </div>` : ""}
     <ol>${lesson.steps.map((step) => `<li>${safe(step)}</li>`).join("")}</ol>
     <p class="lesson-next"><strong>Now try your puzzle.</strong> ${safe(round.hint)}</p>
@@ -275,11 +294,32 @@ function renderLesson(round) {
 }
 
 function renderEntry(round, trail) {
-  return `<label class="entry-label" for="entry">${trail ? "Next stepping stone" : "Your answer"}
+  const retry = renderRetry(round);
+  const label = round.format === "total" ? "Type just the total" : trail ? "Next stepping stone" : "Your answer";
+  return `<div class="entry-group">
+    <label class="entry-label" for="entry">${label}</label>
+    <p class="answer-format" id="answer-format">${safe(answerFormat(round, game.index))}</p>
+    <div class="entry-line">
+      ${round.equation ? `<span class="entry-equation" aria-hidden="true">${safe(round.equation)} =</span>` : ""}
     <input class="entry" id="entry" name="answer" type="text" value="${safe(game.entry)}" autocomplete="off" spellcheck="false"
-      aria-describedby="answer-format" ${game.status === "correct" ? "readonly" : ""}>
-  </label>
-  <p class="answer-format" id="answer-format">${safe(answerFormat(round, game.index))}</p>`;
+      aria-describedby="answer-format${retry ? " answer-retry" : ""}" ${game.status === "invalid" ? 'aria-invalid="true"' : ""}
+      ${game.status === "correct" ? "readonly" : ""}>
+    </div>
+    ${retry}
+  </div>`;
+}
+
+function retryMessage(round) {
+  if (game.status === "invalid") return answerFormat(round, game.index);
+  if (game.status === "incorrect") return round.hint;
+  return "";
+}
+
+function renderRetry(round) {
+  const message = retryMessage(round);
+  if (!message) return "";
+  const heading = game.status === "invalid" ? "Check the format." : "Try this.";
+  return `<p class="feedback retry" id="answer-retry"><strong>${heading}</strong> ${safe(message)}</p>`;
 }
 
 function renderTrail(round) {
@@ -360,15 +400,17 @@ function hasAnswer(round) {
 
 function check(round) {
   const choice = { match: game.match, sum: game.sum, bank: game.bank };
-  const correct = checkAnswer(round, choice[round.kind] ?? game.entry);
-  game.status = correct ? "correct" : "incorrect";
+  const typed = round.kind === "entry" || round.kind === "trail";
+  game.status = typed ? gradeNumberAnswer(round, game.entry)
+    : (checkAnswer(round, choice[round.kind]) ? "correct" : "incorrect");
+  const correct = game.status === "correct";
   if (correct) {
     const { level, index } = game;
     progress[level.id] = Math.max(progress[level.id], index + 1);
     saveProgress();
   }
-  render(false, correct ? "#next" : round.kind === "entry" || round.kind === "trail" ? "#entry" : "#check");
-  announce(correct ? `You got it! ${round.explanation}` : "Try again. A worked example is available.");
+  render(false, correct ? "#next" : typed ? "#entry" : "#check");
+  announce(correct ? `You got it! ${round.explanation}` : retryMessage(round));
 }
 
 function render(move, focus = null) {
@@ -408,9 +450,12 @@ main.addEventListener("input", (event) => {
   if (event.target.id !== "entry" || !game || game.status === "correct") return;
   game.entry = event.target.value;
   main.querySelector("#check").disabled = !hasAnswer(currentRound());
-  if (game.status === "incorrect") {
+  if (game.status === "incorrect" || game.status === "invalid") {
     game.status = null;
     main.querySelector(".retry")?.remove();
+    event.target.setAttribute("aria-describedby", "answer-format");
+    event.target.removeAttribute("aria-invalid");
+    announce("");
   }
 });
 

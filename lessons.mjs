@@ -1,14 +1,34 @@
+const renameAnAddend = {
+  title: "Use pieces of the same size",
+  example: "1/3 + 1/6 = 2/6 + 1/6 = 3/6",
+  steps: [
+    "Imagine one whole strip. If you split each third in two, the whole strip has six equal pieces.",
+    "One third covers the same length as two sixths. Add one more sixth to get three sixths."
+  ]
+};
+
+const compareFractions = {
+  title: "Make the pieces the same size before comparing",
+  example: "1/2 is larger than 2/5 because 5/10 is larger than 4/10.",
+  steps: [
+    "Imagine two equal bars, one split into halves and one into fifths.",
+    "Split both bars into tenths instead. One half covers 5 tenths. Two fifths cover 4 tenths.",
+    "Now the pieces are the same size. Compare how many of them each fraction covers."
+  ]
+};
+
 const clueLessons = [
   {
-    title: "Add pieces that are the same size",
-    example: "2/5 + 1/5 = 3/5",
-    bars: [2, 1, 3],
+    title: "Count equal-size pieces",
+    example: "1/4 + 1/4 = 2/4",
+    bars: [[1, 4], [1, 4], [2, 4]],
     steps: [
-      "Imagine a chocolate bar split into 5 equal pieces. The bottom number, 5, tells you how many pieces make one whole bar.",
-      "Start with 2 pieces and add 1 more piece. Count 2 + 1 = 3 pieces.",
-      "Their size stayed the same, so the bottom number stays 5. You have 3 out of 5 pieces."
+      "This bar is divided into four equal pieces. Each piece is one quarter.",
+      "Shade one quarter, then one more. Two of the four equal pieces are shaded, so the total is two quarters."
     ]
   },
+  renameAnAddend,
+  renameAnAddend,
   {
     title: "Subtract one place at a time",
     example: "2.46 − 0.2 = 2.26",
@@ -45,15 +65,7 @@ const clueLessons = [
       "A number at halfway or above rounds up. A quick way to check is to look at the first digit after the decimal."
     ]
   },
-  {
-    title: "Make the pieces the same size before comparing",
-    example: "1/2 is larger than 2/5 because 5/10 is larger than 4/10.",
-    steps: [
-      "Imagine two equal bars, one split into halves and one into fifths.",
-      "Split both bars into tenths instead. One half covers 5 tenths. Two fifths cover 4 tenths.",
-      "Now the pieces are the same size. Compare how many of them each fraction covers."
-    ]
-  }
+  compareFractions
 ];
 
 const trailLessons = {
@@ -108,7 +120,7 @@ const otherLessons = {
 };
 
 const clueFormats = [
-  "Use a whole number or a fraction, like 2 or 3/5. Words like “two” and “three fifths” work too.",
+  null, null, null,
   "Use a decimal, like 0.45, or spell it out as “zero point four five.”",
   "Use a whole number, like 24 or “twenty-four.”",
   "Use a whole number, like 24 or “twenty-four.”",
@@ -118,7 +130,7 @@ const clueFormats = [
 
 const campaignLessons = {
   "same-size": clueLessons[0],
-  "compare": clueLessons[5],
+  "compare": compareFractions,
   "order": {
     title: "The order of the moves matters",
     example: "2² + 3 × 5 = 19",
@@ -197,6 +209,7 @@ const campaignLessons = {
 };
 
 const campaignFormats = {
+  total: "You can type a number or use words. Examples: 2, 2/3, or ‘two thirds’.",
   whole: "Use a whole number, like 24 or “twenty-four.”",
   decimal: "Use a decimal like 1.75, or spell the digits out as “one point seven five.”",
   fraction: "Use a fraction like 7/4, a mixed number like 1 3/4, or an equal decimal.",

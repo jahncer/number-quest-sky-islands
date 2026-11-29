@@ -1,4 +1,4 @@
-import { levels as sunriseLevels } from "./engine.mjs?v=worlds-1";
+import { levels as sunriseLevels } from "./engine.mjs?v=cloud-clues-1";
 
 const lessonKeys = {
   parts: "same-size", compare: "compare", fractions: "common-pieces", decimal: "decimal-columns",
@@ -192,6 +192,17 @@ export const worlds = [
 }));
 
 export const campaignLevels = worlds.flatMap((world) => [...world.islands, world.boss]);
+
+export function restoreProgress(saved, legacy = false) {
+  return Object.fromEntries(campaignLevels.map((level) => {
+    let count = saved?.[level.id];
+    if (!Number.isInteger(count)) count = 0;
+    // Two fraction rounds were inserted after the warm-up. Preserve the next
+    // unfinished puzzle for players who had already moved past that spot.
+    if (legacy && level.id === "clues" && count > 1) count = Math.min(count, 6) + 2;
+    return [level.id, Math.max(0, Math.min(count, level.rounds.length))];
+  }));
+}
 
 export function isComplete(level, progress) {
   return (progress[level.id] ?? 0) >= level.rounds.length;
