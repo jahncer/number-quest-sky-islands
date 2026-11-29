@@ -567,4 +567,4 @@ const levels = [
   }
 ];
 
-export { levels, checkAnswer, gradeNumberAnswer };
+export { levels, checkAnswer, gradeNumberAnswer, evaluateEquation };

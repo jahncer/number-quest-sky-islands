@@ -1,0 +1,47 @@
+.field-round .puzzle-instruction { margin-block: .85rem; }
+.field-round .feedback { margin-block: 1rem .75rem; }
+.field-round .feedback strong { margin-right: .2em; }
+.landing-choices { min-width: 0; margin: .6rem 0; padding: 0; border: 0; }
+.landing-choices legend, .field-round .bank-label { font-weight: 800; padding: 0; }
+.landing-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.45rem, 2vw, 1rem); max-width: 30rem; margin: .7rem 0; }
+.landing-choice {
+  min-height: 58px; padding: .4rem; font-size: clamp(1.15rem, 3vw, 1.5rem);
+  color: #163f43; font-weight: 850; border: 2px solid #477779; border-radius: 18px 17px 14px 15px;
+  background: linear-gradient(165deg, #edfff2, #bbebd9); box-shadow: 0 4px 0 #477779;
+}
+.landing-choice:hover, .landing-choice:focus-visible { background: #d6fae6; }
+.landing-choice:active { transform: translateY(2px); box-shadow: 0 2px 0 #477779; }
+.trail-write summary, .field-steps summary {
+  cursor: pointer; width: fit-content; min-height: 44px; padding-block: .75rem; color: #513398; font-weight: 750;
+}
+.trail-write summary:focus-visible, .field-steps summary:focus-visible { outline: 3px solid #5231b2; outline-offset: 2px; }
+.trail-write .entry-group { margin: 0 0 .7rem; }
+.field-bank .slot { min-width: 44px; min-height: 44px; }
+.field-bank .slot small { font-size: .65em; margin-right: .15em; color: #544d6a; }
+.field-bank .digit { min-height: 56px; vertical-align: top; }
+.field-bank .digit small { display: block; font-size: .64rem; font-weight: 700; }
+.field-bank .revise-row { outline: 2px dashed #91663b; outline-offset: 3px; border-radius: 6px; }
+.mirror-measure { margin: 1rem 0 .5rem; max-width: 30rem; }
+.mirror-measure figcaption { font-weight: 750; margin: 0 0 .4rem; }
+.mirror-measure > div { display: grid; grid-template-columns: 3.2rem 1fr; align-items: center; gap: .4rem; margin-top: .25rem; }
+.mirror-meter { display: flex; position: relative; overflow: hidden; height: 18px; border: 1px solid #43666a; border-radius: 6px; background: #fff; }
+.mirror-meter i { background: #58a7a2; }
+.mirror-meter em { position: absolute; left: 50%; inset-block: 0; border-left: 2px dashed #244d53; }
+.field-round .option[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.field-complete .trail-next, .field-complete .option[aria-pressed="true"], .field-complete .slot, .field-complete .sum-preview span {
+  color: #12523a; background: #e0f9e6; border-color: #328059;
+}
+.field-complete .choice-group, .field-complete .sum-preview { border-color: #328059; }
+.field-complete .trail-next { border-style: solid; }
+.field-model {
+  padding: .75rem 1rem; margin: .7rem 0; background: #fff; border: 1px solid #c9bfdf;
+  border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.field-picks { display: flex; flex-wrap: wrap; gap: .5rem; }
+.field-picks .option { min-width: 52px; padding: .45rem .7rem; }
+.field-return { margin-top: .75rem; }
+.field-compare { display: grid; grid-template-columns: max-content 1fr; max-width: 20rem; gap: .45rem .75rem; align-items: center; margin-block: .2rem .4rem; }
+.field-model-strip { display: flex; border: 1px solid #42605c; border-radius: 4px; overflow: hidden; }
+.field-model-strip i { height: 19px; flex: 1; background: white; }
+.field-model-strip i + i { border-left: 1px solid #42605c; }
+.field-model-strip .lit { background: #53aa95; }

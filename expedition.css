@@ -1,0 +1,137 @@
+:root {
+  --bg: #102732;
+  --ink: #142f38;
+  --muted: #4c626a;
+  --purple: #14665e;
+  --purple-dark: #104e49;
+  --line: #cedddd;
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+}
+body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55rem), #102732; }
+.site-header { background: #0a202bee; color: #f7fcf9; border-color: #41606a; }
+.header-inner, .shell { width: min(1130px, calc(100% - 48px)); }
+.header-inner { min-height: 58px; }
+.brand { font-weight: 800; letter-spacing: -.025em; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: #18675e; color: #ffe295; }
+.music-toggle { color: #f2fffc; background: #193740; border-color: #54717a; }
+.music-toggle:hover, .music-toggle[aria-pressed="true"] { color: #caffea; background: #215449; border-color: #558b7c; }
+.star-count { color: #ffdf90; background: #393427; border-color: #6f6040; }
+.star-count span { color: #ffc951; }
+.shell { padding-block: 16px 44px; }
+.hero { min-height: 350px; background: #235969; color: #fff; border: 1px solid #679092; border-radius: 24px; }
+.hero::before { background: #2e7b83 url("./flight-world.webp") center 52% / cover no-repeat; }
+.hero::after { background: linear-gradient(90deg,#0a272efd 0%,#103638ed 21%,#10363895 46%,transparent 73%); }
+.hero-copy { z-index: 1; max-width: 54%; padding: clamp(25px,4vw,54px); }
+.hero h1 { font-size: clamp(3.6rem,7vw,5.8rem); letter-spacing: -.065em; line-height: .98; }
+.hero h1 span { display: inline; color: #fcd77f; }
+.hero p { margin: .9rem 0 1.25rem; color: #f2fffb; font-weight: 550; max-width: 23rem; }
+.hero .map-kicker, .scene-label { font-size: .76rem; line-height: 1.2; text-transform: uppercase; letter-spacing: .14em; font-weight: 800; }
+.hero .map-kicker { color: #a8efe3; margin: 0 0 .6rem; }
+.hero-pip { position:absolute; right: 11%; bottom: 6%; height: 78%; width: 33%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 12px 12px #001f3060); }
+.hero-replay { display:block; background:transparent; color:white; text-decoration:underline; text-underline-offset:4px; border:0; padding:.5rem 0; min-height:44px; }
+.primary, .primary:hover:not(:disabled) { background: #147362; color: white; border-color: #0d6154; box-shadow: 0 3px 0 #0a433c; }
+.primary:hover:not(:disabled) { background: #0f5e51; }
+.hero .primary, .flight-continue .primary, .boss-button:not(:disabled) { background: #ffd378; color: #242f31; border-color: #ffe39f; box-shadow: 0 4px 0 #99672f; }
+.hero .primary:hover, .flight-continue .primary:hover, .boss-button:hover:not(:disabled) { background: #ffe29b; color: #142d34; }
+.hero .primary span { margin: 0 0 0 .55rem; color: inherit; }
+.map { margin-top: 26px; }
+.map-title h2, .world-heading h3 { color: #fcfbec; }
+.map-title p, .world-heading p, .map-note { color: #c6dadb; }
+.world-choice, .island-card { border-color: #58717b; box-shadow: none; }
+.world-choice:disabled { background: #263e49; color: #cddadb; border-color: #48616c; }
+.world-choice:disabled small { color: #cddadb; }
+.world-choice:disabled .world-symbol { background: #375461; }
+.island-card:hover { box-shadow: 0 5px 13px #07171e6b; }
+.world-heading { padding-top: 19px; }
+.expedition { max-width: 1000px; }
+.expedition-bar { display:flex; gap: 14px; align-items:center; color:#d6e7e5; font-size:.9rem; margin: 0 0 12px; }
+.expedition-location span { padding: 0 .28rem; color:#8eb6ba; }
+.expedition-location strong { color:#fff9e7; }
+.expedition-counter { margin-left:auto; color:#fae8b3; font-weight:750; font-size:.84rem; }
+.expedition .back { flex:none; background:#1d3d47; color:#e8fcf7; border-color:#628087; margin:0; min-height:44px; }
+.expedition .back:hover { background:#2e545d; }
+.expedition .back span { margin-right:.28rem; }
+.quest-layout { display:grid; grid-template-columns: minmax(200px,.58fr) minmax(0,1.42fr); gap:14px; align-items:start; }
+.route-scene, .quest-layout .boss-arena { position:sticky; top:12px; overflow:hidden; border-radius:19px; background:#0d272e; border:1px solid #66847d; color:white; }
+.route-picture { height:195px; background: #628b99 url("./sky-islands.jpg") var(--tile, 50% 50%) / 225% auto; position:relative; }
+.route-picture img { position:absolute; width:38%; max-height:80%; object-fit:contain; left:var(--travel); bottom:5%; transform:translateX(-50%); filter:drop-shadow(0 5px 6px #17281982); }
+.route-caption { padding:17px 19px; }
+.route-caption .scene-label { color:#9cd7c8; }
+.route-caption h2 { margin:5px 0 12px; font-size:clamp(1.18rem,2.25vw,1.6rem); line-height:1.12; letter-spacing:-.035em; }
+.route-caption small { font-size:.83rem; color:#c6ded8; }
+.route-lights { display:flex; gap:5px; margin-block:10px 3px; }
+.route-lights i { flex:1; height:8px; background:#405c62; border:1px solid #77918d; border-radius:9px; }
+.route-lights i.lit { background:#f8cb70; border-color:#ffe2a5; }
+.quest-layout .boss-arena { display:block; background:var(--arena); }
+.quest-layout .boss-arena .guardian-art { height:200px; }
+.boss-arena-copy { padding:18px; }
+.boss-arena-copy h2 { font-size:clamp(1.45rem,2.8vw,2rem); letter-spacing:-.045em; margin:5px 0; line-height:1.05; }
+.shield-status .broken { background:linear-gradient(133deg, transparent 44%,#ffc87d 46% 53%,transparent 55%); }
+.expedition .puzzle-card, .flight-panel { border:1px solid #b6ccc5; box-shadow:0 5px 0 #071e28; border-radius:20px; background:#fffdf6; }
+.expedition .puzzle-card { padding:clamp(16px,2.7vw,30px); }
+.expedition .puzzle-heading h2 { font-size:clamp(1.25rem,2.6vw,1.8rem); }
+.flight-panel { overflow:clip; }
+.flight-continue { padding:0 clamp(16px,3vw,32px) 18px; display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.flight-badge { margin-right:auto; display:grid; gap:3px; }
+.flight-badge strong { color:#806021; }
+.flight-badge small { color:var(--muted); }
+.tile-workshop { border-top:1px solid #d2dfd8; margin:0 clamp(16px,3vw,32px); }
+.tile-workshop summary { cursor:pointer; width:fit-content; padding:12px 2px; min-height:44px; font-weight:650; color:#365854; }
+.tile-workshop .lesson { margin:0 0 16px; }
+.flight-panel .crossing-stage:not(.cx-gear-stage) { background:#246977 url("./flight-world.webp") center 54% / cover no-repeat; }
+.flight-panel .crossing-stage { isolation:isolate; }
+.reward { max-width:680px; margin-inline:auto; }
+:where(button, a, summary, input):focus-visible { outline:3px solid #c45a0b; outline-offset:3px; }
+@media(max-width:780px) {
+  .header-inner,.shell { width:calc(100% - 24px); }
+  .quest-layout { grid-template-columns:minmax(0,1fr); }
+  .route-scene,.quest-layout .boss-arena { position:static; display:grid; grid-template-columns:29% 1fr; }
+  .route-picture,.quest-layout .boss-arena .guardian-art { height:auto; min-height:94px; }
+  .route-caption,.boss-arena-copy { padding:12px 15px; }
+  .route-caption h2 { margin:3px 0 4px; }
+  .route-lights { margin:4px 0 2px; }
+  .route-picture img { width:48%; }
+}
+@media(max-width:550px) {
+  .header-inner { min-height:52px; }
+  .shell { padding-top:9px; }
+  .hero { min-height:310px; }
+  .hero::before { background-size:cover; background-position:60% 50%; }
+  .hero::after { background:linear-gradient(90deg,#0b2b32fa 0%,#123c40d9 37%,transparent 93%); }
+  .hero-copy { max-width:68%; padding:20px 15px; }
+  .hero h1 span { display:block; }
+  .hero p { font-size:.96rem; }
+  .hero-pip { right:1%; bottom:17%; height:auto; width:35%; }
+  .expedition-bar { gap:8px; flex-wrap:wrap; margin-bottom:7px; font-size:.82rem; }
+  .expedition-counter { font-size:.75rem; }
+  .expedition-location { flex:1; }
+  .quest-layout { gap:8px; }
+  .route-scene .route-picture { min-height:65px; }
+  .route-caption .scene-label { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:0s!important; transition-duration:0s!important; }
+}
+.flight-panel .crossing { padding:clamp(18px,2.6vw,30px); }
+.flight-panel .crossing h2 { color:#143741; }
+.flight-panel .cx-goal { font-weight:550; max-width:65ch; margin-top:.4rem; }
+.flight-panel .crossing-stage:not(.cx-gear-stage) { min-height:clamp(200px,32vw,330px); padding:22px clamp(13px,4vw,44px); }
+.flight-panel .cx-bridge-wrap .cx-pip, .flight-panel .cx-gauge-wrap .cx-pip { width:clamp(79px,13vw,128px); height:clamp(84px,14vw,135px); }
+.flight-panel .cx-flight-line .cx-pip { width:clamp(65px,9vw,90px); height:clamp(70px,9.6vw,97px); }
+.flight-panel .cx-plank-control, .flight-panel .cx-action-button { background:#126b58; border-color:#135c4c; box-shadow:0 3px #0e473d; }
+.flight-panel .cx-goal:focus:not(:focus-visible) { outline:none; }
+.flight-panel .cx-won { padding-bottom:12px; }
+@media(max-height:650px) and (min-width:600px) {
+  .flight-panel .crossing-stage:not(.cx-gear-stage) { min-height:185px; }
+}
+@media(max-width:550px) {
+  .flight-panel .crossing { padding:14px; }
+  .flight-panel .crossing-stage:not(.cx-gear-stage) { padding-inline:9px; }
+}
+.read-mission { border:1px solid #628087; background:#193a42; color:#e9f8f4; border-radius:10px; min-height:44px; padding:5px 11px; font-weight:650; font-size:.82rem; }
+.read-mission:hover { background:#2a4c52; }
+@media(max-width:550px) {
+  .expedition-location { display:none; }
+  .expedition-counter { margin-left:0; }
+  .read-mission { margin-left:auto; }
+}
