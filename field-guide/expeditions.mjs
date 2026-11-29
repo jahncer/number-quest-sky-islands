@@ -1,3 +1,4 @@
+import { mountSiteMenu } from "../site-menu.mjs";
 import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs";
 import {
   locations,
@@ -469,17 +470,7 @@ function play() {
     '<section class="paper stage flight-panel">' +
     (boat ? boatScreen(r, data()) : lesson(r)) +
     "</section>" +
-    campFooter(mission.subject) +
-    '<details class="teacher"><summary>For families & educators</summary><p>' +
-    esc(mission.standard) +
-    " · " +
-    esc(mission.goal) +
-    "</p>" +
-    [sources[mission.subject], mission.source]
-      .filter(Boolean)
-      .map((s) => link(s[0], s[1]))
-      .join(" · ") +
-    "</details>"
+    campFooter(mission.subject)
   );
 }
 function campFooter(key) {
@@ -941,3 +932,5 @@ window.addEventListener("storage", (e) => {
   }
 });
 render();
+
+mountSiteMenu({ mission, references: [sources[worldKey], mission?.source].filter(Boolean) });

@@ -31,8 +31,7 @@
 .game-world .nav-inner nav button {
   border-radius: 10px;
 }
-.game-world .guide,
-.game-world .credits {
+.game-world .guide {
   width: min(1130px, calc(100% - 48px));
 }
 .game-world .guide.expedition {
@@ -226,18 +225,9 @@
   margin: 0.3rem 0 0.5rem;
   font-size: 1rem;
 }
-.game-world .teacher,
-.game-world .credits,
-.game-world .teacher a,
-.game-world .credits a,
 .game-world .game-access a,
 .game-world .map-note a {
   color: #d4eae2;
-}
-.game-world .teacher summary,
-.game-world .credits summary {
-  min-height: 44px;
-  padding: 0.65rem 0;
 }
 .game-world .game-access {
   border: 0;
@@ -486,8 +476,7 @@
 @media (max-width: 600px) {
   .game-world .guide,
   .game-world .guide.expedition,
-  .game-world .nav-inner,
-  .game-world .credits {
+  .game-world .nav-inner {
     width: calc(100% - 24px);
   }
   .game-world .nav-inner {

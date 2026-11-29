@@ -30,8 +30,9 @@
         }
       }
     </script>
-    <script type="module" src="./field-guide/expeditions.mjs?v=game-world-1"></script>
+    <script type="module" src="./field-guide/expeditions.mjs?v=site-menu-1"></script>
     <script type="module" src="./music.mjs?v=orchestra-1"></script>
+    <link rel="stylesheet" href="./site-menu.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to adventure</a>
@@ -41,10 +42,11 @@
           ><span class="compass" aria-hidden="true">✥</span>Adventure Atlas</a
         >
         <nav aria-label="Main">
-          <a href="./">All topics</a><a href="./expeditions.html?family=1">Family journal</a
-          ><button id="music-toggle" type="button" aria-label="Background music" aria-pressed="true">
+          <a href="./">All topics</a>
+          <button id="music-toggle" type="button" aria-label="Background music" aria-pressed="true">
             ♫ <span class="music-label">Music</span>
           </button>
+          <button type="button" data-site-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">Menu</button>
         </nav>
       </div>
     </header>
@@ -52,16 +54,6 @@
     <p class="sr" id="music-status" role="status"></p>
     <div id="announce" role="status" aria-live="polite" class="sr"></div>
     <audio id="soundtrack" src="./adventure-theme.mp3?v=orchestra-1" preload="none" loop></audio>
-    <footer class="credits">
-      <details>
-        <summary>Music credits</summary>
-        <p>
-          “The World At Your Door” and “Showdown of Misdeeds” by
-          <a href="https://www.jshaw.co.uk/">Jonathan Shaw</a>. Edited for looping and playback level.
-          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
-        </p>
-      </details>
-    </footer>
     <noscript
       >Turn on JavaScript to play, or
       <a href="./curriculum/grade-5-map.html">read the curriculum guide</a>.</noscript

@@ -1,3 +1,7 @@
+import { mountSiteMenu } from "./site-menu.mjs";
+
+mountSiteMenu();
+
 const list = document.querySelector("#topic-list");
 const template = document.querySelector("#topic-card");
 

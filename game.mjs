@@ -1,3 +1,4 @@
+import { mountSiteMenu } from "./site-menu.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
@@ -162,12 +163,6 @@ function renderMap() {
       <div class="map-grid">${mapWorld.islands.map(renderIsland).join("")}</div>
       ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
-      <details class="music-credits"><summary>Music credits</summary>
-        <p><a href="https://opengameart.org/node/108343">The World At Your Door</a> and
-        <a href="https://opengameart.org/node/116755">Showdown of Misdeeds</a>, composed by
-        <a href="https://www.jshaw.co.uk/">Jonathan Shaw</a>. Licensed under
-        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edited for looping and playback level.</p>
-      </details>
     </section>`;
 }
 
@@ -748,3 +743,5 @@ if (initialIsland) {
   if (new URLSearchParams(location.search).has("island")) history.replaceState(null, "", islandUrl());
   render(false);
 }
+
+mountSiteMenu();

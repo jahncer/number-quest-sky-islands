@@ -1,0 +1,111 @@
+button[data-site-menu] {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.75rem;
+  color: #f6fcf8;
+  background: #20473f;
+  border: 1px solid #789287;
+  border-radius: 10px;
+  font:
+    700 0.9rem/1.2 "Avenir Next",
+    Avenir,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+button[data-site-menu]:hover {
+  background: #2d5950;
+}
+dialog.site-menu {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(25rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem;
+  border: 1px solid #94aaa1;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #091f305c;
+  background: #fffdf6;
+  color: #183c36;
+  font:
+    500 1rem/1.5 "Avenir Next",
+    Avenir,
+    system-ui,
+    sans-serif;
+}
+.site-menu::backdrop {
+  background: #0d2735a8;
+}
+.site-menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.site-menu-heading h2 {
+  margin: 0;
+  color: #183c36;
+  font:
+    800 1.5rem/1.2 "Avenir Next",
+    Avenir,
+    system-ui,
+    sans-serif;
+}
+.site-menu-heading form {
+  margin: 0;
+}
+.site-menu-heading button {
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #849b8e;
+  border-radius: 9px;
+  background: #eef4eb;
+  color: #234a40;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.site-menu a {
+  color: #185e4f;
+  text-underline-offset: 0.2em;
+}
+.site-menu-journal,
+.site-menu summary {
+  min-height: 44px;
+  padding: 0.7rem 0;
+  font-weight: 750;
+}
+.site-menu-journal {
+  display: block;
+  margin-top: 0.5rem;
+}
+.site-menu details {
+  border-top: 1px solid #cad7c9;
+}
+.site-menu summary {
+  cursor: pointer;
+}
+.site-menu ul {
+  padding-inline-start: 1.25rem;
+}
+.site-menu p,
+.site-menu ul {
+  margin: 0 0 0.8rem;
+}
+.site-menu :focus-visible,
+button[data-site-menu]:focus-visible {
+  outline: 3px solid #b64f1c;
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .site-header .header-inner {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+    padding-block: 0.25rem;
+  }
+  .site-header .header-actions {
+    margin-left: auto;
+  }
+}

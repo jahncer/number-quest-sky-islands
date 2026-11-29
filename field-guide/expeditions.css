@@ -90,8 +90,7 @@ button.primary {
 .nav-inner nav button:hover:not(:disabled) {
   background: #305c50;
 }
-.guide,
-.credits {
+.guide {
   width: min(940px, calc(100% - 40px));
   margin: auto;
 }
@@ -342,21 +341,6 @@ fieldset {
   background: white;
   min-height: 44px;
 }
-.credits,
-.teacher {
-  padding: 0.6rem 0 1rem;
-  color: #3e594d;
-}
-.teacher a,
-.credits a {
-  color: var(--green);
-  margin-right: 0.45rem;
-}
-.credits p {
-  font-size: 0.9rem;
-}
-.teacher summary,
-.credits summary,
 .work-entry summary {
   cursor: pointer;
   min-height: 44px;
@@ -567,8 +551,7 @@ fieldset {
   .nav-inner nav a {
     font-size: 0.84rem;
   }
-  .guide,
-  .credits {
+  .guide {
     width: calc(100% - 24px);
   }
   .subject-hero {
