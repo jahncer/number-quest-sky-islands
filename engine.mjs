@@ -16,6 +16,49 @@ function gcd(a, b) {
   return a;
 }
 
+const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const tensWords = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const fractionWords = {
+  half: 2, halves: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6,
+  seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12, fifteenth: 15,
+  twentieth: 20, hundredth: 100, thousandth: 1000
+};
+const fractionGlyphs = { "½": [1, 2], "¼": [1, 4], "¾": [3, 4], "⅓": [1, 3], "⅔": [2, 3], "⅕": [1, 5], "⅛": [1, 8] };
+
+function readWholeWords(words) {
+  if (words.length === 1 && numberWords.includes(words[0])) return numberWords.indexOf(words[0]);
+  const tens = tensWords.indexOf(words[0]);
+  if (tens < 0) return null;
+  if (words.length === 1) return (tens + 2) * 10;
+  const ones = numberWords.indexOf(words[1]);
+  return words.length === 2 && ones > 0 && ones < 10 ? (tens + 2) * 10 + ones : null;
+}
+
+function readNumberWords(text) {
+  if (text === "a whole" || text === "one whole") return new Fraction(1);
+  const words = text.replace(/(\p{L})[-–](?=\p{L})/gu, "$1 ").split(/\s+/);
+  const whole = readWholeWords(words);
+  if (whole !== null) return new Fraction(whole);
+
+  const point = words.indexOf("point");
+  if (point >= 0) {
+    const integer = point === 0 ? 0 : readWholeWords(words.slice(0, point));
+    const digits = words.slice(point + 1).map((word) => numberWords.indexOf(word));
+    if (integer !== null && digits.length >= 1 && digits.length <= 10 && digits.every((digit) => digit >= 0 && digit <= 9)) {
+      const scale = 10 ** digits.length;
+      return new Fraction(integer * scale + Number(digits.join("")), scale);
+    }
+    return null;
+  }
+
+  const last = words.at(-1);
+  const denominator = fractionWords[last] ?? fractionWords[last.replace(/s$/, "")];
+  const first = words.slice(0, -1);
+  const numerator = first.join(" ") === "a" ? 1 : readWholeWords(first);
+  return numerator !== null && Number.isInteger(denominator) ? new Fraction(numerator, denominator) : null;
+}
+
 class Fraction {
   constructor(numerator, denominator = 1) {
     if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator === 0) {
@@ -39,17 +82,7 @@ class Fraction {
 
   static parse(input) {
     const text = input.trim().toLowerCase().replace(/−/g, "-");
-    const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-    const wordNumber = numberWords.indexOf(text);
-    if (wordNumber >= 0) return new Fraction(wordNumber);
-
-    const fractionWords = { half: 2, halves: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
-    const [numerator, denominator, ...rest] = text.split(/\s+/);
-    const wordNumerator = numberWords.indexOf(numerator);
-    const wordDenominator = fractionWords[denominator] || fractionWords[denominator?.replace(/s$/, "")];
-    if (!rest.length && wordNumerator >= 0 && Number.isInteger(wordDenominator)) {
-      return new Fraction(wordNumerator, wordDenominator);
-    }
+    if (Object.hasOwn(fractionGlyphs, text)) return new Fraction(...fractionGlyphs[text]);
 
     const writtenFraction = text.match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
     if (writtenFraction) return new Fraction(Number(writtenFraction[1]), Number(writtenFraction[2]));
@@ -60,6 +93,8 @@ class Fraction {
       const sign = decimal[1] === "-" ? -1 : 1;
       return new Fraction(sign * Number(decimal[2] + digits), 10 ** digits.length);
     }
+    const words = readNumberWords(text);
+    if (words) return words;
     throw new Error("Invalid answer");
   }
 

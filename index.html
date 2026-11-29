@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f8f6ff">
   <title>Number Quest · Sky Islands</title>
   <link rel="icon" href="./star.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./game.mjs"></script>
+  <link rel="stylesheet" href="./styles.css?v=playtest-2">
+  <script type="module" src="./game.mjs?v=playtest-2"></script>
   <script type="module" src="./music.mjs?v=default-on"></script>
 </head>
 <body>
@@ -27,7 +27,7 @@
       </div>
     </div>
   </header>
-  <main class="shell" id="main"></main>
+  <main class="shell" id="main" tabindex="-1"></main>
   <audio id="soundtrack" src="./sky-islands-theme.mp3" preload="none" loop></audio>
   <div class="sr-only" id="music-status" role="status"></div>
   <div class="sr-only" id="announcement" role="status" aria-live="polite"></div>

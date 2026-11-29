@@ -1,4 +1,5 @@
-import { levels, checkAnswer } from "./engine.mjs";
+import { levels, checkAnswer } from "./engine.mjs?v=playtest-2";
+import { answerFormat, lessonFor } from "./lessons.mjs";
 
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
@@ -35,6 +36,42 @@ function nextUnfinished() {
   return levels.find((level) => progress[level.id] < level.rounds.length);
 }
 
+function islandUrl(level) {
+  const url = new URL(location.href);
+  if (level) url.searchParams.set("island", level.id);
+  else url.searchParams.delete("island");
+  return url;
+}
+
+function islandFromUrl() {
+  const id = new URLSearchParams(location.search).get("island");
+  return levels.find((level) => level.id === id);
+}
+
+function openIsland(level) {
+  if (game && history.state?.numberQuestMapBehind) {
+    history.replaceState({ numberQuestMapBehind: true }, "", islandUrl(level));
+  } else {
+    history.pushState({ numberQuestMapBehind: true }, "", islandUrl(level));
+  }
+  start(level);
+}
+
+function showMap() {
+  if (!game) return;
+  game = null;
+  render(true);
+}
+
+function backToMap() {
+  if (!game) return;
+  if (history.state?.numberQuestMapBehind) history.back();
+  else {
+    history.replaceState(null, "", islandUrl());
+    showMap();
+  }
+}
+
 function start(level) {
   const saved = progress[level.id];
   game = { level, index: saved < level.rounds.length ? saved : 0, reward: false };
@@ -49,7 +86,7 @@ function newRound() {
     sum: [],
     bank: {},
     slot: null,
-    hint: false,
+    showLesson: false,
     status: null
   });
   const round = currentRound();
@@ -114,7 +151,7 @@ function renderIsland(level) {
 function renderPlay() {
   const { level, index, reward } = game;
   return `<div class="play ${safe(level.id)}">
-    <button class="back" type="button" data-action="map">Island map</button>
+    <button class="back" type="button" data-action="map">Back to map</button>
     <div class="play-header">
       <span class="play-icon" aria-hidden="true">${icons[level.id]}</span>
       <div><h1 id="page-title" tabindex="-1">${safe(level.name)}</h1><p>${safe(level.skill)}</p></div>
@@ -149,7 +186,7 @@ function renderRound(round) {
     case "match": content = renderMatch(round); break;
     case "sum": content = renderSum(round); break;
     case "bank": content = renderBank(round); break;
-    default: content = renderEntry(false);
+    default: content = renderEntry(round, false);
   }
   return `<form class="puzzle-card" id="puzzle-form" aria-labelledby="puzzle-title">
     <h2 class="prompt-long" id="puzzle-title" tabindex="-1">${safe(round.prompt)}</h2>
@@ -158,20 +195,35 @@ function renderRound(round) {
       ${solved
         ? `<button class="primary" type="button" data-action="next" id="next">${game.index + 1 === game.level.rounds.length ? "Collect star" : "Next puzzle"}</button>`
         : `<button class="primary" type="submit" id="check" ${hasAnswer(round) ? "" : "disabled"}>Check answer</button>
-          <button class="secondary" type="button" data-action="hint" aria-expanded="${game.hint}" aria-controls="puzzle-hint">${game.hint ? "Hide hint" : "Hint"}</button>
+          <button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${game.showLesson ? "Hide example" : "Show me how"}</button>
           ${["match", "sum", "bank"].includes(round.kind) ? '<button class="text-action" type="button" data-action="clear">Clear</button>' : ""}`}
     </div>
-    <p class="hint" id="puzzle-hint" ${game.hint && !solved ? "" : "hidden"}><strong>Try this.</strong> ${safe(round.hint)}</p>
+    ${solved ? "" : renderLesson(round)}
     ${solved ? `<p class="feedback success"><strong>You got it!</strong> ${safe(round.explanation)}</p>` : ""}
-    ${game.status === "incorrect" ? '<p class="feedback retry"><strong>Try again.</strong> Take another look, or tap Hint for a nudge.</p>' : ""}
+    ${game.status === "incorrect" ? '<p class="feedback retry"><strong>Try again.</strong> Tap Show me how to see a worked example.</p>' : ""}
   </form>`;
 }
 
-function renderEntry(trail) {
+function renderLesson(round) {
+  const lesson = lessonFor(round, game.index);
+  return `<section class="lesson" id="puzzle-lesson" aria-labelledby="lesson-title" ${game.showLesson ? "" : "hidden"}>
+    <h3 id="lesson-title">${safe(lesson.title)}</h3>
+    <p class="lesson-example"><strong>Worked example</strong> ${safe(lesson.example)}</p>
+    ${lesson.bars ? `<div class="lesson-bars" aria-hidden="true">
+      ${lesson.bars.map((amount, index) => `${index === 0 ? "" : index === 1 ? "+" : "="}
+        <span class="lesson-bar">${Array.from({ length: 5 }, (_, i) => `<i class="${i < amount ? "colored" : ""}"></i>`).join("")}</span>`).join("")}
+    </div>` : ""}
+    <ol>${lesson.steps.map((step) => `<li>${safe(step)}</li>`).join("")}</ol>
+    <p class="lesson-next"><strong>Now try your puzzle.</strong> ${safe(round.hint)}</p>
+  </section>`;
+}
+
+function renderEntry(round, trail) {
   return `<label class="entry-label" for="entry">${trail ? "Next stepping stone" : "Your answer"}
     <input class="entry" id="entry" name="answer" type="text" value="${safe(game.entry)}" autocomplete="off" spellcheck="false"
-      ${trail ? 'inputmode="decimal"' : ""} ${game.status === "correct" ? "readonly" : ""}>
-  </label>`;
+      aria-describedby="answer-format" ${game.status === "correct" ? "readonly" : ""}>
+  </label>
+  <p class="answer-format" id="answer-format">${safe(answerFormat(round, game.index))}</p>`;
 }
 
 function renderTrail(round) {
@@ -179,7 +231,7 @@ function renderTrail(round) {
     <span class="trail-stone">${safe(round.current)}<small>Start here</small></span>
     <span class="trail-operation">${safe(round.operation)}</span><span aria-hidden="true" class="trail-operation">=</span>
     <span class="trail-stone trail-next">${game.status === "correct" ? safe(round.answer) : "?"}<small>Next stone</small></span>
-  </div>${renderEntry(true)}`;
+  </div>${renderEntry(round, true)}`;
 }
 
 function renderMatch(round) {
@@ -260,7 +312,7 @@ function check(round) {
     saveProgress();
   }
   render(false, correct ? "#next" : round.kind === "entry" || round.kind === "trail" ? "#entry" : "#check");
-  announce(correct ? `You got it! ${round.explanation}` : "Try again. A hint is available.");
+  announce(correct ? `You got it! ${round.explanation}` : "Try again. A worked example is available.");
 }
 
 function render(move, focus = null) {
@@ -306,13 +358,12 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const { action, level, side, card, number, slot, focus } = button.dataset;
   if (action === "map") {
-    game = null;
-    render(true);
+    backToMap();
     return;
   }
   if (action === "start") {
     const choice = levels.find((item) => item.id === level);
-    if (choice) start(choice);
+    if (choice) openIsland(choice);
     return;
   }
   if (!game || game.reward) return;
@@ -322,13 +373,13 @@ document.addEventListener("click", (event) => {
   }
   if (game.status === "correct") return;
   const round = currentRound();
-  if (action === "hint") {
-    game.hint = !game.hint;
-    const hint = main.querySelector("#puzzle-hint");
-    hint.hidden = !game.hint;
-    button.setAttribute("aria-expanded", String(game.hint));
-    button.textContent = game.hint ? "Hide hint" : "Hint";
-    if (game.hint) announce(round.hint);
+  if (action === "lesson") {
+    game.showLesson = !game.showLesson;
+    const lesson = main.querySelector("#puzzle-lesson");
+    lesson.hidden = !game.showLesson;
+    button.setAttribute("aria-expanded", String(game.showLesson));
+    button.textContent = game.showLesson ? "Hide example" : "Show me how";
+    if (game.showLesson) announce("Worked example opened below.");
     return;
   }
   game.status = null;
@@ -363,4 +414,21 @@ document.addEventListener("click", (event) => {
   render(false, target);
 });
 
-render(false);
+window.addEventListener("popstate", () => {
+  const level = islandFromUrl();
+  if (!level) showMap();
+  else if (game?.level !== level) start(level);
+});
+
+document.querySelector(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  main.focus();
+});
+
+const initialIsland = islandFromUrl();
+if (initialIsland) {
+  if (!history.state?.numberQuestMapBehind) {
+    history.replaceState(null, "", islandUrl());
+    openIsland(initialIsland);
+  } else start(initialIsland);
+} else render(false);
