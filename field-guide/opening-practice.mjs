@@ -97,7 +97,9 @@ const traces = {
 function dispatchView(d) {
   const clue = traces[d.trace];
   return (
-    task("A red spool rolled off Pip’s shelf. Inspect a clue that could show where it went.") +
+    task(d.done ? "Pip found a trail. Return to the dock and look for a trail in the mailbag story."
+      : clue ? "Does this clue lead away from the shelf? Mark the trail or inspect the other clue."
+      : "A spool of red thread rolled off Pip’s shelf. Tap the nail or the thread to look for its trail.") +
     controls(...Object.entries(traces).map(([id, [label]]) => press("trace", label, id))) +
     (clue
       ? '<blockquote class="pg-note">' +
@@ -131,9 +133,9 @@ function curatorView(d) {
     '<span aria-hidden="true" style="display:inline-block;padding:.3rem 1rem;border:3px solid #976447;border-radius:.6rem;background:#e4b692;color:#573825;font:700 1.5rem/1.3 Georgia,serif">◎ ◎</span>';
   return (
     task(
-      d.inspected
-        ? "Two round marks are pressed into the clay. Choose a label the tile supports."
-        : "Inspect this practice tile before making a museum label.",
+      d.done ? "Your practice label is ready. Try the same idea on the museum’s wall sketch."
+        : d.inspected ? "Which label could a visitor check just by looking? Tap it."
+        : "Make a label for this clay tile. Tap Look closely to inspect its marks.",
     ) +
     '<div class="pg-post" role="img" aria-label="Clay tile with two round marks">' +
     engraving +
@@ -176,12 +178,12 @@ function tinView(d) {
   return (
     task(
       [
-        "Three beads are sealed in a tin. Weigh the tin before you turn it.",
-        "Predict the mass after you flip the tin. Any prediction lets you test it.",
-        "Turn the sealed tin so the beads roll to the other end.",
-        "The beads moved. Weigh the sealed tin again.",
-        "Both readings are 80 g. What changed inside the tin?",
-        "The beads moved inside the closed tin.",
+        "Will moving the beads change the tin’s mass? Tap Weigh the tin to get a starting reading.",
+        "What do you think the scale will read after a flip? Tap your prediction.",
+        "Tap Flip the tin to roll all three beads to the other end.",
+        "The beads moved. Tap Weigh it again to check your prediction.",
+        "Both readings are 80 g. Tap the thing that changed inside the tin.",
+        "Your tin test is complete. Now investigate the sealed jar.",
       ][phase],
     ) +
     tin +
@@ -232,11 +234,11 @@ function tinMove(d, act, val) {
 }
 
 const cue = ["Bell", "Rest"];
-function strip(notes, name, playing) {
-  return `<p class="pg-value">${name}</p><div class="pg-beats" role="group" aria-label="${name}">${[0, 1]
+function strip(notes, name, track) {
+  return `<p class="pg-value">${name}</p><div class="pg-beats" data-beat-strip="${track}" role="group" aria-label="${name}">${[0, 1]
     .map(
       (i) =>
-        `<div${playing ? ' class="pg-playing"' : ""}><small>Beat ${i + 1}</small><b aria-hidden="true">${notes[i] === "Bell" ? "♪" : notes[i] === "Rest" ? "—" : "·"}</b><strong>${notes[i] || "Empty"}</strong></div>`,
+        `<div><small>Beat ${i + 1}</small><b aria-hidden="true">${notes[i] === "Bell" ? "♪" : notes[i] === "Rest" ? "—" : "·"}</b><strong>${notes[i] || "Empty"}</strong></div>`,
     )
     .join("")}</div>`;
 }
@@ -244,9 +246,9 @@ function rhythmView(d) {
   const beats = d.beats || [];
   return (
     task("Ring for one beat, then leave the next beat silent. Tap the pads to echo Pip.") +
-    strip(cue, "Pip’s cue", d.playing === "cue") +
+    strip(cue, "Pip’s cue", "demo-cue") +
     controls(press("cue", "Play Pip’s cue")) +
-    strip(beats, "My echo", d.playing === "echo") +
+    strip(beats, "My echo", "demo-echo") +
     controls(
       press("beat", "Ring bell", "Bell", beats.length < 2),
       press("beat", "Rest", "Rest", beats.length < 2),
@@ -301,12 +303,13 @@ const reducers = {
 export function openingPracticeView(id, state = {}) {
   if (!Object.hasOwn(examples, id)) return "";
   const d = state || {};
+  const repeat = id === "dispatch" && traces[d.trace]?.[1] === d.message;
   return (
     '<section class="pg-practice" aria-label="Practice example"><h3>' +
     examples[id] +
     "</h3>" +
     views[id](d) +
-    '<p class="pg-feedback" role="status" aria-atomic="true">' +
+    '<p class="pg-feedback' + (repeat ? " sr-only" : "") + '" role="status" aria-atomic="true">' +
     esc(d.message || "") +
     "</p>" +
     (d.message ? button("demo-reset", "Start example over", "", "pg-restart") : "") +

@@ -16,11 +16,11 @@
         for (const path of [
           "styles.css?v=fraction-tiles-1",
           "expedition.css?v=curriculum-1",
-          "field-guide/clue-scenes.css",
-          "field-guide/maker-scenes.css",
-          "field-guide/practice-games.css",
-          "field-guide/trail-games.css",
-          "field-guide/guardian-games.css",
+          "field-guide/clue-scenes.css?v=clear-cues-1",
+          "field-guide/maker-scenes.css?v=clear-cues-1",
+          "field-guide/practice-games.css?v=clear-cues-1",
+          "field-guide/trail-games.css?v=clear-cues-1",
+          "field-guide/guardian-games.css?v=clear-cues-1",
           "field-guide/game-world.css?v=1",
         ]) {
           const sheet = document.createElement("link");
@@ -30,8 +30,8 @@
         }
       }
     </script>
-    <script type="module" src="./field-guide/expeditions.mjs?v=site-menu-1"></script>
-    <script type="module" src="./music.mjs?v=orchestra-1"></script>
+    <script type="module" src="./field-guide/expeditions.mjs?v=clear-cues-1"></script>
+    <script type="module" src="./music.mjs?v=gentler-mix-1"></script>
     <link rel="stylesheet" href="./site-menu.css" />
   </head>
   <body>
@@ -53,7 +53,8 @@
     <main id="main" class="guide" tabindex="-1"></main>
     <p class="sr" id="music-status" role="status"></p>
     <div id="announce" role="status" aria-live="polite" class="sr"></div>
-    <audio id="soundtrack" src="./adventure-theme.mp3?v=orchestra-1" preload="none" loop></audio>
+    <audio id="lesson-sound" preload="none"></audio>
+    <audio id="soundtrack" src="./adventure-theme.mp3?v=gentler-mix-1" preload="none" loop></audio>
     <noscript
       >Turn on JavaScript to play, or
       <a href="./curriculum/grade-5-map.html">read the curriculum guide</a>.</noscript

@@ -446,17 +446,4 @@
   display: block;
   font-size: 0.83rem;
 }
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.quiet) .pg-beats .pg-playing {
-    animation: pg-pulse 0.36s ease-out;
-  }
-  body:not(.quiet) .pg-beats .pg-playing + .pg-playing {
-    animation-delay: 0.38s;
-  }
-  @keyframes pg-pulse {
-    35% {
-      background: #ffe3a2;
-      transform: translateY(-3px);
-    }
-  }
-}
+.pg-beats .pg-next-beat { outline: 2px dashed #91682e; outline-offset: -3px; }

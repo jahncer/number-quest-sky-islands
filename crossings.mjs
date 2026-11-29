@@ -8,7 +8,7 @@ const missions = {
   },
   fuel: {
     id: "fuel", title: "Power the glider",
-    goal: "Your tank is half full. Split the gauge into quarters.",
+    goal: "Pip needs one more quarter tank. First, tap Split the gauge to see the quarters.",
     hint: "Changing the marks keeps the fuel amount the same.",
     victory: "Ready for liftoff! The half tank was two quarters. One more quarter makes 3/4."
   },
@@ -65,8 +65,8 @@ export function moveCrossing(config, state, move) {
     if (config.id === "bridge" && move === "plank") answer = true;
     if (config.id === "fuel" && state.split && ["cell-8", "cell-4", "cell-2"].includes(move)) {
       answer = move === "cell-4";
-      message = move === "cell-8" ? "That cell fills only half of one quarter. Find a cell that fills a whole quarter."
-        : "A half tank fills two quarters. Look for the cell that fills just one.";
+      message = move === "cell-8" ? "That cell fills only half of one quarter. Tap a larger cell to try it."
+        : "A half tank fills two quarters. Tap a smaller cell that fills just one.";
     }
     if (config.id === "landing" && /^pad-[0-8]$/.test(move)) {
       const position = Number(move.at(-1));

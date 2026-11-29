@@ -218,7 +218,7 @@
   gap: 0.32rem;
   margin-bottom: 0.65rem;
 }
-.gg-score > span {
+.gg-score > span, .gg-score > button {
   display: grid;
   place-content: center;
   text-align: center;
@@ -228,6 +228,10 @@
   background: #f8fff7;
   color: #18463c;
 }
+.gg-score > button { padding: .25rem; text-decoration: underline dotted; text-underline-offset: .18em; }
+.gg-score > button[aria-pressed="true"]::before { content: none; }
+.gg-score > button[aria-pressed="true"] small { color: inherit; }
+.gg-score .gg-next { border: 2px dashed #91682e; background: #fff9dd; }
 .gg-score b {
   font-size: 1.02rem;
   font-weight: 780;

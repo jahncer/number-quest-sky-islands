@@ -73,12 +73,17 @@ function loadStage(legs, state, move) {
   return change(state, { stage, solved: stage === legs.length, showHint: false }, leg.hit, "#cargo-goal");
 }
 
+function jobClue(config, state) {
+  const legs = config.id === "stamps" ? stampLegs : config.id === "depots" ? depotLegs : null;
+  return legs?.[state.stage]?.miss ?? config.clue;
+}
+
 export function moveCargo(config, state, move) {
   const idle = { state, solved: state.solved, message: "" };
   if (state.solved) return idle;
   if (move === "hint") {
     const showHint = !state.showHint;
-    return { state: { ...state, showHint }, solved: false, message: showHint ? config.clue : "", focus: focusMove("hint") };
+    return { state: { ...state, showHint }, solved: false, message: showHint ? jobClue(config, state) : "", focus: focusMove("hint") };
   }
   if (config.id === "tank") return pumpFuel(state, move) ?? idle;
   if (config.id === "stamps" || config.id === "depots") return loadStage(config.id === "stamps" ? stampLegs : depotLegs, state, move) ?? idle;
@@ -150,10 +155,14 @@ export function renderCargo(config, state, solved = state.solved) {
   let goal;
   let board;
   switch (config.id) {
-    case "tank":
-      goal = "Pump 0.30 L from the dock tank into Pip’s boat. Seal the tank when the boat has enough.";
+    case "tank": {
+      const loaded = sum(state.pumps);
+      goal = loaded === 30 ? "The boat has exactly 0.30 L. Tap Seal the tank to finish fueling."
+        : loaded > 30 ? "The boat has more than 0.30 L. Tap Undo pump to return the last amount."
+        : "Pip needs 0.30 L in her boat. Tap either pump to move fuel from the dock tank.";
       board = fuelBoard(state, solved);
       break;
+    }
     case "stamps":
     case "depots": {
       const stamps = config.id === "stamps";
@@ -177,6 +186,6 @@ export function renderCargo(config, state, solved = state.solved) {
     ${board}
     ${state.message ? `<p class="cargo-feedback">${state.message}</p>` : ""}
     ${solved ? "" : button("hint", state.showHint ? "Hide clue" : "Give me a clue", "cargo-hint", `aria-controls="cargo-clue" aria-expanded="${state.showHint}"`)}
-    ${!solved ? `<p class="cargo-clue" id="cargo-clue" ${state.showHint ? "" : "hidden"}>${config.clue}</p>` : ""}
+    ${!solved ? `<p class="cargo-clue" id="cargo-clue" ${state.showHint ? "" : "hidden"}>${jobClue(config, state)}</p>` : ""}
   </section>`;
 }

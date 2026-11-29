@@ -53,14 +53,14 @@ const historyTags = [
     label: "The ledger lists four repaired oars.",
     answer: "seen",
     correct: "Tag stamped. You can point straight to the four oars in the repair entry.",
-    hint: "Look at the repair entry. Can you point to the words and the number in the ledger?",
+    hint: "Find “4 oars” in the repair line. Tap the stamp for something written down.",
   },
   {
     label: "The crew may have been preparing for a boat trip.",
     answer: "inferred",
     correct:
       "Tags filed. The repaired oars are recorded. A possible trip is an idea the evidence suggests.",
-    hint: "The ledger records repairs. Does it record a trip, or are we suggesting one possible reason?",
+    hint: "The repair line says nothing about a trip. Tap the stamp for an idea the repairs suggest.",
   },
 ];
 const instruments = ["Drum", "Bell", "Wood", "Rest"];
@@ -120,8 +120,8 @@ function tank(picks) {
   return (
     goal(
       count === 2
-        ? "Your two shares are packed. Stamp the fraction of the whole tank they fill."
-        : "Three quarters hold fuel. Pack two thirds of that fuel by tapping two of the filled cells.",
+        ? "Look at the whole tank. Tap the fraction your packed fuel fills."
+        : count ? "One fuel cell is packed. Tap one more filled cell." : "Three cells hold fuel. Tap two of them to pack two thirds of the fuel.",
     ) +
     '<div class="gg-tank" role="group" aria-label="One tank divided into four equal quarters">' +
     parts +
@@ -140,14 +140,15 @@ function tank(picks) {
 
 function dispatch(picks) {
   const ready = evidence.every((v) => picks.includes(v));
+  const changePin = picks.some(v => !evidence.includes(v));
   const pages = story
     .map(([id, text]) => control("pick", text, id, "gg-slip", pressed(picks.includes(id))))
     .join("");
   return (
     goal(
       ready
-        ? "Both clues are pinned. Send Quill to the best place to search."
-        : "Pin two details that show where Quill’s missing parcel went.",
+        ? "Tap the place the ribbon and wrapping point to."
+        : changePin ? "Tap the unrelated sentence again to unpin it." : picks.length ? "Tap a second sentence that helps track the parcel." : "Tap a sentence that helps Quill track the missing parcel.",
     ) +
     '<div class="gg-log"><b>Quill’s dispatch</b><p>A gust snatched my blue parcel with its red ribbon.</p>' +
     controls(pages, "Passages from Quill’s dispatch") +
@@ -166,6 +167,7 @@ function dispatch(picks) {
 
 function lab(picks) {
   const ready = endReadings.every((v) => picks.includes(v));
+  const changePin = picks.some(v => !endReadings.includes(v));
   const table = ["Wool", "Paper"]
     .map(
       (material) =>
@@ -200,8 +202,8 @@ function lab(picks) {
   return (
     goal(
       ready
-        ? "The cooling time matches. Choose the sleeve that kept the tea warmer in this test."
-        : "Pin the two thermometer readings that show how warm each cup stayed after ten minutes.",
+        ? "Tap the sleeve that kept its cup warmer after ten minutes."
+        : changePin ? "Tap the pinned starting temperature again to unpin it." : picks.length ? "Tap the other cup’s temperature after ten minutes." : "Tap one cup’s temperature after ten minutes.",
     ) +
     '<table class="gg-science"><caption>Equal cups of tea · same room</caption><thead><tr><th scope="col">Sleeve</th><th scope="col">Start</th><th scope="col">10 min</th></tr></thead><tbody>' +
     table +
@@ -218,7 +220,7 @@ function lab(picks) {
 function archive(picks) {
   const tag = historyTags[Math.min(picks.length, 1)];
   return (
-    goal("Read the harbor ledger. Stamp each museum tag to show where its claim comes from.") +
+    goal("Read the tag below the ledger. Tap the stamp that fits it.") +
     '<div class="gg-ledger"><b>Tideport harbor ledger</b><small>Invented practice source</small><div><span>Repaired</span><strong>4 oars</strong></div><div><span>Issued</span><strong>2 coils of rope</strong></div></div>' +
     '<p class="gg-tag"><small>Museum tag ' +
     (picks.length + 1) +
@@ -226,25 +228,48 @@ function archive(picks) {
     tag.label +
     "</b></p>" +
     controls(
-      control("classify", "Recorded in the ledger", "seen") +
-        control("classify", "An inference from the ledger", "inferred"),
+      control("classify", "Written in the ledger", "seen") +
+        control("classify", "An idea it suggests (inference)", "inferred"),
       "Stamp the tag",
     )
   );
 }
 
-function band(picks) {
+function selectedBeat(draft, picks) {
+  const position = draft?.editing;
+  return Number.isInteger(position) && position >= 0 && position < picks.length ? position : -1;
+}
+
+function bandScore(picks, editing, editable = true) {
+  const target = editing >= 0 ? editing : picks.length;
   const score = Array.from(
     { length: 4 },
-    (_, i) => "<span><small>Beat " + (i + 1) + "</small><b>" + (picks[i] || "—") + "</b></span>",
+    (_, i) => {
+      const body = "<small>Beat " + (i + 1) + "</small><b>" + (picks[i] || (target === i ? "Next" : "Empty")) + "</b>";
+      if (!picks[i] || !editable) return '<span' + (editable && target === i ? ' class="gg-next"' : "") + ">" + body + "</span>";
+      return '<button type="button" data-act="guardian-edit" data-val="' + i + '" aria-label="Change beat ' + (i + 1) +
+        ', ' + picks[i] + '" ' + pressed(i === editing) + ">" + body + "</button>";
+    },
   ).join("");
+  return '<div class="gg-score" data-beat-strip="guardian" role="group" aria-label="Your four-beat pattern">' + score + "</div>";
+}
+
+function band(picks, draft) {
+  const editing = selectedBeat(draft, picks);
+  const target = editing >= 0 ? editing : picks.length;
+  let cue;
+  if (editing >= 0) cue = "Tap a pad to replace beat " + (editing + 1) + ".";
+  else if (!picks.length) cue = "Tap a pad for beat 1. Make a four-count signal with at least one sound and a quiet last beat.";
+  else if (picks.length < 3) cue = "Tap a pad for beat " + (picks.length + 1) + ". A rest is one quiet count.";
+  else if (picks.length === 3) cue = picks.every(v => v === "Rest") ? "The first three beats are silent. Tap beat 1 to change it to a sound." : "Tap Rest for the quiet last beat.";
+  else if (picks.every(v => v === "Rest")) cue = "All four beats are silent. Tap beat 1 to give it a sound.";
+  else if (picks[3] !== "Rest") cue = "Tap beat 4 to change it to a rest.";
+  else cue = "Tap Play my signal to try it, or Cue the band to finish.";
   return (
-    goal("Make a four-beat harbor signal. Use at least one sound and leave the last beat silent.") +
-    '<div class="gg-score" role="group" aria-label="Your four-beat pattern">' +
-    score +
-    "</div>" +
-    (picks.length < 4
-      ? controls(instruments.map((v) => control("beat", v, v, "gg-pad")).join(""), "Add a beat")
+    goal(cue) +
+    bandScore(picks, editing) +
+    (target < 4
+      ? controls(instruments.map((v) => control("beat", v === "Rest" ? "Rest · silence" : v === "Wood" ? "Wood block" : v, v, "gg-pad")).join(""), "Choose a sound or rest")
       : "") +
     controls(
       (picks.length ? control("listen", "Play my signal", "") : "") +
@@ -285,7 +310,7 @@ export function guardianView(key, row = {}, practice = false) {
       stamps[key] +
       "</p>" +
       (key === "studio" && picks.length
-        ? "<p>" + picks.join(" · ") + "</p>" + control("listen", "Play my signal", "") + " "
+        ? bandScore(picks, -1, false) + control("listen", "Play my signal", "") + " "
         : "") +
       link("Back to " + subjects[key].place, url("subject", key), "primary") +
       "</div></section>"
@@ -302,7 +327,7 @@ export function guardianView(key, row = {}, practice = false) {
     '</h2></div></header><div class="gg-board" aria-label="' +
     titles[key] +
     '">' +
-    boards[key](picks) +
+    boards[key](picks, row.guardian) +
     '<div class="gg-foot">' +
     (picks.length
       ? control("undo", key === "studio" ? "Undo last beat" : "Undo last move", "", "gg-undo")
@@ -335,11 +360,10 @@ function collectPair(subject, picks, value) {
     );
   }
   if (subject === "reading") {
-    if (next.some((id) => !evidence.includes(id)))
-      return update(
-        next,
-        "A time or a door color gives no trail. Look for the parcel’s ribbon and wrapping. Tap a different passage to swap a pin.",
-      );
+    const missed = next.find(id => !evidence.includes(id));
+    if (missed)
+      return update(next, missed === "bell" ? "The clock tells the time. Tap its sentence to unpin it. Look for something from the parcel." :
+        "The green door describes the bakery. Tap its sentence to unpin it. Look for something from the parcel.");
     return update(
       next,
       next.length === 2
@@ -350,7 +374,7 @@ function collectPair(subject, picks, value) {
   if (next.some((id) => !endReadings.includes(id)))
     return update(
       next,
-      "The start tells how hot the tea was before cooling. Compare both cups at ten minutes. Tap another reading to change a pin.",
+      "50 °C was the starting heat. Tap that reading to unpin it, then pick a reading in the 10 min column.",
     );
   return update(
     next,
@@ -364,7 +388,7 @@ export function guardianMove(key, row = {}, act, value = "") {
   if (!Object.hasOwn(guardianInfo, key) || !act.startsWith("guardian-")) return {};
   const picks = selections(key, row);
   if (key === "studio" && act === "guardian-listen" && picks.length)
-    return { notes: picks, message: "Playing " + picks.join(", ") + "." };
+    return { notes: picks, message: "Your signal goes " + picks.join(", ") + "." };
   if (row.finished) return {};
   if (act === "guardian-undo" && picks.length) return update(picks.slice(0, -1), "Last move undone.");
   if (act === "guardian-pick" && ["math", "reading", "science"].includes(key)) {
@@ -422,10 +446,18 @@ export function guardianMove(key, row = {}, act, value = "") {
       ? update([...picks, value], tag.correct, picks.length === 1)
       : update(picks, tag.hint);
   }
-  if (key === "studio" && act === "guardian-beat" && picks.length < 4 && instruments.includes(value)) {
-    const next = [...picks, value];
+  const editing = selectedBeat(row.guardian, picks);
+  if (key === "studio" && act === "guardian-edit" && /^[0-3]$/.test(value) && Number(value) < picks.length) {
+    const position = Number(value);
+    const message = "Choose a new sound or rest for beat " + (position + 1) + ".";
+    return { draft: { picks, editing: position, feedback: message }, message };
+  }
+  if (key === "studio" && act === "guardian-beat" && (picks.length < 4 || editing >= 0) && instruments.includes(value)) {
+    const next = [...picks];
+    const position = editing >= 0 ? editing : next.length;
+    next[position] = value;
     return {
-      ...update(next, "Beat " + next.length + " set to " + value.toLowerCase() + "."),
+      ...update(next, "Beat " + (position + 1) + " set to " + value.toLowerCase() + "."),
       ...(value === "Rest" ? {} : { notes: [value] }),
     };
   }
@@ -433,12 +465,12 @@ export function guardianMove(key, row = {}, act, value = "") {
     if (picks.every((v) => v === "Rest"))
       return update(
         picks,
-        "The whole signal is silent. Undo beats and give the band at least one sound before the final rest.",
+        "The whole signal is silent. Tap beat 1, then tap a sound. Your last rest will stay in place.",
       );
     if (picks[3] !== "Rest")
       return update(
         picks,
-        "Beat four still sounds. Undo the last beat, then tap Rest to leave a silent beat.",
+        "Beat 4 still sounds. Tap beat 4, then tap Rest to leave a quiet count.",
       );
     return { ...update(picks, stamps.studio, true), notes: picks };
   }

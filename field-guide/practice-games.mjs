@@ -10,12 +10,10 @@ const isLoaded = (d, id) => d.left === id || d.right === id;
 const loadedBoth = (d) => isCrate(d.left) && isCrate(d.right);
 
 function scaleInstruction(d) {
-  if (loadedBoth(d)) return "Both crates are on the scale. Tap the heavier crate on its pan.";
+  if (loadedBoth(d)) return "Tap the pan with the heavier crate. A heavier pan sits lower.";
   if (isCrate(d.selectedCrate)) return `Tap an empty pan for the ${crates[d.selectedCrate].name} crate.`;
   if (pans.includes(d.selectedPan)) return `Tap a crate to load the ${d.selectedPan} pan.`;
-  return d.left || d.right
-    ? "Load the other crate to compare them."
-    : "Make a guess. Tap a crate, then tap an empty pan to weigh it.";
+  return d.left || d.right ? "Tap the crate still on the dock." : "Tap a crate on the dock to pick it up.";
 }
 
 function crateFace(id) {
@@ -97,7 +95,7 @@ export function scaleMove(draft = {}, act, val) {
             message: "405 grams is 5 grams heavier than 400 grams.",
           }
         : {
-            hint: "The Moon crate is on the higher pan. Its 0.40 kg is 400 grams. Compare it with 405 grams.",
+            hint: "The Moon crate weighs 400 grams. Look for the lower pan and tap its crate.",
           };
     }
     if (draft[val]) return {};
@@ -109,7 +107,7 @@ export function scaleMove(draft = {}, act, val) {
     };
   }
   if (act === "scale-equal" && loadedBoth(draft))
-    return { hint: "Look at the pan rims. One sits a little lower. Compare 0.405 with 0.400." };
+    return { hint: "The pans are tilted. Compare 0.405 with 0.400 and tap the pan holding more." };
   return {};
 }
 
@@ -130,15 +128,32 @@ const toggle = (act, label, val, active) =>
 const practiceButtons = (html) => `<div class="pg-buttons">${html}</div>`;
 const enabled = (act, label, val, available) =>
   button(act, label, val, "pg-control", available ? "" : "disabled");
-const titlesByType = {
-  choose: "Which cover will keep a letter dry in the rain? Try one.",
-  order: "Pip has a blank letter and an envelope. Tap the jobs in the order she needs them.",
-  build: "Tap glass panes to light exactly half of the four-pane lantern. Tap again to turn one off.",
-  plot: "The orange buoy is at (2, 1). Steer east and north to reach it.",
-  experiment: "Weigh the dry sponge. Then add some water and weigh it again.",
-  compose: "A signal lasts two beats. Give it a sound and a silent beat.",
-  record: "The blue kite reached flag 4. The red kite reached flag 2. Make a note using what you see.",
-};
+function practiceInstruction(type, state) {
+  switch (type) {
+    case "choose":
+      return state.cover === "lid" ? "Your lid is keeping the letter dry." : "Tap a cover to try it over the letter.";
+    case "order":
+      return ["Tap the job Pip needs to do with a blank letter.", "The letter is written. Tap the next job.",
+        "The envelope is sealed. Tap the last job.", "Your letter is delivered."][state.phase || 0];
+    case "build":
+      return "Tap panes until half the lantern glows. Tap a lit pane to turn it off.";
+    case "plot":
+      return "Tap an arrow to move one space. Reach the orange buoy at (2, 1).";
+    case "experiment":
+      return ["Tap Weigh dry sponge to take your first reading.", "Tap Add 3 g of water to wet the sponge.",
+        "Tap Weigh wet sponge. See how the reading changes.", "Compare your two readings below."][state.phase || 0];
+    case "compose": {
+      const notes = state.beats || [];
+      if (!notes.length) return "Make a two-count echo with one sound and one rest. Tap a pad for beat 1.";
+      if (notes.length === 1) return notes[0] === "Rest" ? "Beat 1 is silent. Tap a sound for beat 2." : "Beat 1 has a sound. Tap Rest to leave beat 2 silent.";
+      if (notes.filter(v => v === "Rest").length === 1) return "Both beats are ready. Tap Play echo to try your signal.";
+      return "Tap Undo beat to change beat 2. Your echo needs one sound and one quiet beat.";
+    }
+    case "record":
+      if (state.evidence) return "Your note is ready.";
+      return state.claim ? "Tap the detail that shows how high the kites flew." : "Compare the flag numbers. Tap the kite that flew higher.";
+  }
+}
 
 function actionDemo(type, state) {
   switch (type) {
@@ -206,6 +221,7 @@ function actionDemo(type, state) {
       return (
         `<div class="pg-sponge-scale" role="img" aria-label="${phase > 1 ? "Wet" : "Dry"} sponge, ${["scale ready", "10 grams", "waiting for next reading", "13 grams"][phase]}">
         <i class="pg-sponge ${phase > 1 ? "pg-soaked" : ""}"></i><strong>${["— g", "10 g", "— g", "13 g"][phase]}</strong></div>` +
+        (phase >= 1 ? `<p class="pg-value">Dry · 10 g${phase === 3 ? " &nbsp; Wet · 13 g" : ""}</p>` : "") +
         (phase < 3
           ? practiceButtons(
               button(
@@ -221,14 +237,14 @@ function actionDemo(type, state) {
     case "compose": {
       const notes = state.beats || [];
       return (
-        `<div class="pg-beats" aria-label="Your two beats">${[0, 1]
+        `<div class="pg-beats" data-beat-strip="demo-echo" aria-label="Your two beats">${[0, 1]
           .map((i) => {
             const note = notes[i];
-            return `<div class="${state.playing ? "pg-playing" : ""}"><small>Beat ${i + 1}</small><b aria-hidden="true">${beatIcon[note] || "·"}</b><strong>${note || "Empty"}</strong></div>`;
+            return `<div class="${!note && i === notes.length ? "pg-next-beat" : ""}"><small>Beat ${i + 1}</small><b aria-hidden="true">${beatIcon[note] || "·"}</b><strong>${note || (i === notes.length ? "Next" : "Empty")}</strong></div>`;
           })
           .join("")}</div>` +
         practiceButtons(
-          beats.map((v) => enabled("demo-beat", v, v, notes.length < 2)).join("") +
+          beats.map((v) => enabled("demo-beat", v === "Rest" ? "Rest · silence" : v, v, notes.length < 2)).join("") +
             enabled("demo-listen", "Play echo", "", notes.length > 0) +
             enabled("demo-undo", "Undo beat", "", notes.length > 0),
         )
@@ -262,7 +278,7 @@ export function practiceView(type, state = {}) {
   state ??= {};
   if (!Object.hasOwn(demoTitles, type)) return "";
   return `<section class="pg-practice" aria-label="Practice example"><h3>${demoTitles[type]}</h3>
-    <p class="pg-instruction">${titlesByType[type]}</p>
+    <p class="pg-instruction">${practiceInstruction(type, state)}</p>
     ${actionDemo(type, state)}
     <p class="pg-feedback" role="status" aria-atomic="true">${esc(state.message || "")}</p>
     ${state.message ? button("demo-reset", "Start example over", "", "pg-restart") : ""}</section>`;
@@ -296,8 +312,8 @@ export function practiceMove(type, state = {}, act, val) {
       ...state,
       message:
         phase === 0
-          ? "The letter is still blank. Give Pip something to send."
-          : "The envelope is open. What will keep the letter inside?",
+          ? "The letter is still blank. Tap the job that puts words on paper."
+          : "The envelope is open. Tap the job that closes it before mailing.",
     };
   }
   if (type === "build" && act === "demo-pane" && /^[0-3]$/.test(val)) {
@@ -308,10 +324,10 @@ export function practiceMove(type, state = {}, act, val) {
       panes,
       message: [
         "The lantern is dark. Try lighting a pane.",
-        "One of four equal panes is lit. The light covers a quarter.",
+        "One of four panes is lit. Tap one more to cover half.",
         "Two bright panes and two dark panes. Exactly half the lantern glows!",
         "Three quarters glow. Turn one light off to find half.",
-        "All four panes glow. The whole lantern is lit.",
+        "All four panes glow. Tap two lit panes to leave half glowing.",
       ][panes.length],
     };
   }
@@ -336,8 +352,8 @@ export function practiceMove(type, state = {}, act, val) {
     return {
       phase: phase + 1,
       message: [
-        "Dry mass is 10 g. Keep that reading so you can compare.",
-        "The sponge absorbed the water. Predict what its mass will do.",
+        "Dry sponge: 10 g.",
+        "The sponge soaked up 3 g of water. What will the scale show?",
         "Wet mass is 13 g. The extra 3 g came from the water.",
       ][phase],
     };
@@ -357,12 +373,12 @@ export function practiceMove(type, state = {}, act, val) {
           notes.length === 1
             ? silence
               ? "Beat one is quiet. Add a sound on beat two."
-              : "Beat one sounds. Give the next beat some space."
+              : "One sound is in place. A rest takes one quiet count."
             : silence === 1
               ? "One sound and one rest. Silence takes up a full beat too. Play your echo."
               : silence === 0
                 ? "Two sounds fill the signal. Undo one and try a rest to leave some space."
-                : "Two rests fill the signal with silence. Try replacing one with a sound.",
+                : "Both counts are silent. Tap Undo beat, then add a drum or bell.",
       };
     }
   }

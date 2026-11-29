@@ -158,7 +158,7 @@ export function boatScreen(row, state) {
       esc(b.land) +
       " · " +
       esc(b.community) +
-      '</div><label for="work">Show how the two clues help your crew.</label><textarea id="work" data-draft="boat" maxlength="1600" placeholder="I chose this landing because …">' +
+      '</div><label for="work">How do the shore and the path help your crew?</label><p class="field-action" id="boat-start">Start with “I chose this dock because …” Write your idea below, or tell someone and press I explained aloud or on paper.</p><textarea id="work" data-draft="boat" aria-describedby="boat-start" maxlength="1600">' +
       esc(b.explanation) +
       '</textarea><div class="controls">' +
       button("boat-save", "Save my explanation", "", "primary") +
@@ -168,17 +168,25 @@ export function boatScreen(row, state) {
       button("boat-back", "Back to the chart", "", "text-btn");
     return body;
   }
-  if (b.phase === 0) body += "<p>Tap a dock or drag the little boat to it. Watch where it lands.</p>";
+  if (b.phase === 0) body += b.site === null
+    ? "<p>Help Pip land the ferry. Tap any Dock on the river, or drag the boat to it.</p>"
+    : "<p>You landed! Try another dock, or press Try an apple delivery for your first job.</p>";
   if (b.phase === 1)
     body +=
-      "<p>Pip needs a shore where wheels can roll from the orchard to the ferry. Try a dock, then look at both map layers.</p>";
+      (b.site === 1
+        ? "<p>Your apples are aboard. Press Open the guardian chart to try a new river.</p>"
+        : "<p>Find a path for the apple cart. Tap Community to see the paths, then tap the dock connected to the orchard.</p>");
   if (b.phase === 2)
     body +=
       '<fieldset><legend>Choose your ferry job</legend><div class="choices">' +
       ["people", "cargo"]
         .map((k) => button("job", "Carry " + chart[k], k, "chip", 'aria-pressed="' + (b.job === k) + '"'))
         .join("") +
-      "</div></fieldset><p>Pick a landing. Pin one land clue and one community clue from that site.</p>";
+      "</div></fieldset><p>" +
+      (b.site === null ? "Tap a dock where your crew could pick up " + esc(chart[b.job]) + "."
+        : !b.land ? "Look at your dock under Land. Tap the matching Land clue below the chart."
+        : !b.community ? "Switch the map to Community. Tap the matching Community clue below the chart."
+        : "Both clues are pinned. Press Use these clues to explain your route.") + "</p>";
   body += river(b, chart, state) + msg;
   if (b.phase === 0)
     body +=

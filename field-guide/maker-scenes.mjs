@@ -9,7 +9,7 @@ const rhythm = ["Tap", "Rest", "Clap", "Ring"];
 const instruments = {
   Tap: ["Wood", "wood block"],
   Rest: ["Rest", "one silent beat"],
-  Clap: ["Drum", "hand clap"],
+  Clap: ["Clap", "hand clap"],
   Ring: ["Bell", "brass bell"],
 };
 
@@ -34,10 +34,10 @@ function jarScene(d) {
   const pred = predictions.find(([id]) => id === d.prediction)?.[1];
   const instruction = {
     bench: "Pip sealed water and a sugar cube inside. Tap the jar to weigh it.",
-    loaded: "Before you swirl, predict the mass once the sugar dissolves.",
+    loaded: "Will the jar weigh less, the same, or more after the sugar dissolves? Tap your prediction.",
     predicted: "Your prediction is in. Tap the jar to swirl its contents.",
-    swirled: "The cube has dissolved. Check the scale with the lid still closed.",
-    observed: "Compare the two readings. How much does the sealed jar weigh now?",
+    swirled: "The cube has dissolved. Press Read the balance to weigh the sealed jar again.",
+    observed: "Look at the After reading. Tap the weight you measured.",
   }[stage];
   let controls = "";
   if (stage === "loaded") {
@@ -160,11 +160,22 @@ function instrumentArt(note) {
 function performance(d) {
   return Array.isArray(d.seq) ? d.seq.slice(0, 4).filter((n) => rhythm.includes(n)) : [];
 }
+function nextBeat(seq) {
+  const mismatch = seq.findIndex((note, i) => note !== rhythm[i]);
+  return mismatch < 0 ? seq.length : mismatch;
+}
+const beatDirections = [
+  "Press Tap to add the wood block.",
+  "Press Rest to add one silent beat.",
+  "Press Clap to add the hand clap.",
+  "Press Ring to add the bell.",
+];
 function rhythmScene(d) {
   const seq = performance(d);
-  const replay = d.audition;
+  const next = nextBeat(seq);
+  const fix = next < seq.length;
   const score = (notes, own) =>
-    '<ol class="maker-score" aria-label="' +
+    '<ol class="maker-score" data-beat-strip="' + (own ? "mine" : "cue") + '" aria-label="' +
     (own ? "Your signal" : "Pip’s cue") +
     '">' +
     rhythm
@@ -173,16 +184,14 @@ function rhythmScene(d) {
         const cls = [
           "maker-score-beat",
           note ? "filled" : "",
-          own && i === seq.length - 1 && !replay ? "just-hit" : "",
-          replay === (own ? "mine" : "cue") && note ? "playing" : "",
+          own && i === next ? "next-beat" : "",
         ].join(" ");
         return (
           '<li class="' +
           cls +
-          '" style="--pulse-delay:' +
-          i * 380 +
-          'ms"><small>Beat ' +
+          '"' + (own && i === next ? ' aria-current="step"' : "") + '><small>Beat ' +
           (i + 1) +
+          (own && i === next ? (fix ? " · Fix" : " · Next") : "") +
           "</small>" +
           (note ? "<b>" + note + "</b>" : '<span aria-label="empty">—</span>') +
           "</li>"
@@ -202,7 +211,7 @@ function rhythmScene(d) {
         ", " +
         instruments[note][1] +
         '"' +
-        (seq.length === 4 ? " disabled" : "") +
+        (next === 4 ? " disabled" : "") +
         ">" +
         instrumentArt(note) +
         "<b>" +
@@ -211,16 +220,17 @@ function rhythmScene(d) {
     )
     .join("");
   return (
-    '<section class="maker-scene maker-studio"><div class="maker-conductor"><img src="./field-guide/heron.webp" alt=""' +
+    '<section class="maker-scene maker-studio"><p class="maker-goal">Play Pip’s cue to hear the four beats. Then copy them with the pads below, at your own speed.</p><div class="maker-conductor"><img src="./field-guide/heron.webp" alt=""' +
     (seq.length ? ' class="conducting"' : "") +
     "><div><strong>Pip’s cue</strong>" +
     score(rhythm, false) +
     button("maker-hear", "Play Pip’s cue", "", "maker-audition") +
     "</div></div>" +
     '<p class="maker-direct">' +
-    (seq.length < 4
-      ? "Play beat " + (seq.length + 1) + " of Pip’s signal. Rest holds one silent beat."
-      : "Four beats ready. Play your signal for the crew.") +
+    (next === 4
+      ? "Your four beats match! Press Signal the crew to launch."
+      : (fix ? "Beat " + (next + 1) + " has " + seq[next] + ". " : "Beat " + (next + 1) + " of 4. ") +
+        beatDirections[next] + (fix ? " That changes just this beat." : "")) +
     '</p><div class="maker-pads" role="group" aria-label="Instrument pads">' +
     pads +
     '</div><div class="maker-myscore"><strong>Your signal</strong>' +
@@ -239,26 +249,27 @@ function rhythmMove(d, act, val) {
   const seq = performance(d);
   if (act === "maker-hear")
     return {
-      draft: { audition: "cue" },
       notes: notesFor(rhythm),
       message: "Pip plays tap, rest, clap, ring.",
     };
   if (act === "maker-play" && seq.length)
     return {
-      draft: { audition: "mine" },
       notes: notesFor(seq),
       message: "Your signal plays " + seq.join(", ") + ".",
     };
-  if (act === "maker-pad" && seq.length < 4 && rhythm.includes(val)) {
+  const next = nextBeat(seq);
+  if (act === "maker-pad" && next < 4 && rhythm.includes(val)) {
+    seq[next] = val;
     return {
-      draft: { seq: [...seq, val], audition: "" },
+      draft: { seq },
       notes: notesFor([val]),
-      message: "Beat " + (seq.length + 1) + " · " + (val === "Rest" ? "a silent beat." : val + "."),
+      message: val === rhythm[next] ? "Beat " + (next + 1) + " matches Pip’s cue." :
+        "Try beat " + (next + 1) + " again. " + beatDirections[next],
     };
   }
   if (act === "maker-undo" && seq.length) {
     return {
-      draft: { seq: seq.slice(0, -1), audition: "" },
+      draft: { seq: seq.slice(0, -1) },
       message: "Beat " + seq.length + " is open again.",
     };
   }
@@ -267,11 +278,11 @@ function rhythmMove(d, act, val) {
     if (wrong !== -1)
       return {
         hint:
-          "Listen to beat " +
+          "Look at beat " +
           (wrong + 1) +
           ". Pip uses " +
           rhythm[wrong] +
-          " there. Undo back to that beat and play it again.",
+          " there. " + beatDirections[wrong],
       };
     return {
       answer: { type: "order", seq },
@@ -348,10 +359,10 @@ export function transferView(draft = {}) {
     weighing = stage === "weigh" || stage === "balanced";
   const weight = transferWeights.includes(draft.transferWeight) ? draft.transferWeight : 0;
   const directions = {
-    pour: "Pour 30 g of water from the open jar into the empty cup. Keep every drop on the tray.",
-    move: "The cup gained what the jar lost. Move both containers onto one pan.",
+    pour: "Press Pour 30 g to move water from the jar into the empty cup. Watch both readings.",
+    move: "Press Weigh both together to put the jar and cup on the same pan.",
     weigh: "Put a counterweight on the other pan. Which will make the beam level?",
-    balanced: "The beam is level. Record what stayed the same when the water moved.",
+    balanced: "The beam is level. Press Stamp the balance log to save your result.",
   };
   const labels = vesselStation("jar", !first) + vesselStation("cup", !first);
   let scene;

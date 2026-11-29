@@ -1,3 +1,5 @@
+import { speakOverMusic, stopSpeaking } from "./audio-mix.mjs";
+
 const partNames = {
   3: { whole: "three", unit: "third", label: "thirds" },
   4: { whole: "four", unit: "quarter", label: "quarters" },
@@ -31,20 +33,20 @@ export function changeFractionPractice(state, action) {
 export function describeFractionPractice({ mode, parts, filled }) {
   const { whole, label, unit } = partNames[parts];
   if (mode === "match" && filled * 2 === parts) {
-    return `${numberNames[filled]} ${label} and one half cover the same length.`;
+    return `${numberNames[filled]} ${label} and one half cover the same length. Tap Return to puzzle when you’re ready.`;
   }
-  if (mode === "build" && filled === parts) return `Bridge complete! ${whole} ${label} make one whole.`;
+  if (mode === "build" && filled === parts) return `Bridge complete! ${whole} ${label} make one whole. Try another split or return to your puzzle.`;
   if (!filled && parts === 3) return "Same whole, three equal parts. Each third is bigger than a quarter.";
   if (!filled) return `The bridge has ${whole} equal slots. Add a tile to fill one.`;
   const amount = `${numberNames[filled]} of ${whole} equal parts`;
-  if (mode === "match") return `${amount} filled. ${filled * 2 < parts ? "Short of halfway." : "Past halfway."}`;
+  if (mode === "match") return `${amount} filled. ${filled * 2 < parts ? "Short of halfway. Add another tile." : "Past halfway. Tap Undo to take one tile off."}`;
   return filled === 1 ? `${amount}. That's one ${unit}.` : `${amount}. That's ${numberNames[filled]} ${label}.`;
 }
 
 export const fractionPracticeMarkup = `
   <div class="fraction-practice" data-fraction-practice>
     <p class="practice-question"></p>
-    <p class="practice-direction">Drag a tile onto the bridge, or tap it to add one.</p>
+    <p class="practice-direction">Tap the tile or drag it onto the strip. Undo takes one tile off.</p>
     <div class="practice-strips">
       <div class="practice-reference" hidden>
         <span class="practice-reference-label"></span>
@@ -79,7 +81,7 @@ function paintStrip(board, parts, filled) {
 }
 
 export function stopFractionNarration() {
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
 }
 
 export function mountFractionPractice(panel, initial, save) {
@@ -135,7 +137,7 @@ export function mountFractionPractice(panel, initial, save) {
       narration.lang = "en-US";
       narration.rate = 0.92;
       stopFractionNarration();
-      window.speechSynthesis.speak(narration);
+      speakOverMusic(narration);
       return;
     }
     const next = changeFractionPractice(state, action);

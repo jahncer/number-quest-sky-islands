@@ -62,8 +62,8 @@ const routes = {
   ],
   word: [
     "Assemble the word",
-    "Which part goes before the root?",
-    "Find the root between the beginning and the ending.",
+    "Say “misreading.” Which part do you hear before “read”?",
+    "Say the word slowly and listen for the next part.",
   ],
   letter: [
     "Send the letter",
@@ -90,7 +90,7 @@ const routes = {
     "Where are the apples grown?",
     "The apples travel before the customer can buy them.",
   ],
-  rhythm: ["Send the rhythm", "Follow the first beat of the cue.", "A rest is a beat too."],
+  rhythm: ["Send the rhythm", "Check the first sound in Pip’s cue.", "Find your beat number in Pip’s cue. Rest means one quiet count."],
   debug: [
     "Run the program",
     "What needs to be aboard before the ferry leaves?",
@@ -197,10 +197,12 @@ function choicePanel(mission, step, index, draft, district) {
     [step.correct, ...step.alternatives.map(([label]) => label)],
     mission.id + index,
   );
+  const missed = step.alternatives.find(([label]) => label === draft.trailTry);
   return (
-    '<p class="trail-command">Tap the ' +
-    esc(district[1]) +
-    ' you want to send.</p><div class="trail-choices" role="group" aria-label="Pick a ' +
+    (missed ? retryLine(missed[1]) : "") +
+    '<p class="trail-command">' +
+    (missed ? "Tap another card to try again." : "Tap one card to answer.") +
+    '</p><div class="trail-choices" role="group" aria-label="Pick a ' +
     esc(district[1]) +
     '">' +
     values
@@ -216,7 +218,7 @@ function choicePanel(mission, step, index, draft, district) {
           "<span>" +
           esc(value) +
           "</span>" +
-          (rejected ? "<small>Look again</small>" : "") +
+          (rejected ? "<small>Last try</small>" : "") +
           "</button>"
         );
       })
@@ -224,12 +226,21 @@ function choicePanel(mission, step, index, draft, district) {
     "</div>"
   );
 }
+function retryLine(text) {
+  return '<p class="trail-retry" data-trail-feedback>' + esc(text) + "</p>";
+}
+function routeTip(mission, trial, position) {
+  const tips = routes[mission.id];
+  const tip = tips?.[position === 0 ? 1 : 2] || "Which step has to happen first?";
+  return "“" + trial + "” comes later. " + tip;
+}
 function routePanel(mission, step, index, draft) {
   const { seq, trial } = orderState(step, draft);
   const capacity = step.sequence.length;
   const complete = seq.length === capacity;
   const long = step.sequence.some((v) => String(v).length > 18);
   const routeLabel = routes[mission.id]?.[0] || "Deliver the route";
+  const unit = mission.id === "rhythm" ? "beat" : "space";
   const slots =
     '<ol class="trail-sockets' +
     (long ? " long-route" : "") +
@@ -244,7 +255,7 @@ function routePanel(mission, step, index, draft) {
           '"><b>' +
           (i + 1) +
           "</b><span>" +
-          (label ? esc(label) : i === seq.length ? "Place here" : "Empty") +
+          (label ? esc(label) : i === seq.length ? "Next" : "Empty") +
           (loose ? "<small>Try another piece</small>" : "") +
           "</span></li>"
         );
@@ -260,10 +271,11 @@ function routePanel(mission, step, index, draft) {
   return (
     '<p class="trail-command">' +
     (complete
-      ? "Your route is connected. Send it when you’re ready."
-      : "Tap a piece for stop " + (seq.length + 1) + " of " + capacity + ".") +
+      ? "All the pieces fit. Tap “" + esc(routeLabel) + "” to finish."
+      : (trial ? "Tap a different piece for " : "Tap a piece below for ") + unit + " " + (seq.length + 1) + " of " + capacity + ".") +
     "</p>" +
     slots +
+    (trial ? retryLine(routeTip(mission, trial, seq.length)) : "") +
     '<div class="trail-pieces" role="group" aria-label="Route pieces">' +
     pieces +
     '</div><div class="trail-control">' +
@@ -353,9 +365,7 @@ export function trailMove(mission, step, index, draft = {}, act, val) {
   if (act === "trail-place" && step.sequence.includes(val) && !seq.includes(val)) {
     const next = seq.length;
     if (step.sequence[next] !== val) {
-      const tip =
-        routes[mission.id]?.[next === 0 ? 1 : 2] || "Look for what has to happen before this piece.";
-      return { draft: { seq, trailTry: val }, hint: "“" + val + "” belongs later. " + tip };
+      return { draft: { seq, trailTry: val }, hint: routeTip(mission, val, next) };
     }
     const placed = [...seq, val];
     return {

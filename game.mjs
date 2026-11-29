@@ -1,11 +1,12 @@
 import { mountSiteMenu } from "./site-menu.mjs";
+import { speakOverMusic } from "./audio-mix.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
 import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=sky-courier-1";
-import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=fraction-tiles-1";
-import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=sky-courier-1";
-import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=sky-courier-1";
+import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=math-guide-1";
+import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=math-guide-1";
+import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=math-guide-1";
 
 import { readProgress, storageKey } from "./campaign-store.mjs";
 
@@ -186,9 +187,9 @@ function renderBossGate(world) {
     <div class="boss-gate-copy">
       <span class="boss-tag">${cleared ? "Guardian defeated" : "Boss challenge"}</span>
       <h3 id="boss-gate-title">${safe(boss.name)}</h3>
-      <p>${open ? safe(boss.story) : "Finish all five islands in this world to open the guardian gate."}</p>
+      <p>${open ? safe(boss.story) : "Earn a star on each of this world’s five islands to open the guardian gate."}</p>
       <button class="primary boss-button" type="button" data-action="start" data-level="${boss.id}" ${open ? "" : "disabled"}>${cleared ? "Replay battle" : open ? `Face ${safe(boss.name)}` : "Gate locked"}</button>
-      ${boss === practiceBoss ? '<button class="secondary practice-boss" type="button" data-action="practice-boss">Try a practice battle</button>' : ""}
+      ${boss === practiceBoss ? '<button class="secondary practice-boss" type="button" data-action="practice-boss">Try a practice battle</button><p class="practice-gate-note">Practice all four shields now. Your island stars stay on the map.</p>' : ""}
     </div>
   </section>`;
 }
@@ -229,11 +230,11 @@ function renderArena(level, world, reached) {
   return `<aside class="boss-arena" aria-label="${safe(level.name)} guardian">
     <div class="guardian-art" aria-hidden="true"></div><div class="boss-arena-copy">
       <p class="arena-kicker">${safe(world.name)} guardian</p><h2>${safe(level.name)}</h2>
-      <p>${safe(level.story)}</p>
+      <p>${game.practiceBattle ? "Try four shield puzzles with Pip. Each correct move breaks one practice shield." : safe(level.story)}</p>
       <div class="shield-status" role="progressbar" aria-label="Guardian shields remaining"
         aria-valuemin="0" aria-valuemax="${level.rounds.length}" aria-valuenow="${remaining}">
         ${level.rounds.map((_, i) => `<span class="${i < reached ? "broken" : ""}${i === reached - 1 && game.status === "correct" ? " shield-hit" : ""}" aria-hidden="true"></span>`).join("")}</div>
-      <p class="shield-label">${remaining ? `${remaining} shields left` : "Gate open"}</p></div></aside>`;
+      <p class="shield-label">${remaining ? `${remaining} shields left` : game.practiceBattle ? "All practice shields cleared" : "Gate open"}</p></div></aside>`;
 }
 
 function renderFlight() {
@@ -326,6 +327,7 @@ function renderRound(round) {
   const solved = game.status === "correct";
   const teachingRound = round.format === "total";
   const action = fieldActions[round.kind];
+  const clearLabel = { match: "Clear both mirrors", sum: "Clear my numbers", bank: "Clear all runes" }[round.kind];
   const landingChoices = round.kind === "trail" && landingsFor(round).length > 0;
   let content;
   switch (round.kind) {
@@ -348,11 +350,11 @@ function renderRound(round) {
     <div class="actions">
       ${solved
         ? `<button class="primary" type="button" data-action="next" id="next">${game.level.isBoss
-          ? (game.index + 1 === game.level.rounds.length ? "Open the gate" : "Next trial")
+          ? (game.index + 1 === game.level.rounds.length ? (game.practiceBattle ? "Finish practice" : "Open the gate") : "Next trial")
           : game.index + 1 === game.level.rounds.length ? "Collect star" : action.next}</button>`
         : `${landingChoices ? "" : `<button class="primary" type="submit" id="check" ${hasAnswer(round) ? "" : "disabled"}>${safe(action.act)}</button>`}
           ${teachingRound ? "" : renderLessonButton()}
-          ${["match", "sum", "bank"].includes(round.kind) ? '<button class="text-action" type="button" data-action="clear">Clear</button>' : ""}`}
+          ${clearLabel ? `<button class="text-action" type="button" data-action="clear">${clearLabel}</button>` : ""}`}
     </div>
     ${solved || teachingRound ? "" : renderLesson(round)}
   </form>`;
@@ -398,7 +400,7 @@ function renderLesson(round) {
 
 function renderEntry(round, trail) {
   const retry = trail ? "" : renderRetry(round);
-  const label = round.format === "total" ? "Type just the total" : trail ? "Next stepping stone" : "Your answer";
+  const label = round.format === "total" ? "Type just the total" : trail ? "Type your landing number" : "Type your answer, then send the signal";
   return `<div class="entry-group">
     <label class="entry-label" for="entry">${label}</label>
     <p class="answer-format" id="answer-format">${safe(answerFormat(round, game.index))}</p>
@@ -414,8 +416,11 @@ function renderEntry(round, trail) {
 
 function retryMessage(round) {
   if (game.status === "invalid") return answerFormat(round, game.index);
-  if (game.status === "incorrect") return mismatchHint(round, game);
-  return "";
+  if (game.status !== "incorrect") return "";
+  const hint = mismatchHint(round, game);
+  if (round.kind === "entry") return `${hint} Change your answer and send again.`;
+  if (round.kind === "trail") return `${hint} ${game.trailAttempt?.typed ? "Change your number and try the jump again." : "Tap another landing stone."}`;
+  return hint;
 }
 
 function renderRetry(round) {
@@ -436,16 +441,16 @@ function renderTrail(round) {
   </div>`;
   if (!choices.length) return board + renderEntry(round, true);
   if (solved) return board;
-  return `${board}<fieldset class="landing-choices"><legend>Tap the stone to land on.</legend>
+  return `${board}<fieldset class="landing-choices"><legend>Start at ${safe(round.current)}. Work out the move, then tap your landing number.</legend>
     <div class="landing-options">${choices.map((value, index) => `<button class="landing-choice" data-action="land" data-landing="${index}" type="button" aria-label="Land on ${safe(value)}">${safe(String(value).replace("-", "−"))}</button>`).join("")}</div>
     </fieldset><details class="trail-write" ${typed ? "open" : ""}><summary>Write my own number</summary>
     ${renderEntry(round, true)}<button class="primary" type="submit" id="check" ${hasAnswer(round) ? "" : "disabled"}>${fieldActions.trail.act}</button></details>`;
 }
 
 function renderMatch(round) {
-  const instructions = game.match.left && game.match.right ? "Link the mirrors, or change your pick."
-    : game.match.left ? "Find the same amount in the right mirror."
-    : game.match.right ? "Find the same amount in the left mirror." : "Pick a mirror on each side that shows the same amount.";
+  const instructions = game.match.left && game.match.right ? "Tap Link the mirrors to test your pair. You can still change either mirror."
+    : game.match.left ? "Tap a right-hand mirror that shows the same amount."
+    : game.match.right ? "Tap a left-hand mirror that shows the same amount." : "Tap one mirror on the left. Then find the same amount on the right.";
   return `${game.status === "correct" ? "" : `<p class="puzzle-instruction">${instructions}</p>`}
     <div class="choice-columns">${["left", "right"].map((side) => `<fieldset class="choice-group">
       <legend>${side === "left" ? "Left mirror" : "Right mirror"}</legend>
@@ -508,7 +513,9 @@ function bankToken(token, row, index) {
 function renderBank(round) {
   const solved = game.status === "correct";
   const revise = game.status === "incorrect" ? firstUnbalancedRow(round, game.bank) : -1;
-  return `${solved ? "" : '<p class="puzzle-instruction">Give each letter a digit. The same letter changes in every row.</p>'}
+  const instructions = hasAnswer(round) ? "Try Turn the lock. To swap two digits, tap a letter and choose the digit you want there."
+    : "Make every row true. Tap a digit for the highlighted letter. That letter fills in every row.";
+  return `${solved ? "" : `<p class="puzzle-instruction">${instructions}</p>`}
     <div class="equation-rows">${round.rows.map(({ left, right }, row) => `<div class="equation-row${revise === row ? " revise-row" : ""}">
       ${[...left, revise === row ? "≠" : "=", ...right].map((token, index) => bankToken(token, row, index)).join("")}
     </div>`).join("")}</div>
@@ -631,12 +638,13 @@ document.addEventListener("click", (event) => {
   }
   if (action === "read-mission") {
     stopFractionNarration();
-    const copy = ["#puzzle-title", ".cx-goal, .cargo-goal, .puzzle-instruction", ".cx-result, .cargo-feedback, .feedback", ".cx-hint:not([hidden]), .cargo-clue:not([hidden])"]
-      .map((selector) => main.querySelector(selector)?.innerText).filter(Boolean).join(". ");
+    const readables = "#puzzle-title, .cx-goal, .cargo-goal, .puzzle-instruction, .trail-board, .landing-choices legend, .entry-label, .answer-format, .bank-label, .cx-result, .cargo-feedback, .feedback, .cx-hint, .cargo-clue, .practice-question, .practice-direction, .practice-feedback, #next";
+    const copy = [...main.querySelectorAll(readables)].filter((node) => node.getClientRects().length)
+      .map((node) => node.innerText).filter(Boolean).join(". ");
     const narration = new SpeechSynthesisUtterance(copy);
     narration.lang = "en-US";
     narration.rate = .92;
-    window.speechSynthesis.speak(narration);
+    speakOverMusic(narration);
     return;
   }
   if (action === "lesson-return" && game.crossing) {
@@ -694,7 +702,7 @@ document.addEventListener("click", (event) => {
     if (game.sum.includes(digit)) game.sum = game.sum.filter((value) => value !== digit);
     else if (game.sum.length < 3) game.sum.push(digit);
     else {
-      announce("Tap a selected number to remove it, or tap Clear.");
+      announce("Tap a selected number to remove it, or choose Clear my numbers.");
       return;
     }
     target = `[data-number="${digit}"]`;

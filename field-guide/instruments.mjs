@@ -39,18 +39,21 @@ export function instrumentView(step, draft) {
       (phase === 0 || phase === 2 ? "— g" : "230 g") +
       "</div></div><p>" +
       [
-        "Place the closed jar on Pip’s scale. The sugar cube is still visible.",
-        "Before swirling: 230 g. Keep the lid closed.",
-        "The sugar has dissolved. Check the scale again.",
-        "Before: 230 g. After: 230 g. No material escaped.",
+        "Tap Weigh the sealed jar. Remember its starting mass.",
+        "The jar weighs 230 g. Tap Swirl the jar to mix the sugar and water.",
+        "The sugar has dissolved. Tap Weigh it again to see if the mass changed.",
+        "Both readings are 230 g. Tap Save both readings to add them to your field log.",
       ][phase] +
       "</p>" +
-      button("lab-action", names[phase] || "Enter both readings", String(phase), "primary")
+      button("lab-action", names[phase] || "Save both readings", String(phase), "primary")
     );
   }
   const beats = draft.beats || [];
   return (
-    '<div class="beat-strip" aria-label="Your composition">' +
+    '<p class="field-action">' + (beats.length < 4
+      ? "Tap a sound or Rest for beat " + (beats.length + 1) + ". Each tap fills one beat."
+      : "Four beats are ready. Play your signal, change a beat with Undo, or save it for the crew.") +
+    '</p><div class="beat-strip" data-beat-strip="composition" aria-label="Your composition">' +
     [0, 1, 2, 3]
       .map((i) => "<span><small>Beat " + (i + 1) + "</small><b>" + esc(beats[i] || "—") + "</b></span>")
       .join("") +
@@ -61,7 +64,7 @@ export function instrumentView(step, draft) {
     '</div><div class="controls">' +
     button("beat-undo", "Undo last beat", "", "", beats.length ? "" : "disabled") +
     button("listen", "Play my signal", "", "", beats.length ? "" : "disabled") +
-    button("score-save", "Stitch my signal", "", "primary", beats.length === 4 ? "" : "disabled") +
+    button("score-save", "Save my signal", "", "primary", beats.length === 4 ? "" : "disabled") +
     "</div>"
   );
 }
@@ -100,36 +103,4 @@ export function instrumentMove(step, draft, action, value) {
       return { answer: { type: "compose", text: beats.join(" · ") } };
   }
   return {};
-}
-let sound;
-export function playNotes(notes) {
-  const audio = document.querySelector("#soundtrack");
-  if (
-    document.body.classList.contains("quiet") ||
-    document.querySelector("#music-toggle").getAttribute("aria-pressed") !== "true"
-  )
-    return;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  try {
-    sound ??= new Ctx();
-    sound.resume().catch(() => {});
-    notes.forEach((note, i) => {
-      if (note === "Rest") return;
-      const pitch = { Drum: 115, Bell: 740, Wood: 420 }[note];
-      if (!pitch) return;
-      const start = sound.currentTime + i * 0.38,
-        osc = sound.createOscillator(),
-        amp = sound.createGain();
-      osc.type = note === "Bell" ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(pitch, start);
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(0.06 * audio.volume + 0.0001, start + 0.012);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
-      osc.connect(amp);
-      amp.connect(sound.destination);
-      osc.start(start);
-      osc.stop(start + 0.26);
-    });
-  } catch {}
 }

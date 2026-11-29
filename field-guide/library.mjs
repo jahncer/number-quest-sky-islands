@@ -341,12 +341,12 @@ export const missions = [
         ],
       ),
       order(
-        "Rebuild Pip’s best explanation.",
+        "What happened to the mailbag? Put the three events in order.",
         ["Rain reached the dock", "Someone moved the bag", "The roof kept it dry"],
         "This sequence fits the dry bag and the wet trail.",
       ),
       record(
-        "Tell the next scene from the glove owner’s point of view. Include a detail from the story.",
+        "Pretend the wet glove is yours. What happens next? Tell it as “I” and use one clue from the story.",
         "I reached the dock when …",
         "Listen for the narrator’s perspective and a detail consistent with the printed clues.",
       ),
@@ -362,7 +362,7 @@ export const missions = [
     "The signal read: “The lamp reappeared above the fog.” The prefix re- often means again.",
     [
       choose(
-        "Which part of reappeared tells Pip that the lamp was visible before?",
+        "The lamp reappeared. Which word part tells Pip it appeared again?",
         "re-",
         "The lamp appeared again.",
         [
@@ -371,7 +371,7 @@ export const missions = [
         ],
       ),
       order(
-        "Build the meaning of misreading from its parts.",
+        "Build the word misreading. Put its three word parts in reading order.",
         ["mis-", "read", "-ing"],
         "The root gives the action and mis- signals that something went wrong.",
       ),
@@ -392,7 +392,7 @@ export const missions = [
     "The ferry camp can add a sheltered bench or a second bell. A passenger log says six crews waited in the rain. The keeper says the current bell is audible from the shore.",
     [
       choose(
-        "Choose the evidence for building shelter.",
+        "Pip wants a roof over the waiting bench. Which clue gives the keeper a reason to build one?",
         "Six crews waited in rain",
         "That observation gives a reason for a covered place to wait.",
         [
@@ -401,12 +401,12 @@ export const missions = [
         ],
       ),
       order(
-        "Arrange a short letter.",
+        "Help Pip ask the keeper for a roof. Put the parts of the letter in order.",
         ["State the request", "Explain a reason with evidence", "Close with an action"],
         "A reader can follow the proposal and decide what to do.",
       ),
       record(
-        "Write or dictate your letter to the camp keeper. Reread it and revise one detail.",
+        "Ask the keeper for a shelter. Use one fact from the log. Read your letter back and improve one detail.",
         "Dear keeper, I think … The log shows …",
         "Look for a clear proposal, evidence, and a revision that helps the audience.",
       ),
@@ -440,7 +440,7 @@ export const missions = [
         ],
       ),
       record(
-        "Write a two-sentence field note. Credit the log and sketch in your own words.",
+        "Tell Pip how many cyclists came and where they waited. Give one sentence about the log and one about the sketch.",
         "According to the ferry log … The sketch adds …",
         "Check that the count and waiting area are supported and both sources are named.",
       ),
@@ -456,7 +456,7 @@ export const missions = [
     "A courier tale begins with a lost bell, turns when a child notices a ripple, and ends with a bell recovered from a shallow stream.",
     [
       order(
-        "Put the storyteller’s scene cards in order.",
+        "Tell the lost-bell story. Which scene happens first, next, and last?",
         ["The bell is missing", "A ripple reveals a clue", "The bell is found"],
         "The middle event makes the ending possible.",
       ),
@@ -470,7 +470,7 @@ export const missions = [
         ],
       ),
       record(
-        "Tell a different ending to a partner or a toy audience. Answer one question and revise a sentence for clarity.",
+        "Invent a new ending for the lost bell. Tell a partner or a toy. What might your listener ask? Change a line to answer.",
         "When the ripple appeared …",
         "Listen for sequence, an answer to the question, and a revision. For wider reading, connect this scene to a complete book read together.",
       ),
@@ -486,7 +486,7 @@ export const missions = [
     "A closed jar holding water and a sugar cube weighs 230 g. Pip swirls it without spilling. The sugar dissolves.",
     [
       choose(
-        "Predict the reading on the same scale.",
+        "Weigh the sealed jar, swirl it and check its mass again.",
         "230 g",
         "The sugar is still in the closed jar even when it is hard to see.",
         [
@@ -500,7 +500,7 @@ export const missions = [
         why: "Moving water between the containers changes the separate readings. Their combined mass stays at 220 g.",
       },
       record(
-        "A second sealed jar holds an ice cube. Sketch before and after melting. Predict the mass and explain.",
+        "Picture ice melting inside a sealed jar. Show the jar before and after. What will the scale read compared with the start? Why?",
         "I predict … because …",
         "Look for the same mass with a change of state. Distinguish a prediction from a measurement.",
       ),
@@ -516,7 +516,7 @@ export const missions = [
     "A bean plant uses light energy. Much of the material for its growth comes from air and water. A rabbit eats the leaves.",
     [
       order(
-        "Trace the energy to the rabbit.",
+        "Where does the rabbit’s energy come from? Put the three cards in the order the energy travels.",
         ["Sunlight", "Bean plant", "Rabbit"],
         "The plant captured sunlight and the rabbit gets energy through food.",
       ),
@@ -530,7 +530,7 @@ export const missions = [
         ],
       ),
       record(
-        "Add a decomposer to a drawing of another garden. Trace where matter goes when leaves fall.",
+        "A leaf falls in a garden. Show how a decomposer, such as a fungus, breaks it down. Use arrows to follow what the leaf is made of.",
         "A fallen leaf …",
         "Look for matter moving among living things and their environment. Ask separately where energy entered.",
       ),
@@ -546,7 +546,7 @@ export const missions = [
     "Imagine 100 equal drops representing Earth’s water. About 97 are salty and about 3 are fresh. Some fresh water is underground or frozen.",
     [
       build(
-        "On this simplified hundred-drop chart, set aside the fresh drops.",
+        "Imagine all Earth’s water fits in 100 equal drops. How many dots should you mark as fresh water?",
         "fresh drop",
         3,
         10,
@@ -562,7 +562,7 @@ export const missions = [
         ],
       ),
       record(
-        "Sketch how protecting plants beside a river could affect the soil that reaches it. Name a way to check your prediction.",
+        "Picture one riverbank with plants and one with bare soil. Predict what rain will wash into the river from each. How could you check?",
         "I would compare …",
         "Look for a plausible land-water-life link and an observation that could test it.",
       ),
@@ -578,7 +578,7 @@ export const missions = [
     "A keeper measured the same stick on a clear day. Morning shadow: 8 units. Near midday: 3. Afternoon: 7.",
     [
       choose(
-        "Choose the claim supported by these measurements.",
+        "Check the three lengths in Pip’s shadow log. Which statement fits what happened that day?",
         "The shortest sampled shadow was near midday",
         "Three units is shorter than eight and seven.",
         [
@@ -596,7 +596,7 @@ export const missions = [
         ],
       ),
       record(
-        "Graph the three shadow lengths. Show a partner one more observation you would collect.",
+        "Draw a bar for each shadow in the log. Label the times and lengths. When would you measure the shadow next?",
         "My next observation would be …",
         "Check axes and units. Ask what changes and what should stay the same for comparison.",
       ),
@@ -612,7 +612,7 @@ export const missions = [
     "Two model boats must carry six counters. You can change hull width. Keep the material and the test load the same.",
     [
       choose(
-        "What should change between the two designs?",
+        "Test whether a wider boat carries six counters better. Which part should be different on your two boats?",
         "Hull width",
         "Changing one feature lets you investigate its effect.",
         [
@@ -621,7 +621,7 @@ export const missions = [
         ],
       ),
       order(
-        "Set up the test bench.",
+        "Put the boat test in order. What must the builders decide before they try either hull?",
         [
           "State the success rule",
           "Test both hulls under the same conditions",
@@ -646,7 +646,7 @@ export const missions = [
     "At Mesa Verde in today’s Colorado, Ancestral Pueblo people farmed and built communities. Descendant Pueblo communities live today. This practice exhibit includes a sketch of stone rooms.",
     [
       choose(
-        "Which label reports what the sketch itself shows?",
+        "Which label describes something a visitor can point to in the room sketch?",
         "Rooms have stone walls",
         "The wall material is a visible feature.",
         [
@@ -655,7 +655,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Which new evidence could help investigate farming?",
+        "Pip wants to learn which plants people grew. Which find would help?",
         "Plant remains from a documented site",
         "Their context can help researchers investigate plants people used.",
         [
@@ -664,7 +664,7 @@ export const missions = [
         ],
       ),
       record(
-        "Write an exhibit label with one observation and one question. Mention a living community connection.",
+        "Make a label for the rooms. Say one thing you see and one thing you wonder. Use Pip’s field notes to connect the rooms to Pueblo people today.",
         "I can see … I wonder …",
         "Separate evidence from inference. Avoid suggesting the people vanished when families moved.",
       ),
@@ -681,7 +681,7 @@ export const missions = [
     "In colonial New York, enslaved Africans were denied freedom. Africans used a burial ground outside the city. The National Park Service describes restrictions even on gatherings to mourn.",
     [
       choose(
-        "Which detail supports a claim about restricted freedom?",
+        "Which detail shows how a rule limited what people could do when someone died?",
         "Authorities limited funeral gatherings",
         "That rule interfered with how people could mourn.",
         [
@@ -690,7 +690,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Whose perspective would deepen a museum account?",
+        "Whose voices should the museum include to explain what the burial ground means to people?",
         "African and descendant community perspectives",
         "A fuller account includes people affected and those who preserve their histories.",
         [
@@ -699,7 +699,7 @@ export const missions = [
         ],
       ),
       record(
-        "Write a respectful two-sentence label. Name the source and explain one limit of the evidence.",
+        "Write one sentence about what the National Park Service tells us. Add one respectful question that its account leaves open.",
         "The National Park Service describes … I would also want to know …",
         "Look for an accurate detail and an honest question. People’s suffering is handled through evidence and discussion.",
       ),
@@ -716,7 +716,7 @@ export const missions = [
     "Descendants of Ancestral Pueblo people include Hopi, Zuni, Acoma and other Pueblo peoples. One photograph of one place cannot represent every community.",
     [
       choose(
-        "Which caption is supported?",
+        "A museum has one photo of one Pueblo place. Which caption can the photo support?",
         "This image shows one place at one time",
         "It describes the scope of the evidence.",
         [
@@ -725,7 +725,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Choose a next source for a comparison.",
+        "You want to compare how two communities describe themselves. What would you look for next?",
         "A community’s own account with its author and date",
         "It adds an identifiable perspective.",
         [
@@ -734,7 +734,7 @@ export const missions = [
         ],
       ),
       record(
-        "With a partner, compare two attributed accounts of communities in the Americas. Name each community and one similarity or difference the accounts support.",
+        "Choose two accounts with a partner. Name each community and who tells its story. Give one similarity or difference you found in the accounts.",
         "Our first source is … The second shows …",
         "Check that both sources and communities are identified. Avoid generalizing to every person.",
       ),
@@ -751,7 +751,7 @@ export const missions = [
     "In Canada, voters elect members of the House of Commons. In the United States, voters elect members of the House of Representatives. A fictional local crew is preparing a ferry proposal.",
     [
       choose(
-        "Which comparison do the two facts support?",
+        "Read the field clues about voters in Canada and the United States. What do they have in common?",
         "Voters elect members of both named bodies",
         "The evidence identifies one similarity.",
         [
@@ -765,7 +765,7 @@ export const missions = [
         "Producers, transportation and buyers are connected.",
       ),
       record(
-        "Give the crew one reason to support a ferry and one trade-off. What evidence would you ask for before deciding?",
+        "Should the crew start a ferry? Name one benefit and one cost. What fact would help you decide?",
         "A ferry could … It would also …",
         "Look for a stated benefit, a cost or alternative, and a relevant question.",
       ),
@@ -822,7 +822,7 @@ export const missions = [
         "Look for an intentional choice. Accept any design the child can explain.",
       ),
       record(
-        "Show the design from farther away. Revise something after you see what gets lost.",
+        "Look at your flag from across the room. Which part is hard to see? Change it and try again.",
         "From far away I noticed … I changed …",
         "Keep the first and revised versions, or describe both.",
       ),
@@ -838,7 +838,7 @@ export const missions = [
     "Our toy ferry follows one instruction at a time. The safe order is load, travel, then unload.",
     [
       order(
-        "Build the ferry program.",
+        "Program a ferry to deliver a crate to the far bank. Which command must run first?",
         ["Load cargo", "Cross the river", "Unload cargo"],
         "The cargo reaches the opposite bank before unloading.",
       ),
@@ -868,7 +868,7 @@ export const missions = [
     "Set up a clear space with an adult. Choose seated, standing, wheeled or tabletop actions that work for your crew.",
     [
       choose(
-        "Before you begin, what can the crew agree on?",
+        "Your crew is about to move together. What should everyone agree on before starting?",
         "Space, roles and a stop signal",
         "Everyone can participate and pause the activity.",
         [
@@ -907,14 +907,14 @@ export const missions = [
         ],
       ),
       build(
-        "The ramp takes four boards. Set aside the boards left for signs.",
+        "You have six boards. Four are needed for the ramp. How many can you set aside for signs?",
         "board",
         2,
         6,
         "Six minus four leaves two boards.",
       ),
       record(
-        "Plan a pretend launch with a partner. Choose a job each and explain one resource trade-off.",
+        "Plan a pretend launch with a partner. Pick a job each. Tell what you can build with your boards and what will have to wait.",
         "My job … Their job … We gave up …",
         "Look for a fair division of responsibility and a reason for a resource choice.",
       ),
@@ -944,7 +944,7 @@ export const missions = [
         "Ask how the picture and wording connect. Agree on the learning goal with the language teacher.",
       ),
       record(
-        "Give a partner directions using your sign. Let them tell you which part helped.",
+        "Use your sign to guide someone to the dock. Ask which picture, word or gesture helped them find it.",
         "My partner used …",
         "Observe whether the partner can locate the place. Accept speech, gesture and assistive communication.",
       ),
@@ -994,7 +994,7 @@ export const missions = [
     "One: Every dawn, Nia polished the harbor bell until it shone. On foggy mornings her grandfather rang it to guide the ferry home. “One day,” she told the gulls, “they will hear me ring it.”\n\nTwo: On the thickest morning of the year, the bell rope slipped through a crack in the floor. Nia tugged until her palms stung. Outside, the pilot sounded a horn. Nia spotted the empty tin cups drying by the stove. She hung three from the rail and struck them with a spoon. Tin voices carried over the water. The horn answered.\n\nThree: When the ferry docked, the pilot leaned out. “Who built the little bells?” Nia looked at the cups, blackened from years of tea. She had wanted everyone to see her at the big bell. Instead, she showed a young deckhand where to tap the smallest cup. The next morning, two sets of hands made music on the rail.",
     [
       choose(
-        "Which moment most changes the direction of the story?",
+        "Nia faces a problem in the fog. Which moment changes what happens next?",
         "Nia turns the cups into a signal",
         "Her solution gives the pilot a sound to follow.",
         [
@@ -1003,7 +1003,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Which ending detail supports a theme about sharing a skill?",
+        "Which detail at the end shows Nia sharing something she learned?",
         "She shows the deckhand where to tap",
         "Passing on her discovery shows how her ambition has changed.",
         [
@@ -1028,7 +1028,7 @@ export const missions = [
     "Sample A dissolves in water. B does not dissolve and is attracted by a magnet. C does not dissolve and is not attracted. These are supplied observations from a model lab.",
     [
       choose(
-        "Which test separates B from C?",
+        "Samples B and C both stay solid in water. Which test could tell them apart?",
         "Bring a magnet near each sample",
         "The two samples respond differently to this test.",
         [
@@ -1037,7 +1037,7 @@ export const missions = [
         ],
       ),
       choose(
-        "An unknown sample dissolves. Which recorded sample has that property?",
+        "A mystery sample dissolves in water. Which sample in Pip’s notes did that too?",
         "Sample A",
         "A matches on this property. More tests would strengthen an identification.",
         [
@@ -1046,7 +1046,7 @@ export const missions = [
         ],
       ),
       record(
-        "Plan an investigation of a mixture with an adult. What observations before and after mixing would help decide whether a new substance formed?",
+        "Plan a mixing test with an adult. What would you observe before mixing? What would you check afterward for a sign of a new substance?",
         "I would record …",
         "Look for a comparison of properties. A change in appearance alone may have several explanations.",
       ),
@@ -1071,7 +1071,7 @@ export const missions = [
         ],
       ),
       order(
-        "Arrange an observation record.",
+        "Help Pip record a falling token. Put the three actions in the order you would do them.",
         ["Mark a starting position", "Release the token", "Record its direction of motion"],
         "Repeated observations can support a claim about a force.",
       ),
@@ -1110,7 +1110,7 @@ export const missions = [
         ],
       ),
       record(
-        "Using a classroom or family atlas, show North and South America and the Caribbean. Trace a mountain range and a national boundary. Explain how the legends differ.",
+        "In an atlas, find North America, South America and the Caribbean. Trace one mountain range and one country border. How does each map key mark it?",
         "My two maps show …",
         "Check the locations against the atlas and ask how each symbol helped.",
       ),
@@ -1126,12 +1126,12 @@ export const missions = [
     "In Peru, communities renew the Q’eswachaka suspension bridge using Inka engineering knowledge. People prepare local grass and twist small cords together to form strong cables. The bridge crosses a canyon.",
     [
       order(
-        "Trace the material from field to crossing.",
+        "How does grass become a bridge? Put the builders’ steps in order.",
         ["Gather grass", "Twist small cords", "Make larger cables", "Span the canyon"],
         "The bridge depends on material preparation and collective skill.",
       ),
       choose(
-        "Which label ties geography to engineering?",
+        "Which label explains how the shape of the land affects the bridge design?",
         "A suspension bridge connects the sides of a deep canyon",
         "The landform helps explain the design choice.",
         [
@@ -1140,7 +1140,7 @@ export const missions = [
         ],
       ),
       record(
-        "Compare this crossing with a local bridge. Name one physical constraint and one kind of shared knowledge in each place.",
+        "Compare this bridge with one near you. What does each bridge have to cross? What do its builders need to know?",
         "Both crossings … One difference …",
         "Check the comparison against the Smithsonian account and the local evidence.",
       ),
@@ -1160,7 +1160,7 @@ export const missions = [
     "A Smithsonian exhibition explores the effects of Spanish colonization in the Caribbean and the work of Taíno people today to revitalize language and culture. Its museum guide brings past and present into the same visit.",
     [
       choose(
-        "Which exhibition title can include both parts of this history?",
+        "The exhibit covers Taíno history and Taíno life today. Which title fits both?",
         "Caribbean Taíno heritage, then and now",
         "The title leaves room for historical change and living people.",
         [
@@ -1169,7 +1169,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Whose account would help explain modern language revitalization?",
+        "Who could tell the museum how people are bringing a Taíno language back into daily use today?",
         "People carrying out that work today",
         "Their experiences provide a relevant contemporary perspective.",
         [
@@ -1178,7 +1178,7 @@ export const missions = [
         ],
       ),
       record(
-        "With a partner, open the museum guide under family sources. Choose one item and write a question you would ask its curator.",
+        "Open the museum guide with a partner. Choose an item and notice one detail. What would you ask the person who chose it for the exhibit?",
         "I noticed … I would ask …",
         "Look for a question anchored to the item and respectful attention to the people represented.",
       ),
@@ -1198,7 +1198,7 @@ export const missions = [
     "Archaeologists found volcanic glass called obsidian at Hopewell sites in Ohio. Researchers study where materials came from and consider travel and exchange as possible explanations.",
     [
       choose(
-        "What does distant-source obsidian at an Ohio site help establish?",
+        "This obsidian was found in Ohio, far from where the rock formed. What can that tell us?",
         "The material moved between places",
         "Its location and geological origin offer evidence of movement.",
         [

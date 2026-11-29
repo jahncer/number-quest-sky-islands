@@ -4,8 +4,8 @@ const label = toggle.querySelector(".music-label");
 const status = document.querySelector("#music-status");
 const preferenceKey = "number-quest-music";
 const tracks = {
-  adventure: { file: "./adventure-theme.mp3?v=orchestra-1", title: "The World At Your Door" },
-  boss: { file: "./guardian-theme.mp3?v=orchestra-1", title: "Showdown of Misdeeds" }
+  adventure: { file: "./adventure-theme.mp3?v=gentler-mix-1", title: "The World At Your Door" },
+  boss: { file: "./guardian-theme.mp3?v=gentler-mix-1", title: "Showdown of Misdeeds" }
 };
 let enabled = true;
 let scene = "adventure";

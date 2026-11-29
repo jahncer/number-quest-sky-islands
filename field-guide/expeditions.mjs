@@ -1,5 +1,5 @@
 import { mountSiteMenu } from "../site-menu.mjs";
-import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs";
+import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs?v=clear-cues-1";
 import {
   locations,
   worldPage,
@@ -9,14 +9,14 @@ import {
   fieldSource,
   guardianPortrait,
 } from "./worlds.mjs";
-import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs";
-import { clueSceneView, clueSceneMove } from "./clue-scenes.mjs";
-import { makerSceneView, makerSceneMove, transferView, transferMove } from "./maker-scenes.mjs";
-import { scaleView, scaleMove, practiceView, practiceMove } from "./practice-games.mjs";
-import { trailView, trailMove } from "./trail-games.mjs";
+import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=clear-cues-1";
+import { clueSceneView, clueSceneMove } from "./clue-scenes.mjs?v=clear-cues-1";
+import { makerSceneView, makerSceneMove, transferView, transferMove } from "./maker-scenes.mjs?v=clear-cues-1";
+import { scaleView, scaleMove, practiceView, practiceMove } from "./practice-games.mjs?v=clear-cues-1";
+import { trailView, trailMove } from "./trail-games.mjs?v=clear-cues-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
-import { missions, missionById, subjects, terms, sources } from "./library.mjs?v=sky-worlds-1";
+import { missions, missionById, subjects, terms, sources } from "./library.mjs?v=clear-cues-1";
 import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,
@@ -30,8 +30,10 @@ import {
   visit,
   storagePrefix,
 } from "./state.mjs";
-import { instrumentView, instrumentMove, playNotes } from "./instruments.mjs";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=sky-worlds-1";
+import { speakOverMusic, stopSpeaking } from "../audio-mix.mjs";
+import { playNotes, stopNotes } from "./beat-audio.mjs";
+import { instrumentView, instrumentMove } from "./instruments.mjs?v=clear-cues-1";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=clear-cues-1";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
@@ -47,10 +49,10 @@ let rehearsal = {},
   sourceOpen = null;
 const openers = {
   decimal: "Weigh the delivery",
-  dispatch: "Solve the missing-mail mystery",
-  curator: "Inspect the stone rooms",
+  dispatch: "How did the mailbag stay dry?",
+  curator: "Make a museum label",
   matter: "Test Pip’s sealed jar",
-  rhythm: "Conduct the launch signal",
+  rhythm: "Copy Pip’s launch signal",
 };
 const openingHints = {
   decimal: "Line up the decimal points. Compare 0.400 with 0.405.",
@@ -74,8 +76,7 @@ const routeMissions = (key) => missions.filter((m) => m.subject === key);
 const subject = Object.hasOwn(subjects, subjectKey) ? subjects[subjectKey] : null;
 let who = explorer(),
   selectedTerm = Number(params.get("term")) || 0;
-let message = "",
-  speaking = null;
+let message = "";
 const data = () => load(who);
 const row = () => progress(data(), mission.id);
 const emit = (text) => {
@@ -350,10 +351,14 @@ function workControls(step, r, i) {
   if (step.type === "choose" || step.type === "order") return trailView(mission, step, i, d);
   if (step.type === "record") {
     const mode = d.mode || "";
+    const exhibit = mission.id === "caribbean"
+      ? '<p><a href="' + esc(mission.source[1]) + '" target="_blank" rel="noopener noreferrer">Open the Smithsonian museum guide in a new tab</a></p>'
+      : "";
     return (
+      exhibit +
       '<div class="note-bench"><img alt="" src="./field-guide/' +
       locations[mission.subject].object +
-      '.webp"><div class="note-tools"><b>How will you show Pip?</b><div class="controls">' +
+      '.webp"><div class="note-tools"><b>Choose how to show your idea.</b><div class="controls">' +
       button("note-mode", "Draw", "draw", "chip", 'aria-pressed="' + (mode === "draw") + '"') +
       button("note-mode", "Write", "write", "chip", 'aria-pressed="' + (mode === "write") + '"') +
       button(
@@ -367,21 +372,26 @@ function workControls(step, r, i) {
       (mode === "draw"
         ? sketchPad(d.strokes)
         : mode === "write"
-          ? '<label for="work">Your field note</label><textarea id="work" data-draft="note" maxlength="1600" placeholder="' +
+          ? '<label for="work">Your field note</label><p class="field-action" id="note-starter">Need a start? ' +
             esc(step.starter) +
-            '">' +
+            '</p><textarea id="work" data-draft="note" aria-describedby="note-starter" maxlength="1600">' +
             esc(d.text || "") +
             "</textarea>" +
             button("record", "Save my words", "", "primary")
           : mode === "share"
-            ? "<p>Show your idea to someone, then mark it in your journal.</p>" +
+            ? '<p class="field-action">Say your answer aloud or show it on paper. Then save this step in your journal.</p>' +
               button("share", "I shared my answer", "", "primary")
             : "")
     );
   }
   if (step.type === "build") {
     const n = d.count || 0;
+    const specific = {
+      water: "Each dot stands for one drop. Tap Place one fresh drop to mark a dot. Check your model when the fresh drops are marked.",
+      crew: "Each tile is one board for signs. Tap Place one board for each board left after building the ramp. Then check your model.",
+    }[mission.id];
     return (
+      (specific ? '<p class="field-action">' + specific + '</p>' : "") +
       '<div class="model-land"><img class="model-pip" src="./pip.webp" alt=""><div class="model-tray">' +
       meter(step, n) +
       '<p class="quantity">' +
@@ -452,6 +462,7 @@ function lesson(r) {
         (demoOpen ? "open" : "") +
         "><summary>Show me how</summary>" +
         (opener ? openingPracticeView(mission.id, demo) : practiceView(step.type, demo)) +
+        button("leave-example", "Back to my mission", "", "demo-return") +
         "</details>") +
     (!sourceFirst && !answered && !trail ? notes : "")
   );
@@ -549,6 +560,10 @@ function render(focus = false) {
     main.innerHTML = family();
     document.title = "Family journal · Adventure Atlas";
   } else main.innerHTML = panel("Find your adventure", link("Return to all topics", "./"));
+  const inlineRetry = main.querySelector("[data-trail-feedback]");
+  const generalFeedback = main.querySelector("#feedback");
+  if (inlineRetry && generalFeedback && inlineRetry.textContent.trim() === generalFeedback.textContent.trim())
+    generalFeedback.hidden = true;
   if (!canSave())
     main.insertAdjacentHTML(
       "beforeend",
@@ -562,37 +577,22 @@ function render(focus = false) {
 }
 function speak() {
   if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const player = document.querySelector("#soundtrack");
   const stage = main.querySelector(".stage");
   const pieces = stage?.querySelectorAll(
-    "#step-title, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
+    "#step-title, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .maker-conductor li, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
   );
   const text = [
     ...new Set(
       Array.from(pieces || [])
         .filter((part) => part.getClientRects().length && !part.closest("details:not([open])"))
-        .map((part) => part.textContent.trim())
+        .map((part) => part.innerText.replace(/\s+/g, " ").trim())
         .filter(Boolean),
     ),
   ].join(". ");
-  speaking = new SpeechSynthesisUtterance(text);
-  speaking.lang = "en-US";
-  player.volume = 0.22;
-  const current = speaking;
-  const restore = () => {
-    if (current === speaking) player.volume = 1;
-  };
-  speaking.onend = restore;
-  speaking.onerror = restore;
-  window.speechSynthesis.speak(speaking);
-}
-function stopSpeech() {
-  if (speaking) {
-    speaking = null;
-    window.speechSynthesis.cancel();
-    document.querySelector("#soundtrack").volume = 1;
-  }
+  const narration = new SpeechSynthesisUtterance(text);
+  narration.lang = "en-US";
+  narration.rate = 0.92;
+  speakOverMusic(narration);
 }
 function lessonAction(act, val) {
   const r = row(),
@@ -618,10 +618,14 @@ function lessonAction(act, val) {
       p.hints[i] = true;
     }, true);
   };
+  if (act === "leave-example") {
+    demoOpen = false;
+    return;
+  }
   if (act.startsWith("demo-")) {
-    if (act === "demo-cue" && mission.id === "rhythm") playNotes(["Bell", "Rest"]);
+    if (act === "demo-cue" && mission.id === "rhythm") playNotes(["Bell", "Rest"], { explicit: true, strip: "demo-cue", action: act });
     if (act === "demo-beat" && val !== "Rest") playNotes([val]);
-    if (act === "demo-listen") playNotes(demo.beats || []);
+    if (act === "demo-listen") playNotes(demo.beats || [], { explicit: true, strip: "demo-echo", action: act });
     demo = isOpener(mission, i)
       ? openingPracticeMove(mission.id, demo, act, val)
       : practiceMove(step.type, demo, act, val);
@@ -663,7 +667,10 @@ function lessonAction(act, val) {
         ? transferMove(draft, act, val)
         : trailMove(mission, step, i, draft, act, val);
     if (Object.keys(move).length) {
-      if (move.notes) playNotes(move.notes);
+      if (move.notes) {
+        const strip = act === "maker-hear" ? "cue" : act === "maker-play" ? "mine" : undefined;
+        playNotes(move.notes, { strip, explicit: Boolean(strip), action: act });
+      }
       if (move.draft || move.answer || move.hint)
         save((p) => {
           if (move.draft) p.draft[i] = { ...draft, ...move.draft };
@@ -680,7 +687,7 @@ function lessonAction(act, val) {
   }
   if (["plot", "experiment", "compose"].includes(step.type)) {
     if (act === "listen") {
-      playNotes(draft.beats || []);
+      playNotes(draft.beats || [], { explicit: true, strip: "composition", action: act });
       message = "Your signal: " + (draft.beats || []).join(" · ");
       return;
     }
@@ -712,19 +719,23 @@ function lessonAction(act, val) {
           };
         }, true);
       break;
-    case "check-build":
-      if (draft.count === step.goal) commit({ type: "build", count: draft.count });
-      else
-        hint(
-          (draft.count || 0) < step.goal
-            ? "Your model needs more. Add one and compare again."
-            : "Your model has extra pieces. Try removing one.",
-        );
+    case "check-build": {
+      const count = draft.count || 0;
+      const needsMore = count < step.goal;
+      if (count === step.goal) commit({ type: "build", count });
+      else if (mission.id === "water") {
+        const retry = needsMore ? "Place another fresh drop." : "Use Undo one to return a drop.";
+        hint(`You marked ${count} of the 100 drops. The field note tells how many are fresh. ${retry}`);
+      } else if (mission.id === "crew") {
+        const retry = needsMore ? "Place another board for signs." : "Use Undo one to leave enough for the ramp.";
+        hint(`You set aside ${count} boards for signs. The ramp uses four of the six boards. ${retry}`);
+      } else hint(needsMore ? "Your model needs more. Add one and compare again." : "Your model has extra pieces. Try removing one.");
       break;
+    }
     case "record":
     case "share":
       if (!draft.text?.trim() && act === "record") {
-        message = "Add a few words, or choose the aloud or paper button.";
+        message = "Type your idea above, or choose Draw or Aloud or on paper.";
         break;
       }
       commit({ type: "record", text: (draft.text || "").trim(), shared: act === "share" });
@@ -747,24 +758,24 @@ function lessonAction(act, val) {
       });
       break;
     case "hint":
-      hint(
-        isOpener(mission, i)
-          ? openingHints[mission.id]
-          : step.type === "order"
-            ? "Start with “" + step.sequence[0] + "”."
-            : step.type === "record"
-              ? step.starter
-              : mission.clue,
-      );
+      if (isOpener(mission, i)) hint(openingHints[mission.id]);
+      else if (step.type === "order") {
+        const next = step.sequence.findIndex((piece, j) => piece !== draft.seq?.[j]);
+        if (next === -1) hint("Your pieces are in place. Use the send button below the route.");
+        else if (next === 0) hint("Find the piece that has to happen first. Open a field clue for help.");
+        else hint("You placed “" + step.sequence[next - 1] + "”. Look for what comes immediately after it.");
+      } else if (step.type === "record") hint(step.starter);
+      else hint(mission.clue);
       break;
   }
 }
 function activate(act, val = "") {
+  stopNotes();
   if (act === "read") {
     speak();
     return;
   }
-  stopSpeech();
+  stopSpeaking();
   message = "";
   const previousPip = main.querySelector(".investigator-pip")?.style.left;
   const oldTitle = main.querySelector("#step-title")?.textContent;
@@ -789,7 +800,11 @@ function activate(act, val = "") {
     if (act === "reset-rehearsal" && practiceBattle) rehearsal = {};
     else {
       const move = guardianMove(guardian, getGuardianRow(), act, val);
-      if (move.notes) playNotes(move.notes);
+      if (move.notes) playNotes(move.notes, {
+        strip: act === "guardian-listen" ? "guardian" : undefined,
+        explicit: act === "guardian-listen",
+        action: act,
+      });
       if (move.draft || move.finished) {
         const apply = (p) => {
           if (move.draft) p.guardian = move.draft;
@@ -807,7 +822,7 @@ function activate(act, val = "") {
       if (moveBoat(p, act, val)) visit(s);
       s.missions.dock = p;
     });
-    if (act === "ring") playNotes(["Bell", "Bell"]);
+    if (act === "ring") playNotes(["Bell", "Bell"], { explicit: true, action: act });
     if (act === "land") main.dataset.oldSite = String(old ?? 1);
   } else if (mission) lessonAction(act, val);
   render();
@@ -835,6 +850,8 @@ function activate(act, val = "") {
   } else {
     const choices = [...main.querySelectorAll("[data-act]")];
     const nextControl = {
+      "maker-pad": main.querySelector('[data-act="maker-pad"]:not(:disabled)') ? null : '[data-act="maker-send"]',
+      "leave-example": ".demo-drawer summary",
       "trail-place": '[data-act="trail-deliver"]',
       "clue-inspect": '[data-act="clue-pin"],[data-act="clue-label"]',
       "maker-predict": '[data-act="maker-swirl"]',
@@ -920,7 +937,7 @@ main.addEventListener("pointercancel", () => {
 main.addEventListener("dragstart", (e) => {
   if (e.target.matches(".ferry")) e.preventDefault();
 });
-window.addEventListener("pagehide", stopSpeech);
+window.addEventListener("pagehide", () => { stopNotes(); stopSpeaking(); });
 window.addEventListener("pageshow", () => {
   who = explorer();
   render();

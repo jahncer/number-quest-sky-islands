@@ -306,10 +306,6 @@
 .maker-myscore {
   margin: 0.55rem 0;
 }
-.maker-myscore .just-hit {
-  background: #daf1de;
-  border: 2px solid #558163;
-}
 @keyframes maker-swish {
   0%,
   100% {
@@ -320,17 +316,6 @@
   }
   68% {
     transform: rotate(12deg);
-  }
-}
-@keyframes maker-pulse {
-  0%,
-  100% {
-    background: #fff8df;
-  }
-  20%,
-  76% {
-    background: #91cab4;
-    box-shadow: inset 0 0 0 2px #406d5b;
   }
 }
 @keyframes maker-bob {
@@ -350,8 +335,20 @@
     animation: maker-bob 0.3s ease-out;
   }
 }
-.maker-score-beat.playing {
-  animation: maker-pulse 0.38s var(--pulse-delay) ease-out 1;
+/* Mark the beat throughout its full count, including rests and reduced-motion play. */
+.game-world [data-beat-strip] > .sounding {
+  outline: 3px solid #205b50;
+  outline-offset: -3px;
+  background: #d3eee2;
+}
+.maker-goal {
+  margin: 0 0 0.8rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+.maker-score-beat.next-beat {
+  border: 2px dashed #336c5b;
+  background: #eef7ec;
 }
 @media (max-width: 410px) {
   .maker-conductor {
