@@ -1,33 +1,44 @@
 const soundtrack = document.querySelector("#soundtrack");
 const toggle = document.querySelector("#music-toggle");
+const label = toggle.querySelector(".music-label");
 const status = document.querySelector("#music-status");
 const preferenceKey = "number-quest-music";
 const tracks = {
-  adventure: { file: "./adventure-theme.mp3", title: "Gates of the Sky" },
-  boss: { file: "./guardian-theme.mp3", title: "Guardian Run" }
+  adventure: { file: "./adventure-theme.mp3?v=orchestra-1", title: "The World At Your Door" },
+  boss: { file: "./guardian-theme.mp3?v=orchestra-1", title: "Showdown of Misdeeds" }
 };
 let enabled = true;
 let scene = "adventure";
+let waitingForTap = false;
 
 try {
   enabled = localStorage.getItem(preferenceKey) !== "off";
 } catch {}
 
 function updateToggle() {
-  toggle.setAttribute("aria-pressed", String(enabled));
+  toggle.setAttribute("aria-pressed", String(enabled && !waitingForTap));
+  label.textContent = waitingForTap ? "Play music" : "Music";
+  toggle.title = tracks[scene].title;
+  toggle.setAttribute("aria-label", waitingForTap ? "Play background music" : "Background music");
 }
 
 function reportError() {
   if (!enabled) return;
   enabled = false;
+  waitingForTap = false;
   status.textContent = "Music couldn’t play. Tap Music to try again.";
   updateToggle();
 }
 
 function tryPlaying() {
   if (!enabled || !soundtrack.paused) return;
+  const requestedScene = scene;
   soundtrack.play().catch((error) => {
-    if (error.name !== "NotAllowedError" && error.name !== "AbortError") reportError();
+    if (scene !== requestedScene || !enabled || error.name === "AbortError") return;
+    if (error.name === "NotAllowedError") {
+      waitingForTap = soundtrack.paused;
+      updateToggle();
+    } else reportError();
   });
 }
 
@@ -36,14 +47,19 @@ function updateScene() {
   if (!tracks[next] || next === scene) return;
   scene = next;
   soundtrack.src = tracks[scene].file;
-  toggle.title = tracks[scene].title;
+  updateToggle();
   tryPlaying();
 }
 
 soundtrack.addEventListener("error", reportError);
+soundtrack.addEventListener("playing", () => {
+  waitingForTap = false;
+  updateToggle();
+});
 document.addEventListener("number-quest:scene", updateScene);
 toggle.addEventListener("click", () => {
-  enabled = !enabled;
+  enabled = waitingForTap || !enabled;
+  waitingForTap = false;
   status.textContent = "";
   try {
     localStorage.setItem(preferenceKey, enabled ? "on" : "off");

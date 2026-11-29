@@ -135,3 +135,17 @@ body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55re
   .expedition-counter { margin-left:0; }
   .read-mission { margin-left:auto; }
 }
+
+.boss-gate .practice-boss { margin:6px 0 0; min-height:44px; background:#fff7e5; color:#3e2e27; }
+.music-credits { color:#c6dadb; font-size:.85rem; line-height:1.5; margin-top:6px; }
+.music-credits summary { width:fit-content; cursor:pointer; padding-block:.7rem; }
+.music-credits p { margin:0; max-width:62ch; }
+.music-credits a { color:#f6e7b1; }
+@media (prefers-reduced-motion: no-preference) {
+  .shield-status .shield-hit { animation:shield-break .5s ease-out; }
+  @keyframes shield-break {
+    0% { transform:scale(1.14) rotate(-8deg); background-color:#ffd27c; }
+    55% { transform:translateY(3px) rotate(7deg); }
+    100% { transform:translateY(0) rotate(0); }
+  }
+}

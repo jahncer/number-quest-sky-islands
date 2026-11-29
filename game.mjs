@@ -45,28 +45,39 @@ function stars() {
   return campaignLevels.filter((level) => !level.isBoss && isComplete(level, progress)).length;
 }
 
-function islandUrl(level, fromBridge = false) {
+const practiceBoss = worlds[0].boss;
+
+function wantsBossPractice() {
+  const query = new URLSearchParams(location.search);
+  return !query.has("island") && query.get("preview") === practiceBoss.id;
+}
+
+function islandUrl(level, fromBridge = false, practice = false) {
   const url = new URL(location.href);
   url.searchParams.delete("flight");
+  url.searchParams.delete("preview");
   if (fromBridge) url.searchParams.set("flight", "first");
-  if (level) url.searchParams.set("island", level.id);
+  if (level && !practice) url.searchParams.set("island", level.id);
   else url.searchParams.delete("island");
+  if (practice) url.searchParams.set("preview", practiceBoss.id);
   return url;
 }
 
 function islandFromUrl() {
+  if (wantsBossPractice()) return practiceBoss;
   const id = new URLSearchParams(location.search).get("island");
   return campaignLevels.find((level) => level.id === id && isLevelOpen(level, progress));
 }
 
-function openIsland(level, fromBridge = false) {
-  if (!isLevelOpen(level, progress)) return;
+function openIsland(level, fromBridge = false, practice = false) {
+  if (practice ? level !== practiceBoss : !isLevelOpen(level, progress)) return;
+  const url = islandUrl(level, fromBridge, practice);
   if (game && history.state?.numberQuestMapBehind) {
-    history.replaceState({ numberQuestMapBehind: true }, "", islandUrl(level, fromBridge));
+    history.replaceState({ numberQuestMapBehind: true }, "", url);
   } else {
-    history.pushState({ numberQuestMapBehind: true }, "", islandUrl(level, fromBridge));
+    history.pushState({ numberQuestMapBehind: true }, "", url);
   }
-  start(level, fromBridge);
+  start(level, fromBridge, practice);
 }
 
 function showMap() {
@@ -84,12 +95,14 @@ function backToMap() {
   }
 }
 
-function start(level, fromBridge = false) {
+function start(level, fromBridge = false, practice = false) {
   const saved = progress[level.id];
-  mapWorld = worlds[level.world];
-  lastIsland = level.id;
-  try { localStorage.setItem("number-quest-last-island", lastIsland); } catch {}
-  game = { level, index: !fromBridge && saved < level.rounds.length ? saved : 0, reward: false };
+  if (!practice) {
+    mapWorld = worlds[level.world];
+    lastIsland = level.id;
+    try { localStorage.setItem("number-quest-last-island", lastIsland); } catch {}
+  }
+  game = { level, index: !practice && !fromBridge && saved < level.rounds.length ? saved : 0, reward: false, practiceBattle: practice };
   newRound();
   render(true);
 }
@@ -156,6 +169,12 @@ function renderMap() {
       <div class="map-grid">${mapWorld.islands.map(renderIsland).join("")}</div>
       ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
+      <details class="music-credits"><summary>Music credits</summary>
+        <p><a href="https://opengameart.org/node/108343">The World At Your Door</a> and
+        <a href="https://opengameart.org/node/116755">Showdown of Misdeeds</a>, composed by
+        <a href="https://www.jshaw.co.uk/">Jonathan Shaw</a>. Licensed under
+        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edited for looping and playback level.</p>
+      </details>
     </section>`;
 }
 
@@ -181,6 +200,7 @@ function renderBossGate(world) {
       <h3 id="boss-gate-title">${safe(boss.name)}</h3>
       <p>${open ? safe(boss.story) : "Finish all five islands in this world to open the guardian gate."}</p>
       <button class="primary boss-button" type="button" data-action="start" data-level="${boss.id}" ${open ? "" : "disabled"}>${cleared ? "Replay battle" : open ? `Face ${safe(boss.name)}` : "Gate locked"}</button>
+      ${boss === practiceBoss ? '<button class="secondary practice-boss" type="button" data-action="practice-boss">Try a practice battle</button>' : ""}
     </div>
   </section>`;
 }
@@ -224,7 +244,7 @@ function renderArena(level, world, reached) {
       <p>${safe(level.story)}</p>
       <div class="shield-status" role="progressbar" aria-label="Guardian shields remaining"
         aria-valuemin="0" aria-valuemax="${level.rounds.length}" aria-valuenow="${remaining}">
-        ${level.rounds.map((_, i) => `<span class="${i < reached ? "broken" : ""}" aria-hidden="true"></span>`).join("")}</div>
+        ${level.rounds.map((_, i) => `<span class="${i < reached ? "broken" : ""}${i === reached - 1 && game.status === "correct" ? " shield-hit" : ""}" aria-hidden="true"></span>`).join("")}</div>
       <p class="shield-label">${remaining ? `${remaining} shields left` : "Gate open"}</p></div></aside>`;
 }
 
@@ -247,12 +267,12 @@ function renderPlay() {
   const world = worlds[level.world];
   const reached = Math.min(level.rounds.length, index + (status === "correct" || reward ? 1 : 0));
   const flight = !level.isBoss && !!game.crossing;
-  const chapter = flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
+  const chapter = game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
   const count = flight ? `${index + 1} / 3` : `${index + 1} / ${level.rounds.length}`;
   return `<div class="play expedition ${safe(level.theme)} world-${world.id}${level.isBoss ? " guardian-play" : ""}">
     <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> Map</button>
       <span class="expedition-location">${safe(world.name)} <span aria-hidden="true">/</span> <strong>${safe(level.name)}</strong></span>
-      <span class="expedition-counter">${reward ? "Quest complete" : `${chapter} · ${count}`}</span>
+      <span class="expedition-counter">${reward ? (game.practiceBattle ? "Practice complete" : "Quest complete") : `${chapter} · ${count}`}</span>
       ${!reward && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" ? '<button class="read-mission" type="button" data-action="read-mission">Read aloud</button>' : ""}</div>
     <h1 class="sr-only" id="page-title" tabindex="-1">${safe(level.name)} · ${chapter}</h1>
     ${reward ? renderReward() : game.crossing && !level.isBoss ? renderFlight() :
@@ -268,6 +288,7 @@ function renderCargoJob() {
 }
 
 function recordSolved() {
+  if (game.practiceBattle) return;
   const { level, index } = game;
   progress[level.id] = Math.max(progress[level.id], index + 1);
   saveProgress();
@@ -288,6 +309,12 @@ function playMove(move) {
 
 function renderReward() {
   const { level } = game;
+  if (game.practiceBattle) return `<section class="puzzle-card reward" aria-labelledby="puzzle-title">
+    <div class="reward-icon" aria-hidden="true">${level.emblem}</div>
+    <h2 id="puzzle-title" tabindex="-1">You outsmarted Copperwing!</h2>
+    <p>Four shields down. You’ve finished the practice battle. ${isLevelOpen(level, progress) ? "The guardian gate is open on your map." : "Collect five Sunrise Isles stars to challenge Copperwing in your adventure."}</p>
+    <div class="actions"><button class="primary" type="button" data-action="map">Back to map</button>
+    <button class="secondary" type="button" data-action="practice-boss">Practice again</button></div></section>`;
   const ready = nextQuest(progress, level.world);
   const unlocked = level.isBoss ? worlds[level.world + 1] : null;
   const lastBattle = level.isBoss && !unlocked;
@@ -592,6 +619,10 @@ document.addEventListener("click", (event) => {
     openIsland(worlds[0].islands[0], true);
     return;
   }
+  if (action === "practice-boss") {
+    openIsland(practiceBoss, false, true);
+    return;
+  }
   if (action === "start") {
     const choice = campaignLevels.find((item) => item.id === level);
     if (choice) openIsland(choice);
@@ -700,7 +731,7 @@ document.addEventListener("click", (event) => {
 window.addEventListener("popstate", () => {
   const level = islandFromUrl();
   if (!level) showMap();
-  else if (game?.level !== level) start(level, wantsFirstFlight(level));
+  else if (game?.level !== level || game.practiceBattle !== wantsBossPractice()) start(level, wantsFirstFlight(level), wantsBossPractice());
 });
 
 document.querySelector(".skip-link").addEventListener("click", (event) => {
@@ -715,10 +746,11 @@ function wantsFirstFlight(level) {
 const initialIsland = islandFromUrl();
 if (initialIsland) {
   const fromBridge = wantsFirstFlight(initialIsland);
+  const practice = wantsBossPractice();
   if (!history.state?.numberQuestMapBehind) {
     history.replaceState(null, "", islandUrl());
-    openIsland(initialIsland, fromBridge);
-  } else start(initialIsland, fromBridge);
+    openIsland(initialIsland, fromBridge, practice);
+  } else start(initialIsland, fromBridge, practice);
 } else {
   if (new URLSearchParams(location.search).has("island")) history.replaceState(null, "", islandUrl());
   render(false);
