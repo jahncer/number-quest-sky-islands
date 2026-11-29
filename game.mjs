@@ -1,6 +1,7 @@
-import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=cloud-clues-1";
+import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=fraction-tiles-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
-import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, restoreProgress, worlds } from "./campaign.mjs?v=cloud-clues-1";
+import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, restoreProgress, worlds } from "./campaign.mjs?v=fraction-tiles-1";
+import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=fraction-tiles-1";
 
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
@@ -92,6 +93,7 @@ function newRound() {
     status: null
   });
   const round = currentRound();
+  game.practice = round.practice ? createFractionPractice(round.practice) : null;
   if (round.kind === "bank") [game.slot] = slots(round);
 }
 
@@ -269,7 +271,12 @@ function renderRound(round) {
 }
 
 function renderLessonButton() {
-  return `<button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${game.showLesson ? "Hide example" : "Show me how"}</button>`;
+  return `<button class="secondary" type="button" data-action="lesson" aria-expanded="${game.showLesson}" aria-controls="puzzle-lesson">${lessonButtonLabel()}</button>`;
+}
+
+function lessonButtonLabel() {
+  if (!game.showLesson) return "Show me how";
+  return game.practice ? "Hide tiles" : "Hide example";
 }
 
 function renderModel({ strips, caption }) {
@@ -281,6 +288,10 @@ function renderModel({ strips, caption }) {
 }
 
 function renderLesson(round) {
+  if (round.practice) return `<section class="lesson" id="puzzle-lesson" aria-labelledby="lesson-title" ${game.showLesson ? "" : "hidden"}>
+    <h3 id="lesson-title">Try it with tiles</h3>
+    ${fractionPracticeMarkup}
+  </section>`;
   const lesson = lessonFor(round, game.index);
   return `<section class="lesson" id="puzzle-lesson" aria-labelledby="lesson-title" ${game.showLesson ? "" : "hidden"}>
     <h3 id="lesson-title">${safe(lesson.title)}</h3>
@@ -414,8 +425,11 @@ function check(round) {
 }
 
 function render(move, focus = null) {
+  stopFractionNarration();
   starCount.innerHTML = `<span aria-hidden="true">★</span> ${stars()} / ${islandCount} stars`;
   main.innerHTML = game ? renderPlay() : renderMap();
+  const panel = main.querySelector("[data-fraction-practice]");
+  if (panel) mountFractionPractice(panel, game.practice, (state) => { game.practice = state; });
   const scene = game?.level.isBoss && !game.reward ? "boss" : "adventure";
   if (document.body.dataset.scene !== scene) {
     document.body.dataset.scene = scene;
@@ -487,13 +501,16 @@ document.addEventListener("click", (event) => {
   }
   if (game.status === "correct") return;
   const round = currentRound();
-  if (action === "lesson") {
-    game.showLesson = !game.showLesson;
+  if (action === "lesson" || action === "lesson-return") {
+    game.showLesson = action === "lesson" && !game.showLesson;
     const lesson = main.querySelector("#puzzle-lesson");
+    const trigger = main.querySelector('[data-action="lesson"]');
     lesson.hidden = !game.showLesson;
-    button.setAttribute("aria-expanded", String(game.showLesson));
-    button.textContent = game.showLesson ? "Hide example" : "Show me how";
-    if (game.showLesson) announce("Worked example opened below.");
+    trigger.setAttribute("aria-expanded", String(game.showLesson));
+    trigger.textContent = lessonButtonLabel();
+    if (game.showLesson) announce(game.practice ? "Fraction tiles opened below." : "Worked example opened below.");
+    else stopFractionNarration();
+    if (action === "lesson-return") main.querySelector("#entry").focus();
     return;
   }
   game.status = null;

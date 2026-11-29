@@ -268,6 +268,7 @@ const levels = [
         prompt: "What is three quarters plus one quarter?",
         equation: "3/4 + 1/4",
         format: "total",
+        practice: "build",
         hint: "The whole bar still has four equal parts. Count all the quarter-size pieces you have.",
         explanation: "Four quarters fill the bar. 3/4 + 1/4 = 4/4 = 1 whole.",
         answer: 1
@@ -277,6 +278,7 @@ const levels = [
         prompt: "What is one half plus one quarter?",
         equation: "1/2 + 1/4",
         format: "total",
+        practice: "quarters",
         model: { strips: [[1, 2], [2, 4]], caption: "These strips show the same whole. One half covers the same length as two quarters." },
         hint: "Rename the half as two quarters. Then add one more quarter. How many quarters do you have?",
         explanation: "One half is two quarters. With one more quarter, you have 2/4 + 1/4 = 3/4.",
@@ -286,6 +288,7 @@ const levels = [
         kind: "entry",
         prompt: "You hiked half the trail, then another eighth of the whole trail. What fraction of the trail did you hike?",
         format: "total",
+        practice: "eighths",
         hint: "Picture the whole trail split into eight equal parts. How many of those parts make up half the trail?",
         explanation: "Half the trail is 4/8. Add 1/8 to get 5/8. That makes sense because you hiked farther than halfway.",
         answer: "5/8"
