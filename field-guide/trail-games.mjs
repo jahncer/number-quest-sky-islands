@@ -1,5 +1,6 @@
-import { orderedChoices } from "./state.mjs";
+import { orderedChoices } from "./state.mjs?v=panel-1";
 import { button, esc } from "./ui.mjs";
+import { isInvestigation, investigationView, investigationMove } from "./investigations.mjs?v=panel-1";
 
 const districts = {
   math: ["Cargo bench", "cargo tag", "parcel.webp", "maker-wharf.webp"],
@@ -115,46 +116,17 @@ function fieldCards(mission) {
     .map((v) => v.trim())
     .filter(Boolean);
 }
-function diagram(mission, index) {
-  if (mission.id === "sky" && index === 0) {
-    return (
-      '<figure class="trail-shadow"><figcaption>Shadow log · same stick</figcaption>' +
-      [
-        ["Morning", 8],
-        ["Near midday", 3],
-        ["Afternoon", 7],
-      ]
-        .map(
-          ([label, n]) =>
-            "<span><b>" +
-            label +
-            '</b><i aria-hidden="true" style="width:' +
-            (n / 8) * 100 +
-            '%"></i><em>' +
-            n +
-            " units</em></span>",
-        )
-        .join("") +
-      "</figure>"
-    );
-  }
-  if (mission.id === "materials") {
-    return '<dl class="trail-specimens"><div><dt>A</dt><dd>Dissolves in water</dd></div><div><dt>B</dt><dd>Stays solid · magnet attracts it</dd></div><div><dt>C</dt><dd>Stays solid · magnet leaves it</dd></div></dl>';
-  }
-  return "";
-}
-function lens(mission, index, d) {
+function lens(mission, d) {
   const clues = fieldCards(mission);
   if (!clues.length) return "";
   const page = Number.isInteger(d.trailPage) ? Math.max(0, Math.min(clues.length - 1, d.trailPage)) : 0;
   return (
     '<details class="trail-lens"' +
     (Number.isInteger(d.trailPage) ||
-    ["sky", "materials", "research", "regions", "civic"].includes(mission.id)
+    ["regions", "civic"].includes(mission.id)
       ? " open"
       : "") +
     '><summary>Inspect a field clue</summary><div class="trail-lens-paper">' +
-    diagram(mission, index) +
     "<p>" +
     esc(clues[page]) +
     "</p>" +
@@ -232,7 +204,7 @@ function retryLine(text) {
 function routeTip(mission, trial, position) {
   const tips = routes[mission.id];
   const tip = tips?.[position === 0 ? 1 : 2] || "Which step has to happen first?";
-  return "“" + trial + "” comes later. " + tip;
+  return "“" + trial + "” comes later. " + tip + " Choose the piece that fits here.";
 }
 function routePanel(mission, step, index, draft) {
   const { seq, trial } = orderState(step, draft);
@@ -256,7 +228,6 @@ function routePanel(mission, step, index, draft) {
           (i + 1) +
           "</b><span>" +
           (label ? esc(label) : i === seq.length ? "Next" : "Empty") +
-          (loose ? "<small>Try another piece</small>" : "") +
           "</span></li>"
         );
       })
@@ -272,7 +243,7 @@ function routePanel(mission, step, index, draft) {
     '<p class="trail-command">' +
     (complete
       ? "All the pieces fit. Tap “" + esc(routeLabel) + "” to finish."
-      : (trial ? "Tap a different piece for " : "Tap a piece below for ") + unit + " " + (seq.length + 1) + " of " + capacity + ".") +
+      : (trial ? (unit === "beat" ? "Beat " : "Space ") : "Tap a piece below for " + unit + " ") + (seq.length + 1) + " of " + capacity + ".") +
     "</p>" +
     slots +
     (trial ? retryLine(routeTip(mission, trial, seq.length)) : "") +
@@ -331,13 +302,14 @@ export function trailView(mission, step, index, draft = {}, sceneUrl) {
     "</b></div>" +
     (route ? deliveryTrack(step, draft, district) : "") +
     '</div><div class="trail-work">' +
-    (route ? routePanel(mission, step, index, draft) : choicePanel(mission, step, index, draft, district)) +
-    lens(mission, index, draft) +
+    (isInvestigation(mission, step, index) ? investigationView(mission, step, index, draft)
+      : (route ? routePanel(mission, step, index, draft) : choicePanel(mission, step, index, draft, district)) + lens(mission, draft)) +
     "</div></section>"
   );
 }
 export function trailMove(mission, step, index, draft = {}, act, val) {
   if (!mission || !["choose", "order"].includes(step?.type)) return {};
+  if (isInvestigation(mission, step, index)) return investigationMove(mission, step, index, draft, act, val);
   if (act === "trail-page") {
     const page = Number(val);
     const count = fieldCards(mission).length;

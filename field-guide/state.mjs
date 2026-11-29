@@ -37,8 +37,10 @@ export function switchExplorer(name) {
   if (explorers.includes(name)) write(storagePrefix + "explorer", name);
 }
 export function fresh() {
-  return { missions: {}, days: [], quiet: false, hidePennant: false, sail: "amber" };
+  return { missions: {}, checkpoints: {}, days: [], quiet: false, hidePennant: false, sail: "amber" };
 }
+const worldNames = ["math", "reading", "science", "history", "geography", "studio"];
+const isRouteId = (value) => typeof value === "string" && /^[a-z][a-z0-9-]*$/.test(value);
 export function load(name = explorer()) {
   let saved;
   try {
@@ -48,6 +50,10 @@ export function load(name = explorer()) {
   const state = fresh();
   if (saved.missions && typeof saved.missions === "object" && !Array.isArray(saved.missions)) {
     state.missions = saved.missions;
+  }
+  for (const world of worldNames) {
+    const routes = saved.checkpoints?.[world];
+    if (Array.isArray(routes)) state.checkpoints[world] = [...new Set(routes.filter(isRouteId))];
   }
   if (Array.isArray(saved.days))
     state.days = [...new Set(saved.days.filter((day) => typeof day === "string"))];
@@ -72,6 +78,16 @@ export function change(name, fn, counts = false) {
   if (counts) visit(state);
   write(storagePrefix + name, JSON.stringify(state));
   return state;
+}
+// Maintain recency only for visited game destinations. A visit creates no earned work or journal day.
+export function rememberCheckpoint(name, world, destination) {
+  if (!worldNames.includes(world) || !isRouteId(destination)) return;
+  const state = load(name);
+  if (state.missions[destination]?.finished) return;
+  const recent = state.checkpoints[world] || [];
+  if (recent[0] === destination) return;
+  state.checkpoints[world] = [destination, ...recent.filter((id) => id !== destination)];
+  write(storagePrefix + name, JSON.stringify(state));
 }
 export function progress(state, id) {
   return {

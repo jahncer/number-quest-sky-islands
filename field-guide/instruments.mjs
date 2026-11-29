@@ -1,4 +1,5 @@
-import { button, esc } from "./ui.mjs";
+import { composeMove, composeView } from "./voyage.mjs?v=panel-1";
+import { button } from "./ui.mjs";
 
 export function instrumentView(step, draft) {
   if (step.type === "plot") {
@@ -48,25 +49,7 @@ export function instrumentView(step, draft) {
       button("lab-action", names[phase] || "Save both readings", String(phase), "primary")
     );
   }
-  const beats = draft.beats || [];
-  return (
-    '<p class="field-action">' + (beats.length < 4
-      ? "Tap a sound or Rest for beat " + (beats.length + 1) + ". Each tap fills one beat."
-      : "Four beats are ready. Play your signal, change a beat with Undo, or save it for the crew.") +
-    '</p><div class="beat-strip" data-beat-strip="composition" aria-label="Your composition">' +
-    [0, 1, 2, 3]
-      .map((i) => "<span><small>Beat " + (i + 1) + "</small><b>" + esc(beats[i] || "—") + "</b></span>")
-      .join("") +
-    '</div><div class="choices">' +
-    ["Drum", "Bell", "Wood", "Rest"]
-      .map((v) => button("beat", v, v, "tile", beats.length === 4 ? "disabled" : ""))
-      .join("") +
-    '</div><div class="controls">' +
-    button("beat-undo", "Undo last beat", "", "", beats.length ? "" : "disabled") +
-    button("listen", "Play my signal", "", "", beats.length ? "" : "disabled") +
-    button("score-save", "Save my signal", "", "primary", beats.length === 4 ? "" : "disabled") +
-    "</div>"
-  );
+  return composeView(draft);
 }
 
 export function instrumentMove(step, draft, action, value) {
@@ -94,13 +77,6 @@ export function instrumentMove(step, draft, action, value) {
       ? { answer: { type: "experiment", text: "230 g before and after" } }
       : { draft: { phase: phase + 1 } };
   }
-  if (step.type === "compose") {
-    const beats = draft.beats || [];
-    if (action === "beat" && beats.length < 4 && ["Drum", "Bell", "Wood", "Rest"].includes(value))
-      return { draft: { beats: [...beats, value] } };
-    if (action === "beat-undo") return { draft: { beats: beats.slice(0, -1) } };
-    if (action === "score-save" && beats.length === 4)
-      return { answer: { type: "compose", text: beats.join(" · ") } };
-  }
+  if (step.type === "compose") return composeMove(draft, action, value);
   return {};
 }

@@ -1,5 +1,5 @@
 import { button, esc } from "./ui.mjs";
-import { outcomeScene } from "./outcomes.mjs";
+import { outcomeScene } from "./outcomes.mjs?v=panel-1";
 
 const predictions = [
   ["less", "Less than 230 g"],
@@ -151,7 +151,7 @@ const art = {
     line +
     '><circle cx="41" cy="13" r="4" fill="#cfa346"/><path d="M24 32c1-5 3-14 9-17s14 1 15 7c2 8-1 13 3 17L20 43c4-5 4-7 4-11z" fill="#f9cb62"/><path d="M21 41c9-5 23-6 31-4l1 5c-11 5-24 6-34 5z" fill="#ffdf85"/><path d="M32 46a6 6 0 0 0 11-1" fill="#c08a36"/><path d="m15 23-3 5m42-10 4 5" stroke="#9a653b"/></g>',
 };
-function instrumentArt(note) {
+export function instrumentArt(note) {
   return (
     '<svg class="maker-instrument" viewBox="0 0 70 57" aria-hidden="true" focusable="false">' +
     art[note] +
@@ -223,7 +223,7 @@ export function rhythmScene(d, resultControls = "") {
   const direction = next === 4
     ? "Your four beats match! Press Signal the crew to launch."
     : (fix ? "Beat " + (next + 1) + " has " + seq[next] + ". " : "Beat " + (next + 1) + " of 4. ") +
-      beatDirections[next] + (fix ? " That changes just this beat." : "");
+      (fix || next === 0 ? beatDirections[next] : "Look at this beat in Pip’s cue. Which pad matches?") + (fix ? " That changes just this beat." : "");
   const input = resultControls ? "" :
     '<p class="maker-direct">' + direction + '</p><div class="maker-pads" role="group" aria-label="Instrument pads">' + pads + '</div>';
   const controls = resultControls || '<div class="controls">' +

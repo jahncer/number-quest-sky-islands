@@ -1,5 +1,5 @@
 import { esc, button } from "./ui.mjs";
-import { outcomeScene } from "./outcomes.mjs";
+import { outcomeScene } from "./outcomes.mjs?v=panel-1";
 const charts = [
   {
     name: "Pip’s practice cove",

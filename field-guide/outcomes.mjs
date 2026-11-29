@@ -3,6 +3,7 @@ import { esc } from "./ui.mjs";
 // Use the scenery and painted props the player has already met in each world.
 const scenes = {
   musicLaunch: ["river", "ferry", "sail", "Your signal launched the ferry!"],
+  musicHome: ["river", "ferry", "home", "Your ferry is home!"],
   geography: ["river", "ferry", "sail", "Under way on the Hudson!"],
   reading: ["dispatch-port", "envelope", "deliver", "Mail for the dispatch crew!"],
   math: ["maker-wharf", "parcel", "load", "Cargo aboard!"],
@@ -13,7 +14,7 @@ const scenes = {
 
 export function outcomeScene(key, { waiting = false, title } = {}) {
   const [background, prop, action, earned] = scenes[key];
-  const caption = waiting ? "Ready at the dock" : title || earned;
+  const caption = title || (waiting ? "Ready at the dock" : earned);
   return `<div class="outcome-scene outcome-${action} ${waiting ? "at-dock" : "earned"}"
     style="--backdrop:url('${new URL(background + ".webp", import.meta.url).href}')" ${waiting ? "" : "data-outcome"}>
     <div class="outcome-art" aria-hidden="true">

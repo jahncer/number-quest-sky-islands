@@ -1,5 +1,5 @@
 import { button, esc, link, url } from "./ui.mjs";
-import { progress } from "./state.mjs";
+import { progress } from "./state.mjs?v=panel-1";
 
 export const locations = {
   reading: {
@@ -94,19 +94,44 @@ export function guardianPortrait(key) {
     ? '<div class="owl-portrait" role="img" aria-label="Copperwing the clockwork owl"></div>'
     : '<img alt="" src="' + asset(key === "geography" ? "heron" : "guardian-" + key) + '">';
 }
+function unfinishedStop(key, items, state, guardianOpen) {
+  const guardianId = guardianKey(key);
+  const known = new Set(items.map((m) => m.id));
+  if (key !== "geography" && guardianOpen) known.add(guardianId);
+  const recent = state.checkpoints?.[key] || [];
+  const eligible = (id) => known.has(id) && !state.missions[id]?.finished;
+  // Legacy journals have saved work but no visit order.
+  return recent.find(eligible) ?? [...known].find((id) => state.missions[id] && eligible(id));
+}
+function savedStep(mission, state) {
+  const row = state.missions[mission.id];
+  if (mission.id === "dock") {
+    return ["Free sailing", "Orchard delivery", "Guardian chart", "Explain your route"][row?.boat?.phase || 0] || "Ferry job";
+  }
+  const count = mission.steps.length;
+  const index = Number.isInteger(row?.index) ? Math.max(0, Math.min(count - 1, row.index)) : 0;
+  return "Step " + (index + 1) + " of " + count;
+}
 export function worldPage(key, subject, items, st, guardians) {
   const place = locations[key],
     count = stars(items, st);
-  const active = items.find((m) => st.missions[m.id] && !st.missions[m.id].finished);
+  const guardian = guardians[key] ?? {
+    name: "The brass heron",
+    invitation: "Use two clues to guide a ferry on a river you haven’t seen.",
+  };
+  const isDock = key === "geography",
+    open = isDock || gateOpen(items, st, key);
+  const gate = isDock ? url("play", "dock") : url("guardian", key);
+  const checkpoint = unfinishedStop(key, items, st, open);
+  const resumeGuardian = checkpoint === guardianKey(key);
+  const active = items.find((m) => m.id === checkpoint);
   const next = active ?? items.find((m) => !st.missions[m.id]?.finished) ?? items[0];
-  const first = !items.some((m) => st.missions[m.id]);
-  const intro = first
-    ? place.call
-    : count === items.length
-      ? "You found every mission star. Visit the guardian or replay a favorite."
-      : active
-        ? "Your last checkpoint is saved in " + next.title + "."
-        : "Your next stop is " + next.title + ".";
+  const first = !checkpoint && !items.some((m) => st.missions[m.id]);
+  let intro = "Your next stop is " + next.title + ".";
+  if (resumeGuardian) intro = "Pick up " + guardian.name + "’s guardian challenge.";
+  else if (first) intro = place.call;
+  else if (active) intro = "Pick up “" + active.title + "” · " + savedStep(active, st) + ".";
+  else if (count === items.length) intro = "You found every mission star. Visit the guardian or replay a favorite.";
   const cards = items
     .map((m, i) => {
       const row = progress(st, m.id),
@@ -148,7 +173,7 @@ export function worldPage(key, subject, items, st, guardians) {
         '</span><span class="tile-copy"><strong>' +
         esc(m.title) +
         "</strong><small>" +
-        esc(trips[m.id] || m.title) +
+        esc(active?.id === m.id ? "Continue · " + savedStep(m, st) : trips[m.id] || m.title) +
         '</small><span class="tile-meter" aria-label="' +
         n +
         " of " +
@@ -159,13 +184,6 @@ export function worldPage(key, subject, items, st, guardians) {
       );
     })
     .join("");
-  const guardian = guardians[key] ?? {
-    name: "The brass heron",
-    invitation: "Use two clues to guide a ferry on a river you haven’t seen.",
-  };
-  const isDock = key === "geography",
-    open = isDock || gateOpen(items, st, key);
-  const gate = isDock ? url("play", "dock") : url("guardian", key);
   return (
     '<section class="hero world-hero" style="--scene:url(' +
     asset(place.sky) +
@@ -176,7 +194,7 @@ export function worldPage(key, subject, items, st, guardians) {
     "</span></h1><p>" +
     esc(intro) +
     "</p>" +
-    link(first ? "Set off with Pip →" : "Continue with Pip →", url("play", next.id), "primary") +
+    link(first ? "Set off with Pip →" : "Continue with Pip →", resumeGuardian ? gate : url("play", next.id), "primary") +
     '</div><img class="hero-pip" src="./pip.webp" alt="Pip the fox courier on a skyboard"></section>' +
     '<section class="map world-sunrise" aria-labelledby="world-map"><div class="map-title"><h2 id="world-map">World map</h2><p>' +
     (isDock

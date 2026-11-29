@@ -1,6 +1,6 @@
-import { subjects } from "./library.mjs?v=sky-worlds-1";
+import { subjects } from "./library.mjs?v=panel-1";
 import { button, esc, link, url } from "./ui.mjs";
-import { outcomeScene } from "./outcomes.mjs";
+import { outcomeScene } from "./outcomes.mjs?v=panel-1";
 
 export const guardianInfo = {
   math: {
@@ -36,12 +36,13 @@ export const guardianInfo = {
 };
 
 const story = [
-  ["ribbon", "Its red ribbon hung on the east fence."],
+  ["ribbon", "Scraps of red ribbon followed the east path."],
   ["bell", "The clock rang six times."],
-  ["paper", "Blue wrapping fluttered just beyond that fence."],
+  ["paper", "A piece of blue wrapping caught on a fence post."],
   ["door", "The bakery door was green."],
 ];
 const evidence = ["ribbon", "paper"];
+const searchSites = ["East gate", "West fence", "West gate", "East fence"];
 const readings = [
   ["w0", "Wool", "Start", 50],
   ["w10", "Wool", "10 min", 45],
@@ -67,8 +68,8 @@ const historyTags = [
 const instruments = ["Drum", "Bell", "Wood", "Rest"];
 const stamps = {
   math: "Two of the three filled quarters is half of the whole tank.",
-  reading: "Both the ribbon and the wrapping lead east.",
-  science: "After ten minutes, the wool cup held warmer water in this test.",
+  reading: "Quill found the parcel at the east fence. The ribbon gave the direction and the wrapping gave the landmark.",
+  science: "Moss packed the wool sleeve. In this test its cup was 45 °C after ten minutes, while the paper-sleeved cup was 38 °C.",
   history: "You separated a detail recorded in the ledger from a possible explanation.",
   studio: "Four beats, ending in silence. The harbor band can follow your signal.",
 };
@@ -83,7 +84,7 @@ const values = {
 function selections(key, row) {
   const picks = row.guardian?.picks;
   return Array.isArray(picks)
-    ? picks.filter((v) => values[key].includes(v)).slice(0, key === "studio" ? 4 : 2)
+    ? picks.filter((v) => values[key].includes(v)).slice(0, key === "studio" ? 4 : key === "math" ? 3 : 2)
     : [];
 }
 
@@ -119,20 +120,16 @@ function tank(picks) {
     })
     .join("");
   return (
-    goal(
-      count === 2
-        ? "Look at the whole tank. Tap the fraction your packed fuel fills."
-        : count ? "One fuel cell is packed. Tap one more filled cell." : "Three cells hold fuel. Tap two of them to pack two thirds of the fuel.",
-    ) +
+    goal("Copperwing needs two thirds of the fuel that’s here. Tap fuel cells to pack your share.") +
     '<div class="gg-tank" role="group" aria-label="One tank divided into four equal quarters">' +
     parts +
     "</div>" +
     '<p class="gg-quantity">' +
     count +
     " of the 3 filled cells packed</p>" +
-    (count === 2
-      ? controls(
-          ["3/4", "1/2", "2/3"].map((v) => control("ship", v, v)).join(""),
+    (count > 0
+      ? '<p class="gg-goal">Ready to ship? Stamp the fraction of the <strong>whole tank</strong> your packed cells fill.</p>' + controls(
+          ["1/4", "3/4", "1/2", "2/3"].map((v) => control("ship", v, v)).join(""),
           "Stamp a whole-tank share",
         )
       : "")
@@ -140,16 +137,14 @@ function tank(picks) {
 }
 
 function dispatch(picks) {
-  const ready = evidence.every((v) => picks.includes(v));
-  const changePin = picks.some(v => !evidence.includes(v));
+  const ready = picks.length === 2;
   const pages = story
     .map(([id, text]) => control("pick", text, id, "gg-slip", pressed(picks.includes(id))))
     .join("");
   return (
     goal(
-      ready
-        ? "Tap the place the ribbon and wrapping point to."
-        : changePin ? "Tap the unrelated sentence again to unpin it." : picks.length ? "Tap a second sentence that helps track the parcel." : "Tap a sentence that helps Quill track the missing parcel.",
+      ready ? "Send Quill to the place your two clues point to. Tap a pinned sentence to change it."
+        : picks.length ? "Pin a second clue to narrow the search." : "Where did the parcel land? Pin two clues from Quill’s dispatch.",
     ) +
     '<div class="gg-log"><b>Quill’s dispatch</b><p>A gust snatched my blue parcel with its red ribbon.</p>' +
     controls(pages, "Passages from Quill’s dispatch") +
@@ -159,7 +154,7 @@ function dispatch(picks) {
     " of 2 passages pinned</p>" +
     (ready
       ? controls(
-          ["West gate", "East fence", "Clock tower"].map((v) => control("search", v, v)).join(""),
+          searchSites.map((v) => control("search", v, v)).join(""),
           "Send Quill to search",
         )
       : "")
@@ -167,8 +162,7 @@ function dispatch(picks) {
 }
 
 function lab(picks) {
-  const ready = endReadings.every((v) => picks.includes(v));
-  const changePin = picks.some(v => !endReadings.includes(v));
+  const ready = picks.length === 2;
   const table = ["Wool", "Paper"]
     .map(
       (material) =>
@@ -202,9 +196,8 @@ function lab(picks) {
     .join("");
   return (
     goal(
-      ready
-        ? "Tap the sleeve that kept its cup warmer after ten minutes."
-        : changePin ? "Tap the pinned starting temperature again to unpin it." : picks.length ? "Tap the other cup’s temperature after ten minutes." : "Tap one cup’s temperature after ten minutes.",
+      ready ? "Which sleeve will you pack to keep tea warm? Use your two pinned readings to decide."
+        : picks.length ? "Pin a second reading for your comparison." : "Which sleeve kept tea warmer after ten minutes? Pin two readings to show Moss.",
     ) +
     '<table class="gg-science"><caption>Equal cups of tea · same room</caption><thead><tr><th scope="col">Sleeve</th><th scope="col">Start</th><th scope="col">10 min</th></tr></thead><tbody>' +
     table +
@@ -262,10 +255,8 @@ function band(picks, draft) {
   if (editing >= 0) cue = "Tap a pad to replace beat " + (editing + 1) + ".";
   else if (!picks.length) cue = "Tap a pad for beat 1. Make a four-count signal with at least one sound and a quiet last beat.";
   else if (picks.length < 3) cue = "Tap a pad for beat " + (picks.length + 1) + ". A rest is one quiet count.";
-  else if (picks.length === 3) cue = picks.every(v => v === "Rest") ? "The first three beats are silent. Tap beat 1 to change it to a sound." : "Tap Rest for the quiet last beat.";
-  else if (picks.every(v => v === "Rest")) cue = "All four beats are silent. Tap beat 1 to give it a sound.";
-  else if (picks[3] !== "Rest") cue = "Tap beat 4 to change it to a rest.";
-  else cue = "Tap Play my signal to try it, or Cue the band to finish.";
+  else if (picks.length === 3) cue = "The band needs a signal it can hear, with a quiet last count. Which pad finishes your call?";
+  else cue = "Try Play my signal, tap a beat to edit it, or Cue the band when you’re ready.";
   return (
     goal(cue) +
     bandScore(picks, editing) +
@@ -344,46 +335,38 @@ function update(picks, message, finished = false) {
   return { draft: { picks, feedback: message }, message, ...(finished ? { finished: true } : {}) };
 }
 
-function toggle(picks, val) {
-  if (picks.includes(val)) return picks.filter((v) => v !== val);
-  return [...picks.slice(-1), val];
+function collectEvidence(subject, picks, value) {
+  if (picks.includes(value)) return update(picks.filter(v => v !== value), subject === "math" ? "Fuel cell unpacked." : "Pin removed.");
+  if (subject === "math") return update([...picks, value], "Fuel cell packed. Check your share before shipping.");
+  const next = [...picks.slice(-1), value];
+  return update(next, picks.length === 2 ? "New clue pinned in place of the oldest pin." : `${next.length} of 2 clues pinned.`);
 }
 
-function collectPair(subject, picks, value) {
-  const next = toggle(picks, value);
-  if (!next.includes(value))
-    return update(next, subject === "math" ? "Fuel cell unpacked." : "Pin removed.");
-  if (subject === "math") {
-    return update(
-      next,
-      next.length === 2
-        ? "Two quarter-cells are packed. Compare them with the whole tank."
-        : "One filled quarter packed. Choose one more.",
-    );
+function checkCargo(picks, value) {
+  if (picks.length === 1) return update(picks, "The ship is still docked. One of the three fuel cells is packed. That’s one third of the fuel. Add to your load.");
+  if (picks.length === 3) return update(picks, "The ship is still docked. You packed all the fuel. Copperwing needs a share left here. Tap a packed cell to unload it.");
+  if (value !== "1/2") return update(picks, "Your cargo load is right. Look at all four tank spaces, including the empty one. Which stamp shows the amount your packed cells fill?");
+  return update(picks, stamps.math, true);
+}
+
+function checkSearch(picks, value) {
+  const missed = picks.find(id => !evidence.includes(id));
+  if (missed) return update(picks, missed === "bell" ? "Quill needs a route. The clock tells the time. Unpin that line and look for a trace of the parcel."
+    : "Quill needs a route. The door tells you its color. Unpin that line and look for a trace of the parcel.");
+  if (value === "East fence") return update(picks, stamps.reading, true);
+  return update(picks, value === "East gate" ? "Quill checked the east gate. Right path! Read what the wrapping caught on, then try the other spot on that path."
+    : value === "West fence" ? "Quill found a fence on the west path. Read which way the ribbon went and try the fence on that side."
+    : "The west gate was empty. Read the ribbon clue for a direction, then the wrapping clue for a landmark.");
+}
+
+function checkSleeve(picks, value) {
+  if (!endReadings.every(id => picks.includes(id))) {
+    if (picks.every(id => !endReadings.includes(id))) return update(picks, "Both pins show 50 °C before cooling. Moss needs to see which cup stayed warmer. Move a pin to a ten-minute reading.");
+    if (picks[0][0] === picks[1][0]) return update(picks, "Both pins describe the same cup. Keep its ten-minute reading. Replace its starting reading with one from the other cup.");
+    return update(picks, "These pins compare the cups at different times. Replace the starting reading so both cups had equal time to cool.");
   }
-  if (subject === "reading") {
-    const missed = next.find(id => !evidence.includes(id));
-    if (missed)
-      return update(next, missed === "bell" ? "The clock tells the time. Tap its sentence to unpin it. Look for something from the parcel." :
-        "The green door describes the bakery. Tap its sentence to unpin it. Look for something from the parcel.");
-    return update(
-      next,
-      next.length === 2
-        ? "Both pieces point the same way. Where should Quill look?"
-        : "That piece came from the parcel. Find another detail that points to the same place.",
-    );
-  }
-  if (next.some((id) => !endReadings.includes(id)))
-    return update(
-      next,
-      "50 °C was the starting heat. Tap that reading to unpin it, then pick a reading in the 10 min column.",
-    );
-  return update(
-    next,
-    next.length === 2
-      ? "Both pins show the ten-minute readings. Which cup stayed warmer?"
-      : "One end reading pinned. Find the other sleeve’s reading after the same time.",
-  );
+  if (value !== "Wool") return update(picks, "The paper-sleeved cup cooled to 38 °C. Compare that with the other cup after the same time, then choose a sleeve again.");
+  return update(picks, stamps.science, true);
 }
 
 export function guardianMove(key, row = {}, act, value = "") {
@@ -396,46 +379,31 @@ export function guardianMove(key, row = {}, act, value = "") {
   if (act === "guardian-pick" && ["math", "reading", "science"].includes(key)) {
     if (key === "math" && value === "4")
       return update(picks, "That quarter is empty. Choose from the three quarters that hold fuel.");
-    if (values[key].includes(value)) return collectPair(key, picks, value);
+    if (values[key].includes(value)) return collectEvidence(key, picks, value);
   }
   if (
     key === "math" &&
     act === "guardian-ship" &&
-    picks.length === 2 &&
-    ["3/4", "1/2", "2/3"].includes(value)
+    picks.length > 0 &&
+    ["1/4", "3/4", "1/2", "2/3"].includes(value)
   ) {
-    return value === "1/2"
-      ? update(picks, stamps.math, true)
-      : update(
-          picks,
-          "Your two packed cells fill two of the four equal parts of the whole tank. Which fraction is the same as 2/4?",
-        );
+    return checkCargo(picks, value);
   }
   if (
     key === "reading" &&
     act === "guardian-search" &&
-    evidence.every((v) => picks.includes(v)) &&
-    ["West gate", "East fence", "Clock tower"].includes(value)
+    picks.length === 2 &&
+    searchSites.includes(value)
   ) {
-    return value === "East fence"
-      ? update(picks, stamps.reading, true)
-      : update(
-          picks,
-          "Follow the ribbon to the fence and the paper just beyond it. Which direction appears in the dispatch?",
-        );
+    return checkSearch(picks, value);
   }
   if (
     key === "science" &&
     act === "guardian-sleeve" &&
-    endReadings.every((v) => picks.includes(v)) &&
+    picks.length === 2 &&
     ["Wool", "Paper"].includes(value)
   ) {
-    return value === "Wool"
-      ? update(picks, stamps.science, true)
-      : update(
-          picks,
-          "After ten minutes, 38 °C is cooler than 45 °C. Look at which sleeve is beside the higher reading.",
-        );
+    return checkSleeve(picks, value);
   }
   if (
     key === "history" &&

@@ -788,13 +788,13 @@ export const missions = [
       ),
       {
         type: "compose",
-        prompt: "Compose a four-beat launch signal. Tap sounds or rests, then try your tune.",
+        prompt: "Invent a departure call for the crew",
         why: "Your crew’s four-beat signal is saved.",
       },
       record(
-        "Change one beat to make the arrival sound different. Show both versions.",
+        "Bring the ferry home with a new call",
         "For arrival I changed …",
-        "Invite the child to explain how the change affects the performance.",
+        "Compare the two signals. Did the child move the rest to the lookout’s beat while preserving the other sounds?",
       ),
     ],
   ),

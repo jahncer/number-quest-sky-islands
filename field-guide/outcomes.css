@@ -71,6 +71,25 @@
 .maker-studio .outcome-caption { font-weight: 800; }
 .gg-finish:has(.outcome-scene) { display: block; }
 .gg-finish .outcome-scene { margin-bottom: .65rem; }
+.voyage-board { max-width: 48rem; }
+.voyage-board .field-action { margin: .3rem 0 .65rem; }
+.voyage-board .outcome-scene { height: clamp(120px, 16vw, 160px); }
+.voyage-label { margin: .65rem 0 .3rem; font-weight: 800; }
+.voyage-score, .voyage-pads { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .45rem; }
+.voyage-score { margin-bottom: .45rem; }
+.voyage-pads { margin-bottom: .65rem; }
+.voyage-score > * {
+  display: grid; justify-content: center; align-content: center; gap: .1rem;
+  min-height: 48px; padding: .2rem; color: #23453c; background: #fff6df;
+  border: 1px solid #ad9e7f; border-radius: .6rem; text-align: center;
+}
+.voyage-score > button[aria-pressed="true"] { border: 2px solid #14654e; background: #d8f0e0; }
+.voyage-score > button { border-color: #718f7b; box-shadow: 0 3px 0 #789780; background: #f1f7e8; }
+.voyage-score > button:active { transform: translateY(2px); box-shadow: none; }
+.voyage-score small { font-size: .75rem; }
+.captains-note summary { cursor: pointer; min-height: 44px; padding-block: .65rem; }
+.outcome-home .outcome-prop { width: clamp(96px, 23%, 165px); bottom: 15%; left: 21%; transform: translateX(-50%) scaleX(-1); }
+.outcome-home.at-dock .outcome-prop { left: 77%; bottom: 21%; transform: translateX(-50%) scale(-.86,.86); }
 .quiet .visual-replay { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .visual-replay { display: none; }
@@ -78,11 +97,17 @@
 @media (prefers-reduced-motion: no-preference) {
   body:not(.quiet) .celebrating .outcome-prop { animation: var(--journey) var(--play-time, 1.5s) ease-in-out both; }
   .outcome-sail { --journey: outcome-crossing; --play-time: 2.5s; }
+  .outcome-home { --journey: outcome-homecoming; --play-time: 2.5s; }
   .outcome-deliver { --journey: outcome-delivery; }
   .outcome-load { --journey: outcome-loading; }
   .outcome-file { --journey: outcome-filing; }
   .outcome-discover { --journey: outcome-discovery; }
   .outcome-drum { --journey: outcome-drumming; }
+}
+@keyframes outcome-homecoming {
+  0%, 10% { left: 77%; bottom: 21%; transform: translateX(-50%) scale(-.86,.86); }
+  50% { bottom: 17%; transform: translateX(-50%) scale(-.94,.94) rotate(2deg); }
+  100% { left: 21%; bottom: 15%; transform: translateX(-50%) scaleX(-1); }
 }
 @keyframes outcome-crossing {
   0%, 10% { left: 21%; bottom: 15%; transform: translateX(-50%) rotate(0deg); }
