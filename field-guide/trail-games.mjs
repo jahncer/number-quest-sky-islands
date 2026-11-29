@@ -1,6 +1,6 @@
 import { orderedChoices } from "./state.mjs?v=panel-1";
 import { button, esc } from "./ui.mjs";
-import { isInvestigation, investigationView, investigationMove } from "./investigations.mjs?v=panel-1";
+import { isInvestigation, investigationView, investigationMove } from "./investigations.mjs?v=panel-2";
 
 const districts = {
   math: ["Cargo bench", "cargo tag", "parcel.webp", "maker-wharf.webp"],

@@ -105,7 +105,7 @@ function materialBench(step, index, d) {
         ? '<ul class="ig-traces">' + observations.map((s) => "<li>" + s + "</li>").join("") + "</ul>"
         : "") +
       (d.sawMagnet
-        ? '<fieldset class="ig-question"><legend>Which sample did the magnet pull?</legend>' +
+        ? '<fieldset class="ig-question"><legend' + (tool === "magnet" && !d.investRetry ? " data-trail-feedback" : "") + '>Which sample did the magnet pull?</legend>' +
           retry(d, "trail-report-magnet") +
           '<div class="ig-tools">' +
           samples
@@ -144,7 +144,7 @@ function skyBench(step, index, d) {
       '" role="img" aria-label="The same lamp appears ' +
       (near ? "brighter close to the lookout" : "dimmer far from the lookout") +
       '"><i class="ig-observer"></i><i class="ig-lamp"></i><b>Lookout</b>' +
-      "<span>" +
+      (d.lamp && !d.investRetry ? "<span data-trail-feedback>" : "<span>") +
       (near ? "Close · brighter" : "Far · dimmer") +
       '</span></div><div class="ig-tools">' +
       tag("lamp", "Bring lamp close", "near", near) +
@@ -154,9 +154,9 @@ function skyBench(step, index, d) {
     );
   }
   const idx = Number.isInteger(d.shadowTime) && times[d.shadowTime] ? d.shadowTime : 0;
-  return shadowMeter(times, idx, "trail-time") + choices(step, index, d);
+  return shadowMeter(times, idx, "trail-time", !d.investRetry && Number.isInteger(d.shadowTime)) + choices(step, index, d);
 }
-function shadowMeter(readings, idx, action) {
+function shadowMeter(readings, idx, action, announceHere = false) {
   const [time, length, x, y] = readings[idx];
   return (
     '<div class="ig-sundial" role="img" aria-label="' +
@@ -171,7 +171,7 @@ function shadowMeter(readings, idx, action) {
     (length / 16) * 100 +
     '%"><i class="ig-sun"></i><i class="ig-stick"></i><i class="ig-shadow ' +
     (idx === 2 ? "points-left" : "") +
-    '"></i><b>' +
+    '"></i>' + (announceHere ? "<b data-trail-feedback>" : "<b>") +
     length +
     " units</b></div>" +
     '<div class="ig-time" role="group" aria-label="Measure this stick at a different time">' +
@@ -275,7 +275,7 @@ function materialMove(step, index, d, act, val) {
     if (act === "trail-test" && val === "magnet")
       return {
         draft: { probeTool: val, sawMagnet: true },
-        message: "Watch the pieces. Which one moved toward the magnet?",
+        message: "Which sample did the magnet pull?",
       };
     if (act === "trail-report-magnet" && d.sawMagnet && ["B", "C"].includes(val))
       return val === "B"
@@ -323,16 +323,13 @@ function expeditionAction(mission, step, index, d, act, val) {
       const n = Number(val);
       return {
         draft: { shadowTime: n },
-        message: times[n][0] + " shadow · " + times[n][1] + " units.",
+        message: times[n][1] + " units",
       };
     }
     if (act === "trail-lamp" && index === 1 && ["near", "far"].includes(val))
       return {
         draft: { lamp: val },
-        message:
-          val === "near"
-            ? "The same lamp appears brighter up close."
-            : "The same lamp appears dimmer farther away.",
+        message: val === "near" ? "Close · brighter" : "Far · dimmer",
       };
     if (act === "trail-claim") return claim(step, val);
   }
