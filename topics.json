@@ -1,11 +1,10 @@
 [
   {
     "topic": "Math",
-    "adventure": "Sky Islands",
-    "description": "Fly with Pip, build fraction bridges, and outsmart the guardians of three floating worlds.",
-    "url": "./math.html",
-    "cover": "./flight-world.webp",
-    "character": "./pip.webp"
+    "adventure": "Cloudwing Rescue",
+    "description": "Fly as Viky with Kiwi by your side to rescue three cloudwings. Add fractions on the flight line to work out where the rescue net belongs.",
+    "url": "./cloudwing-rescue/",
+    "cover": "./viky-and-kiwi-dock.jpg"
   },
   {
     "topic": "Geography",

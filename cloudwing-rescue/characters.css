@@ -1,0 +1,108 @@
+/* Use only the clean source drawings. Intervening sheet cells contain blended
+   in-betweens and must never be sampled. Each keyframe holds a complete cel. */
+.actor{display:block;aspect-ratio:1;width:100%;background-size:1600% 500%;background-repeat:no-repeat;background-position:0% var(--row,0%);animation:var(--strip,idle-strip) var(--period,2.4s) steps(1,end) var(--repeat,infinite) both}
+.kiwi-actor {
+  background-image:url("art/kiwi-motion.webp");
+  background-size:400% 500%;
+  animation-name:var(--viky-strip,viky-idle);
+  --idle-x-0:0%;
+  --idle-x-1:33.333333%;
+  --idle-x-2:66.666667%;
+  --idle-x-3:100%;
+}
+:is(.quiet,.nr-quiet,.fs-quiet,.md-quiet) .actor.kiwi-actor {
+  animation:none!important;
+  background-position-x:var(--viky-still,0%);
+}
+.bird-actor{background-image:url("art/cloudwing-motion.webp")}
+[data-motion="idle"]{--row:0%;--strip:idle-strip;--period:3.2s;--repeat:infinite;--still-frame:0%}
+[data-motion="walk"]{--row:25%;--strip:walk-strip;--period:.64s;--repeat:infinite;--still-frame:26.666667%}
+[data-motion="jump"]{--row:50%;--strip:jump-strip;--period:.76s;--repeat:1;--still-frame:66.666667%}
+[data-motion="success"]{--row:75%;--strip:cheer-strip;--period:1.08s;--repeat:1;--still-frame:66.666667%}
+[data-motion="retry"]{--row:100%;--strip:recover-strip;--period:1.14s;--repeat:1;--still-frame:33.333333%}
+@keyframes idle-strip{0%,68%{background-position-x:0%}72%{background-position-x:53.333333%}77%{background-position-x:80%}100%{background-position-x:0%}}
+@keyframes walk-strip{0%{background-position-x:0%}25%{background-position-x:26.666667%}50%{background-position-x:53.333333%}75%{background-position-x:80%}100%{background-position-x:0%}}
+@keyframes jump-strip{0%{background-position-x:0%}22%{background-position-x:33.333333%}67%{background-position-x:66.666667%}100%{background-position-x:100%}}
+@keyframes cheer-strip{0%{background-position-x:0%}20%{background-position-x:33.333333%}48%{background-position-x:66.666667%}100%{background-position-x:100%}}
+@keyframes recover-strip{0%{background-position-x:0%}22%{background-position-x:33.333333%}60%{background-position-x:66.666667%}100%{background-position-x:100%}}
+/* Viky's four distinct drawings per action. No crossfades or deformations. */
+.viky-actor{background-image:url("art/viky-motion-v2.png");background-size:400% 500%;transform:translateY(var(--viky-baseline,2%)) scale(1.2);transform-origin:50% 100%;animation:var(--viky-strip,viky-idle) var(--period,3.2s) steps(1,end) var(--repeat,infinite) both}
+[data-motion="idle"]{--viky-strip:viky-idle;--viky-still:0%;--viky-baseline:2%}
+[data-motion="walk"]{--viky-strip:viky-walk;--viky-still:33.333333%;--viky-baseline:4%}
+[data-motion="jump"]{--viky-strip:viky-jump;--viky-still:66.666667%;--viky-baseline:14%}
+[data-motion="success"]{--viky-strip:viky-cheer;--viky-still:100%;--viky-baseline:18%}
+[data-motion="retry"]{--viky-strip:viky-retry;--viky-still:100%;--viky-baseline:18%}
+/* Shoe centers in the four idle cells are 161.6, 151.7, 139.9 and 129.8
+   source pixels. Shift each sample window to keep the feet on the first mark.
+   CSS background-position percentages span three cell widths (841.5 px). */
+.viky-actor {
+  --idle-x-0: 0%;
+  --idle-x-1: 32.157%;
+  --idle-x-2: 64.088%;
+  --idle-x-3: 96.221%;
+}
+@keyframes viky-idle {
+  0%, 64%, 100% {background-position-x:var(--idle-x-0)}
+  68% {background-position-x:var(--idle-x-1)}
+  72% {background-position-x:var(--idle-x-2)}
+  77% {background-position-x:var(--idle-x-3)}
+  84% {background-position-x:var(--idle-x-0)}
+}
+@keyframes viky-walk{0%{background-position-x:0%}25%{background-position-x:33.333333%}50%{background-position-x:66.666667%}75%{background-position-x:100%}100%{background-position-x:0%}}
+@keyframes viky-jump{0%{background-position-x:0%}22%{background-position-x:33.333333%}67%{background-position-x:66.666667%}100%{background-position-x:100%}}
+@keyframes viky-cheer{0%{background-position-x:0%}20%{background-position-x:33.333333%}48%{background-position-x:66.666667%}100%{background-position-x:100%}}
+@keyframes viky-retry{0%{background-position-x:0%}22%{background-position-x:33.333333%}60%{background-position-x:66.666667%}100%{background-position-x:100%}}
+.quiet .actor.viky-actor,.nr-quiet .actor.viky-actor{animation:none!important;background-position-x:var(--viky-still,0%)}
+.studio-player.viky-player{width:30%}
+.studio-cast:has(.viky-player){gap:2%}
+.studio-cast:has(.viky-player) .studio-player{width:30%}
+.studio-cast:has(.viky-player) .studio-player b{font-size:13px}
+.nr-viky{position:absolute;bottom:calc(100% + 3px);left:0;z-index:2;width:clamp(104px,17vw,176px);pointer-events:none;transform:translateX(6%)}
+.nr-viky .glider-art{bottom:-4%}
+.hero-note{font-size:clamp(12px,1.4vw,15px);color:#dce7d5;margin:3px 0 0}
+#pilot {width:min(clamp(104px,18%,185px),40vh)}
+#rider {aspect-ratio:1}
+.pilot-body {position:absolute; width:96%; bottom:9%;left:1%;z-index:2;filter:drop-shadow(0 2px 1px #19363366)}
+.glider-art {position:absolute;left:0;bottom:0;width:100%;height:24%;background:url("art/glider.webp") center bottom / 100% 100% no-repeat}
+#riders {z-index:3}
+.passenger {position:absolute;display:block;bottom:13%;left:-17%;width:44%}
+.passenger:nth-child(2){left:-35%;bottom:20%;width:40%}
+.passenger:nth-child(3){left:-52%;bottom:27%;width:36%}
+.wild {filter:drop-shadow(0 2px 1px #19363355)}
+#drag-cue {position:absolute;z-index:5;padding:3px 9px;border:1px solid #f9d27e;border-radius:8px;color:#fff6da;background:#123f46f2;font-size:clamp(12px,1.5vw,16px);font-weight:800;pointer-events:none;transform:translate(-20%,-100%);white-space:nowrap}
+#drag-cue::after {content:"";position:absolute;left:17%;top:100%;border:5px solid transparent;border-top-color:#f9d27e}
+#drag-cue b {color:#ffe19c}
+.quiet .actor {animation:none!important;background-position-x:var(--still-frame,0%)}
+#studio{width:min(700px,94vw);max-height:92dvh;overflow:auto;background:#153c45;color:#fff5dd;border:2px solid #d9b978;border-radius:18px;padding:0;box-shadow:0 20px 75px #081f29aa}
+#studio::backdrop{background:#081c25bd}
+.studio-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px}
+#studio-title{margin:0;font-size:clamp(22px,4vw,32px)}
+#studio button{border:1px solid #91aaa0;background:#21505b;color:#fff7de;border-radius:8px;min-height:44px;padding:6px 12px;font-size:15px;font-weight:750}
+#studio button[aria-pressed=true]{background:#f9da9a;border-color:#c69e5f;color:#173c3e}
+.studio-stage{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(0deg,#26475338,transparent 70%),url("../flight-world.webp") center 60% / cover;min-height:190px;height:clamp(190px,38vh,290px);border-block:1px solid #bb9a61}
+.studio-cast{position:absolute;inset:0;display:flex;align-items:end;justify-content:center;gap:5%;padding-bottom:9%}
+.studio-player{position:relative;isolation:isolate;width:34%;text-align:center;line-height:1}
+.studio-player::before{content:"";position:absolute;z-index:-1;top:76%;left:-8%;right:-8%;aspect-ratio:2/1;background:url("art/roost.webp") center top / 100% 100% no-repeat}
+.studio-player b{position:absolute;top:110%;left:50%;transform:translateX(-50%);background:#123c42eb;border:1px solid #b49863;border-radius:8px;font-size:15px;padding:4px 12px}
+.studio-figure{display:block;margin:auto;width:80%;max-width:154px}
+.chick-player::before{top:72%}
+.chick-player .studio-figure{width:62%;max-width:119px}
+.studio-controls{padding:13px 14px 6px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+#studio-caption{text-align:center;font-size:15px;margin:3px 14px 13px}
+#studio-frame{display:block;margin:0 auto 12px}
+@media(max-width:500px){.studio-controls{gap:4px;padding-inline:6px}#studio .studio-controls button{padding:5px 8px;font-size:14px}.studio-cast{padding-bottom:13%}.tools{gap:9px}.tools button{font-size:13px}}
+.nest .nestling{width:40%;display:block;margin-left:-3%}
+.fs-art{background-image:url("../flight-world.webp")}
+
+.nr-viky[data-side="left"]{transform:translateX(-85%)}
+.nr-viky[data-side="right"]{transform:translateX(-15%)}
+.mentor-brief .mentor-icon{display:block;float:left;margin:0 10px 3px 0;width:42px;height:46px;background:url("../kiwi.webp") center/contain no-repeat}
+.mentor-brief small{font-weight:750}
+
+.crew-coach{position:absolute;width:46%;bottom:11%;left:1%;z-index:2;pointer-events:none}
+#riders{left:-8%}
+.perch.home:has(.nest) .nest{left:auto;right:68%;bottom:78%;height:auto;width:clamp(65px,9vw,106px);align-items:flex-end}
+.perch.home:has(.nest)::before{content:"";position:absolute;right:55%;width:110%;height:90%;top:9%;background:url("art/roost.webp") center top/100% 100% no-repeat}
+
+.nr-viky .crew-coach{bottom:4%;left:0}
+.studio-player.kitten-player .studio-figure{width:60%;max-width:110px}

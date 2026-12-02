@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102c36"><title>Cloudwing Rescue · Adventure Atlas</title><link rel="stylesheet" href="flight.css?v=89062842ef2f"><link rel="stylesheet" href="characters.css?v=0402429503b6"><link rel="stylesheet" href="tutorial.css?v=95458de0d0ad"><link rel="stylesheet" href="math-dock.css?v=b63104ceb26f"><link rel="stylesheet" href="net-rescue.css?v=044c6f96e936"><link rel="stylesheet" href="shell.css?v=7ff9b2d886e3"></head>
+<body><div class="game">
+<header><a class="brand atlas-back" href="../">← All topics</a><div class="options"><button id="sound" aria-pressed="true">♫ Sound on</button><button id="menu-open" aria-haspopup="dialog" aria-controls="adventure-menu">Menu</button></div></header>
+<main><div class="heading"><div><p class="region">Sky Islands</p><h1>Cloudwing Rescue</h1><p class="hero-note">You fly as Viky. Your kitten Kiwi rides beside you and helps you read the wind.</p></div><div class="flock" aria-label="Rescues"><span id="flock-icons" aria-hidden="true"></span><strong id="flock-label">0 of 3 aboard</strong></div></div>
+<section id="school" hidden aria-label="Flight School"></section>
+<section id="math-dock" hidden aria-label="Practice dock"></section>
+<section id="net-rescue" hidden aria-label="Cloudwing net rescue"></section>
+<section id="rescue" class="cabinet" aria-label="Glider rescue">
+<div id="sky" class="sky" tabindex="0" aria-label="Flight deck. Drag to the right and release to fly, or use the wind sail buttons. Press Space during a flight to loop." aria-describedby="direction">
+<div class="scenery"></div><div class="skyveil"></div><div class="scenehud"><span class="zone" id="zone">Dawn cove</span><span class="bells"><i aria-hidden="true">♢</i> <b id="chimes">0</b> <span>chimes</span></span></div>
+<canvas id="wakes" aria-hidden="true"></canvas><div id="islands" aria-hidden="true"></div><div id="landing-guide" hidden aria-hidden="true"></div><div id="buoy" aria-hidden="true" hidden><i></i></div><div id="sparkles" aria-hidden="true"></div>
+<div id="wild" class="wild" data-motion="idle" hidden><span id="call" aria-hidden="true">♪</span><span class="actor bird-actor" aria-hidden="true"></span></div>
+<div id="pilot" data-motion="idle"><div id="rider"><span class="crew-coach" aria-hidden="true"><span class="actor kiwi-actor"></span></span><span class="pilot-body"><span class="actor viky-actor" aria-hidden="true"></span></span><span class="glider-art" aria-hidden="true"></span><div id="riders" aria-hidden="true"></div></div></div>
+<div id="drag-cue" aria-hidden="true" hidden>Drag Viky <b>→</b></div>
+<span id="burst" aria-hidden="true"></span><div id="board-sign" hidden><strong id="sign-title"></strong><span id="sign-detail"></span></div>
+<div class="ruler" aria-hidden="true"><div class="ticks"></div><span class="mark start">0</span><span class="mark half">½</span><span class="mark end">1 whole</span><i id="pointer"></i></div><p class="sr" id="map-words"></p>
+</div>
+<div class="console"><div class="instructions"><h2 id="status">A cloudwing needs a lift!</h2><p id="direction">Drag right across the sky and release, or tap the ¼ sail to fly.</p></div>
+<div id="sailbar" class="sailbar" role="group" aria-label="Wind sails"><button class="sail s3" data-wind="3" aria-label="Fly one quarter of the course"><i class="fan" aria-hidden="true"></i><span>¼</span></button><button class="sail s4" data-wind="4" aria-label="Fly one third of the course"><i class="fan" aria-hidden="true"></i><span>⅓</span></button><button class="sail s6" data-wind="6" aria-label="Fly one half of the course"><i class="fan" aria-hidden="true"></i><span>½</span></button></div>
+<div id="flightbar" class="eventbar" hidden><button id="spin" class="gold">Loop through ring</button></div><div id="eventbar" class="eventbar" hidden><button id="quiet-bell" hidden>Ring the chime</button><button id="advance" class="gold"></button></div></div>
+</section>
+<div class="tools"><button id="rescue-map" aria-haspopup="dialog" aria-controls="journey-map">Rescue map</button><button id="hint" type="button">Flight school</button><button id="studio-open" type="button" aria-haspopup="dialog">Character studio</button><button id="replay" hidden>Replay rescue</button><button id="restart">Start over</button></div>
+<dialog id="studio" aria-labelledby="studio-title">
+  <div class="studio-head"><div><p class="region">Sky Islands</p><h2 id="studio-title">Character studio</h2></div><button id="studio-close" type="button">Back to flight</button></div>
+  <div class="studio-stage">
+    <div class="studio-cast" data-motion="idle">
+      <div class="studio-player viky-player"><span class="studio-figure"><span class="actor viky-actor"></span></span><b>Viky · pilot</b></div>
+      <div class="studio-player kitten-player"><span class="studio-figure"><span class="actor kiwi-actor"></span></span><b>Kiwi · sidekick</b></div>
+      <div class="studio-player chick-player"><span class="studio-figure"><span class="actor bird-actor"></span></span><b>Pipkin</b></div>
+    </div>
+  </div>
+  <div class="studio-controls" role="group" aria-label="Choose an animation"><button data-show="idle">Idle</button><button data-show="walk">Walk</button><button data-show="jump">Jump</button><button data-show="success">Success</button><button data-show="retry">Retry</button></div>
+  <p id="studio-caption" role="status"></p><button id="studio-frame" hidden>Next pose</button>
+</dialog>
+<template id="school-reference"><img src="art/viky-pilot.png" alt=""><img src="art/cloudwing.webp" alt=""></template>
+<dialog id="journey-map" aria-labelledby="journey-map-title">
+  <div class="studio-head"><div><p class="region">Sky Islands</p><h2 id="journey-map-title">Rescue map</h2></div><form method="dialog"><button type="submit">Back to rescue</button></form></div>
+  <div class="journey-intro"><img src="../viky-and-kiwi-dock.jpg" alt="Viky and Kiwi on the launch dock"><p id="journey-summary"></p></div>
+  <div class="journey-console"><ol id="journey-stops" aria-label="Rescue journey"></ol>
+  <div class="journey-actions"><button id="journey-resume" class="gold"></button><button id="journey-replay">Replay from Dawn Cove</button><a class="atlas-back" href="../">All topics</a></div></div>
+</dialog>
+<dialog id="adventure-menu" aria-labelledby="adventure-menu-title">
+  <div class="studio-head"><h2 id="adventure-menu-title">Menu</h2><form method="dialog"><button type="submit">Close</button></form></div>
+  <div class="menu-content">
+  <button id="menu-map">Rescue map</button>
+  <details><summary>For families &amp; educators</summary><p>Practice combining fractional distances along the same whole path. The rescue records a prediction and its result.</p><p><a href="../curriculum/grade-5-map.html">Grade 5 curriculum guide</a></p></details>
+  <details class="credits"><summary>Music credits</summary><p>“The World At Your Door” by Jonathan Shaw, used under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edited for looping and playback level. <a href="https://opengameart.org/node/108343">Original recording and license</a>.</p></details>
+  </div>
+</dialog>
+<div id="voice" class="sr" role="status" aria-live="polite" aria-atomic="true"></div></main></div><audio id="score" src="../adventure-theme.mp3" loop preload="none"></audio>
+<script src="characters.js?v=b64c38caa462"></script><script src="tutorial.js?v=e17fa38e8ae3"></script><script src="math-dock.js?v=f352c594b046"></script><script src="net-rescue.js?v=ed1092e5c187"></script><script src="cloudwing-state.js?v=97820e96bdf4"></script><script src="flight.js?v=f4c9723f8759"></script><script src="shell.js?v=de27bdce5cf2"></script></body></html>

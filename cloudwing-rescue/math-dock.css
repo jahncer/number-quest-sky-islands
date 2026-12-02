@@ -1,0 +1,78 @@
+.math-dock {
+  --md-rim:#b9995e;--md-water:#93e2d2;--md-amber:#f8c46c;--md-ink:#173d43;
+  margin:0 auto;border:2px solid var(--md-rim); border-radius:20px; overflow:hidden;
+  background:#fff2cd;color:var(--md-ink);box-shadow:0 6px #0a242c;
+}
+.math-dock [hidden] {display:none!important;}
+.math-dock button {font:inherit;touch-action:manipulation;}
+.md-scene {
+  position:relative;isolation:isolate;display:flex;flex-direction:column;
+  background:linear-gradient(to bottom,#112d3522 0%,transparent 30%,#15475436 100%),url("../flight-world.webp") center 52%/cover;
+  border-bottom:3px solid #bca466;
+}
+.md-top {display:flex;align-items:center;justify-content:space-between;padding:12px 15px;}
+.md-top strong,.md-top span {font-size:14px;font-weight:800;color:#fff3d9;background:#174448f2;border:1px solid var(--md-rim);border-radius:20px;padding:5px 12px;}
+.md-report {align-self:center;display:flex;align-items:center;gap:12px;margin:0 8px;color:#fff0d4;background:#123f45f5;border:2px solid #d6be7c;border-radius:12px;padding:5px 14px;font-size:15px;font-weight:780;}
+.md-report span {display:flex;align-items:center;gap:5px;}
+.md-report b {font-size:clamp(22px,3vw,33px);line-height:1.35;}
+.md-report em {font-style:normal;font-size:22px;color:#ffdc87;}
+.md-report i {width:12px;height:17px;background:var(--md-water);clip-path:polygon(80% 0%,100% 100%,0 85%);}
+.md-report span:last-child i {background:var(--md-amber);}
+.md-workbench {position:relative;margin:0 max(38px,7%) 12px;}
+.md-air {height:clamp(136px,25vh,205px);position:relative;}
+.md-pilot {position:absolute;bottom:0;left:0;width:clamp(98px,17vw,167px);transform:translateX(-50%);z-index:2;}
+.md-lift {position:relative;aspect-ratio:1;filter:drop-shadow(0 2px 2px #163d4155);}
+.md-lift .viky-actor {position:absolute;width:95%;bottom:9%;left:2%;}
+.md-lift .glider-art {z-index:1;}
+.md-trails {position:absolute;bottom:0;left:0;width:100%;height:min(80%,92px);overflow:visible;}
+.md-trails path {fill:none;vector-effect:non-scaling-stroke;stroke-width:5;stroke-linecap:round;stroke:var(--md-water);filter:drop-shadow(0 1px 1px #194649);opacity:0;}
+.md-trails path:nth-child(2) {stroke:var(--md-amber);}
+.math-dock[data-step=done] .md-trails path {opacity:1;}
+.md-runway {
+  height:clamp(29px,4.1vw,37px);position:relative;border-radius:7px;background:#163f46;
+  box-shadow:0 0 0 2px #eac781,0 4px #32545c;overflow:hidden;
+}
+.md-segments {position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);}
+.md-segments i {border-right:2px solid #d8ddc0;}
+.md-segments i:last-child {border-right:0;}
+.md-half-piece,.md-quarter-piece {height:100%;position:absolute;top:0;display:grid;align-items:stretch;min-width:0;text-align:center;}
+.md-half-piece {left:0;width:50%;grid-template-columns:1fr 1fr;background:repeating-linear-gradient(132deg,#8ddcc7 0 8px,#a0e6ce 8px 15px);}
+.md-half-piece span:first-child {border-right:2px solid #33594d;}
+.md-quarter-piece {left:50%;width:25%;background:repeating-linear-gradient(48deg,#edbc62 0 8px,#ffd893 8px 15px);border-left:2px solid #5b5337;}
+.md-half-piece b,.md-quarter-piece b {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(11px,1.7vw,16px);font-weight:850;line-height:1.16;white-space:nowrap;border-radius:4px;background:#e8f9db;color:#17463f;}
+.md-quarter-piece b {background:#ffebbc;}
+.md-preview {position:absolute;top:1px;height:calc(100% - 2px);border:3px dashed #fff7c3;box-shadow:inset 0 0 0 1px #364e3e;border-radius:5px;background:#ffe58b5e;pointer-events:none;}
+.md-marks {position:relative;height:49px;}
+.md-mark {position:absolute;top:0;transform:translateX(-50%);background:#173d45ef;color:#fff5d5;border:1px solid #b6a471;border-radius:0 0 8px 8px;padding:3px 7px;font-size:clamp(14px,1.65vw,17px)!important;line-height:1.05;font-weight:780!important;min-width:46px;min-height:45px;white-space:nowrap;}
+.md-mark:not(:disabled):hover,.md-mark:focus-visible {background:#2c655f;outline:2px solid #ffe3a3;}
+.md-mark:disabled {height:27px;min-height:27px;cursor:default;opacity:1;}
+.md-shelf {min-height:54px;position:relative;}
+.md-sail {
+  display:flex;align-items:center;justify-content:center;gap:5px;position:relative;width:50%;min-height:46px;
+  background:repeating-linear-gradient(134deg,#b2edda 0 11px,#8bd6bc 11px 18px);color:#143e37;
+  border:2px solid #39735e;border-radius:8px;box-shadow:inset 0 0 0 2px #dcf3d5b3,0 3px 0 #365b51;
+  touch-action:none!important;user-select:none;-webkit-user-select:none;cursor:grab;z-index:3;white-space:nowrap;
+}
+.md-sail.md-gold {width:25%;background:repeating-linear-gradient(47deg,#ffe2a0 0 11px,#f6c976 11px 18px);border-color:#8d692e;color:#3c3a25;}
+.md-sail.md-held {z-index:4;cursor:grabbing;opacity:.74;}
+.md-sail strong {font-size:clamp(15px,2vw,20px);}
+.md-grip {font-size:21px;line-height:1;color:#33564b;}
+.md-console {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px clamp(14px,2.5vw,25px);background:linear-gradient(115deg,#fff6da,#f8e9ba);}
+.md-title {margin:0;line-height:1.12;font-size:clamp(23px,2.7vw,32px);font-weight:900;letter-spacing:-.04em;}
+.md-title:focus {outline:none;}
+.md-instruction {margin:5px 0 0;font-size:clamp(15px,1.65vw,18px);font-weight:620;line-height:1.36;}
+.md-action {white-space:nowrap;min-height:48px;padding:10px 15px;color:#fffae4;background:#156459;border:2px solid #164d47;border-radius:10px;box-shadow:0 2px #164239;font-weight:850!important;}
+.md-live {width:1px;height:1px;overflow:hidden;clip-path:inset(50%);position:absolute;}
+.md-quiet .viky-actor {animation:none!important;background-position-x:var(--viky-still,0%);}
+@media (max-width:630px) {
+  .md-top {padding:9px;}
+  .md-top strong,.md-top span {font-size:12px;padding:4px 9px;}
+  .md-report {font-size:13px;gap:8px;padding:4px 9px;}
+  .md-report b {font-size:23px;}
+  .md-workbench {margin-inline:35px;}
+  .md-console {align-items:stretch;flex-direction:column;gap:8px;}
+  .md-sail {gap:2px;padding:1px;}
+  .md-sail strong {font-size:14px;}
+  .md-grip {font-size:16px;}
+  .md-air {height:clamp(97px,15vh,124px);}
+}

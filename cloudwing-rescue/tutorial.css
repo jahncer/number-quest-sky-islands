@@ -1,0 +1,114 @@
+/* Flight School is an independent practice deck inside the preview. */
+.flight-school {
+  --fs-dark: #173d43;
+  --fs-honey: #ffcf72;
+  --fs-paper: #fff2d2;
+  --fs-pilot-size: clamp(94px, 16vw, 155px);
+  color: #183c3c;
+  background: var(--fs-paper);
+  border: 2px solid #d4b477;
+  border-radius: 20px;
+  box-shadow: 0 6px #0d252d;
+  overflow: hidden;
+}
+.flight-school button { font-family: inherit; }
+.fs-head {
+  background:#17464b; color:#fff3d4; display:flex; gap:14px; align-items:center;
+  padding:8px clamp(12px,2.4vw,26px); flex-wrap:wrap;
+}
+.fs-head > strong {font-size:19px;font-weight:850;letter-spacing:-.025em;}
+.fs-head ol {display:flex; gap:14px; margin:0; padding:0; list-style:none; color:#c6dcce; font-size:13px; font-weight:700;}
+.fs-head li {border-bottom:2px solid transparent;padding:4px 0;}
+.fs-head li[aria-current=step] {border-color:var(--fs-honey);color:#ffe4a4;}
+.fs-skip {margin-left:auto;background:transparent;border:1px solid #86a79e;color:#fff4db;border-radius:9px;min-height:44px;font-size:14px;font-weight:720;padding:6px 12px;}
+.fs-brief,.fs-deck {padding:12px clamp(14px,2.4vw,26px);}
+.fs-title {line-height:1.13;font-size:clamp(21px,2.6vw,32px);letter-spacing:-.04em;font-weight:900;}
+.fs-title:focus {outline:none}
+.fs-task {font-size:clamp(15px,1.75vw,18px);margin:4px 0 0;font-weight:640;line-height:1.32;}
+.fs-stage {
+  position:relative;isolation:isolate;
+  background:linear-gradient(#68ccdf,#d6f1d2);border-block:2px solid #b29258;
+}
+.fs-art {position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center 51%;}
+.fs-art::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,#19464840);}
+.fs-rail-area {margin:0 max(calc(var(--fs-pilot-size) / 2),6.1%);padding:9px 0 8px;}
+.fs-skyline {position:relative;height:max(calc(var(--fs-pilot-size) + 33px),18vh);}
+.fs-handle-home {width:0;position:absolute;bottom:0;left:0;z-index:4;}
+.fs-handle {
+  display:grid;place-items:center;position:absolute;left:0;bottom:0;transform:translateX(-50%);
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  width:var(--fs-pilot-size);height:var(--fs-pilot-size);border:2px solid #ffdc84;
+  border-radius:50%;background:radial-gradient(#d1f8edaa 20%,#16646f88);box-shadow:0 0 0 3px #1e516288,0 2px 8px #083a4a75;
+}
+.fs-handle:disabled {opacity:1;cursor:default;}
+.fs-handle img {position:absolute;inset:-5%;width:110%;height:110%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #153c4488);}
+.fs-pilot {position:absolute;width:100%;left:0;bottom:8%;z-index:2;filter:drop-shadow(0 2px 2px #153c4466);pointer-events:none}
+.fs-handle .glider-art {bottom:2%;pointer-events:none}
+.fs-dragging .fs-handle {cursor:grabbing;border-color:#fffad9;}
+.fs-origin,.fs-target b {
+  color:white;background:#123e46ed;border-radius:6px;padding:3px 7px;
+  font-size:clamp(12px,1.5vw,15px);font-weight:800;white-space:nowrap;
+}
+.fs-origin {position:absolute;left:0;bottom:calc(var(--fs-pilot-size) + 3px);transform:translateX(-25%);}
+.fs-target {position:absolute;top:2px;bottom:0;width:0;z-index:2;border-left:2px dashed #ffe4a3;}
+.fs-target b {position:absolute;top:0;left:0;transform:translateX(-50%);color:#ffe29a;box-shadow:0 1px 3px #143f4b77;}
+.fs-target span {position:absolute;bottom:7px;left:0;transform:translateX(-50%);font-size:20px;background:#edd093;border:2px solid #6a5429;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:#543d1b;}
+.fs-won .fs-target span {background:#ffebaf;box-shadow:0 0 15px #ffe274;}
+.fs-miss {position:absolute;bottom:0;transform:translate(-50%,0);padding:0 5px;color:white;font-size:24px;font-weight:900;background:#78422e;border-radius:4px;}
+.fs-hand {display:none;position:absolute;z-index:5;pointer-events:none;bottom:8px;left:2%;transform:translateX(-50%);color:white;font:bold 34px/1 Georgia,serif;text-shadow:0 1px 2px #062c2b,1px -1px 2px #062c2b;-webkit-text-stroke:1px #184650;}
+.fs-guide:not(.fs-dragging):not(.fs-in-flight) .fs-hand {display:block;animation:fs-gesture 2.7s ease-in-out infinite;}
+@keyframes fs-gesture {0%,15%{left:2%;opacity:0}22%{left:2%;opacity:.95}70%,82%{left:25%;opacity:.95}96%,100%{left:25%;opacity:0}}
+.fs-meter {
+  position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  height:clamp(25px,4vw,35px);border:2px solid #453c2b;border-radius:6px;overflow:hidden;
+  background:#ffeabd;box-shadow:0 3px #655636;
+}
+.fs-meter i {position:relative;background:#fff0cc;display:block;border-right:1px solid #8b815f;min-width:0;}
+.fs-meter i:last-child {border-right:0;}
+.fs-meter .fs-alt-group {background:#e0d5b5;}
+.fs-meter .fs-boundary {border-right:3px solid #4e513b;}
+.fs-meter .fs-filled {background:repeating-linear-gradient(125deg,#69bfa6 0 5px,#79cfb4 5px 12px);}
+.fs-meter .fs-second {background:repeating-linear-gradient(55deg,#ffcf77 0 5px,#f5bd61 5px 12px);}
+.fs-meter .fs-preview {background:repeating-linear-gradient(135deg,#f9d78b 0 4px,#fff3c6 4px 10px);}
+.fs-scale {display:flex;align-items:center;justify-content:space-between;position:relative;margin-top:6px;min-height:20px;}
+.fs-scale span {font-size:12px;font-weight:850;background:#173e44ed;color:#fff3dc;border-radius:4px;padding:1px 5px;}
+.fs-scale span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%);}
+.fs-deck {display:grid;gap:9px;}
+.fs-sails {display:flex;gap:8px;flex-wrap:wrap;}
+.fs-sail,.fs-undo,.fs-next {
+  border:2px solid #47766c;border-radius:10px;font-weight:800;min-height:48px;
+  background:#e0f5d5;box-shadow:0 2px #42635e;color:#193f3c;line-height:1.15;padding:8px 12px;
+}
+.fs-sail {display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;}
+.fs-sail b {font-size:24px;}
+.fs-sail span {font-size:14px;}
+.fs-sail-4 {background:#d3eff2;border-color:#5c8890;}
+.fs-sail-6 {background:#ffdf9d;border-color:#aa8848;}
+.fs-sail[aria-pressed=true] {outline:3px solid #845d20;outline-offset:1px;}
+.fs-sail.fs-sampled::after {content:"✓";position:absolute;right:1px;top:-7px;background:#164d49;color:white;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:12px;}
+.fs-sail:disabled {cursor:default;opacity:.6;}
+.fs-status {font-size:clamp(14px,1.6vw,17px);font-weight:650;line-height:1.35;min-height:1.35em;}
+.fs-end {display:flex;align-items:center;gap:10px;justify-content:flex-start;flex-wrap:wrap;}
+.fs-end:has(> [hidden]:first-child + [hidden]:last-child){display:none;}
+.fs-undo {background:#fff9e8;font-size:15px;}
+.fs-next {background:#175f53;color:white;border-color:#155347;font-size:16px;}
+.fs-quiet *, .fs-quiet *::after {animation:none!important;transition:none!important;}
+.fs-quiet .viky-actor {background-position-x:var(--viky-still,0%);}
+.flight-school.fs-quiet .fs-hand {left:10%;}
+@media(prefers-reduced-motion:reduce) {.fs-hand{animation:none!important;left:10%;}}
+@media(max-width:650px){
+  .fs-head {gap:6px 10px;padding:6px 10px;}
+  .fs-head ol {order:3;flex-basis:100%;gap:16px;font-size:12px;}
+  .fs-head li {padding:0 0 2px;}
+  .fs-brief,.fs-deck {padding:10px 12px;}
+  .fs-sail {flex:1;min-width:0;padding:7px 5px;gap:4px}
+  .fs-sail span {font-size:13px;}
+  .fs-target b {font-size:12px;padding:3px 5px;}
+  .fs-origin {font-size:12px;}
+  .fs-rail-area {margin-inline:32px;}
+}
+@media(max-height:520px) and (min-width:651px){.fs-skyline{height:calc(var(--fs-pilot-size) + 32px)}.fs-brief,.fs-deck{padding-block:7px}.fs-deck{gap:5px}.fs-head{padding-block:3px}}
+
+.fs-ribbon {position:absolute;bottom:15px;height:7px;z-index:3;pointer-events:none;border-radius:99px;background:repeating-linear-gradient(120deg,#fff5bb 0 7px,#e5b55b 7px 13px);box-shadow:0 0 0 1px #745f3a}
+.fs-ribbon::after {content:"";position:absolute;right:0;top:50%;width:17px;height:17px;transform:translate(50%,-50%) rotate(45deg);border:3px solid #ffec9d;background:#1d5e66;box-shadow:0 0 0 1px #584b32}
+.fs-ribbon b {position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#143e43;color:#fff0bc;border-radius:6px;padding:1px 5px;font-size:13px}

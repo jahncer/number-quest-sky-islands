@@ -31,7 +31,7 @@ try {
 } catch {
   const fallback = document.createElement("a");
   fallback.className = "play-link";
-  fallback.href = "./math.html";
-  fallback.textContent = "Play Math · Sky Islands →";
+  fallback.href = "./cloudwing-rescue/";
+  fallback.textContent = "Play Math · Cloudwing Rescue →";
   list.replaceChildren(fallback);
 }
