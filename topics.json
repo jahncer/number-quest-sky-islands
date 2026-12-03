@@ -4,6 +4,7 @@
     "adventure": "Cloudwing Rescue",
     "description": "Fly as Viky with Kiwi by your side to rescue three cloudwings. Add fractions on the flight line to work out where the rescue net belongs.",
     "url": "./cloudwing-rescue/",
+    "workshop": "./expeditions.html?subject=math",
     "cover": "./viky-and-kiwi-dock.jpg"
   },
   {

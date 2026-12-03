@@ -1,0 +1,64 @@
+.wf-prop { box-sizing:border-box; width:min(100%,34rem); margin-inline:auto; padding:.75rem 1rem; background:linear-gradient(140deg,#194e56,#103039 80%); color:#fff9df; border:2px solid #dfb761; border-radius:1rem; box-shadow:0 4px 0 #593e23,0 9px 22px #10232b66; text-align:left; }
+.wf-label {display:block; color:#ffde8c; font-weight:850; margin:0 0 .5rem;}
+.wf-strip-box {padding:.3rem 0 0; }
+.wf-strip {display:grid; grid-template-columns:repeat(var(--cells),minmax(0,1fr)); position:relative; min-height:2.45rem; border:2px solid #e5c076; border-radius:.45rem; background:linear-gradient(#243a49,#142c37);}
+.wf-strip i {display:block; border-inline-end:1px solid #bbd3d2b0; min-width:0;}
+.wf-strip i:first-child {border-radius:.3rem 0 0 .3rem;}
+.wf-strip i:last-of-type {border:0; border-radius:0 .3rem .3rem 0;}
+.wf-strip .wf-filled {background:linear-gradient(to bottom,#97f8d4 8%,#44c5b4 12%,#168d89 90%); box-shadow:inset 0 -4px #127a79;}
+.wf-bread .wf-strip {background:#54382e;}
+.wf-bread .wf-filled {background:repeating-linear-gradient(125deg,transparent 0 7px,#bd7c3880 8px 10px,transparent 11px 18px),linear-gradient(#ffe0a0,#db9a53); box-shadow:inset 0 -4px #a76e39;}
+.wf-start,.wf-pin {position:absolute; left:clamp(0%,var(--at),100%); z-index:1; pointer-events:none;}
+.wf-start {border-inline-start:3px dashed white; top:-.17rem;bottom:-.15rem;filter:drop-shadow(0 0 1px #284454);}
+.wf-pin {width:0;height:0;transform:translateX(-50%);top:-.5rem;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid #ffbc42;}
+.wf-ends,.wf-tickets,.wf-keys,.wf-mats,.wf-pieces {display:flex;gap:.45rem;flex-wrap:wrap;}
+.wf-ends {justify-content:space-between; margin-top:.17rem; color:#f7ecd3;font-size:.78rem;}
+.wf-tickets {margin-top:.5rem;}
+.wf-tickets span {flex:1; background:#12373a; border:1px solid #72999a; border-radius:.45rem;padding:.4rem .55rem; font-size:.85rem;}
+.wf-tickets b {color:#ffe2a1;}
+.wf-readout,.wf-balance {font-size:.91rem;margin:.4rem 0 0;color:#fff5d9;}
+.wf-mats {margin-top:.55rem;}
+.wf-mat {flex:1;min-width:5rem;border-radius:1rem .65rem;padding:.45rem .6rem;border:2px solid #cf9c61;background:repeating-linear-gradient(0deg,#61442e 0 4px,#6a4b30 5px 7px);}
+.wf-mat b,.wf-mat small {display:block;color:#fff7df;}
+.wf-pieces {min-height:1.2rem; margin:.2rem 0;}
+.wf-pieces i {width:1.35rem;height:1.1rem;border-radius:45% 50% 30% 30%;background:linear-gradient(130deg,#ffdfa3,#da9454);border:1px solid #e3a961;}
+.wf-prompt {margin:.4rem 0;}
+.wf-key {box-sizing:border-box;min-height:2.5rem;min-width:2.6rem;padding:.35rem .7rem;border:1px solid #996932;border-radius:.65rem;background:#fff5d6;color:#17383c;font:inherit;font-weight:750;cursor:pointer;}
+.wf-key:focus-visible {outline:3px solid #007c9d;outline-offset:2px;}
+.wf-key[aria-pressed="true"] {outline:2px solid #f7c961;outline-offset:-3px;background:#205956;color:white;}
+.wf-key:disabled {opacity:.55;cursor:default;}
+.wf-ruler {display:grid;grid-template-columns:repeat(var(--marks),minmax(0,1fr));gap:1px;max-width:36rem;margin:.4rem 0;}
+.wf-ruler .wf-key {padding:.2rem 0; min-width:0;min-height:2.6rem; font-size:.88rem;border-radius:.2rem;}
+.wf-keys {margin:.4rem 0;}
+.wf-tankcells {display:grid;grid-template-columns:repeat(var(--cells),minmax(0,1fr));gap:.18rem;margin:.45rem 0;}
+.wf-tankcells .wf-key {background:#4fced3; min-width:0; font-size:1.2rem;color:#123942;}
+.wf-tankcells .wf-key[aria-pressed="true"] {background:#193739;color:white;}
+.wf-tankcells .wf-key:disabled {opacity:.8;}
+.wf-tankcells .wf-key:disabled[aria-label^="Empty"] {background:#233f49;color:#d4e0d8;}
+@media(max-width:450px) {.wf-prop{padding:.6rem;}.wf-keys{gap:.32rem}.wf-key{font-size:.9rem}.wf-ruler .wf-key{font-size:.76rem}}
+.wf-basket-row {display:flex;gap:.4rem;margin-top:.55rem}
+.wf-basket-row span {flex:1;text-align:center;border-radius:4px 4px 9px 9px;background:repeating-linear-gradient(0deg,#62482f 0 3px,#785d3b 3px 5px);border:2px solid #c99c66;color:#ffecb9;padding:.32rem}
+.wf-basket-row .has-piece {background:linear-gradient(#ffe1a0,#dba15b);color:#30271e}
+.wf-strip .wf-inflow {animation:wf-fill .55s ease-out both;transform-origin:left}
+.wf-strip .wf-outflow {animation:wf-drain .55s ease-out both}
+@keyframes wf-fill {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes wf-drain {from{background:#45c8b7}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.wf-strip .wf-inflow,.wf-strip .wf-outflow{animation:none}}
+.ws-game .ws-instrument:has(.wf-prop){padding:0;background:none;border:0;box-shadow:none}
+.wf-prop{max-width:100%;min-width:0}
+.ws-copperwing .wf-label{display:flex;align-items:center;gap:.6rem}
+.ws-copperwing .wf-label::before{content:"";flex:0 0 2.7rem;aspect-ratio:1;display:block;border:2px solid #e2b966;border-radius:50%;background:url(../guardians.jpg) 0 42%/300% auto no-repeat}
+.ws-game[data-won=true] .wf-pump .wf-label::before,.ws-game[data-won=true] .wf-bakery .wf-label::before{content:"✓ ";color:#b5ffe5}
+.ws-game .wf-ruler{width:min(100%,36rem);flex-basis:100%;min-width:0}
+.ws-game .wf-ruler .wf-key{padding:.2rem 0;min-width:0;margin:0}
+@media(max-width:450px){.wf-tickets{gap:.25rem}.wf-tickets span{padding:.32rem .4rem}.wf-mat b,.wf-mat small{font-size:.86rem}}
+@media(max-width:550px){.ws-game .wf-ruler{grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:3px}.ws-game .wf-ruler .wf-key{min-height:44px;font-size:.92rem}}
+.ws-game button.wf-mat{color:#fff7df;text-align:left;background:repeating-linear-gradient(0deg,#61442e 0 4px,#6a4b30 5px 7px);border:2px solid #cf9c61;box-shadow:0 2px 0 #3d2c22}
+.ws-game button.wf-mat .wf-mat-action{font-size:.72rem;letter-spacing:.01em;color:#ffe5a2}
+.ws-game button.wf-mat:disabled{opacity:.65}
+
+.wf-departure{position:relative;isolation:isolate;height:94px;margin:.4rem 0;border:2px solid #b49b67;border-radius:9px;overflow:hidden;background:linear-gradient(0deg,#26798a 0%,#3794a1 18%,transparent 21%),url(maker-wharf.webp) center 57%/cover}
+.wf-sailing-ferry{position:absolute;bottom:5%;left:59%;height:76%;width:31%;max-width:135px;background:url(ferry.webp) center bottom/contain no-repeat;animation:wf-sail 1.8s ease-out both}
+.wf-owl-flag{position:absolute;right:30%;top:0;border:2px solid #e8c779;border-radius:50%;height:40%;aspect-ratio:1;background:url(../guardians.jpg) 0 42%/300% auto}
+@keyframes wf-sail{from{left:8%}to{left:59%}}
+@media(prefers-reduced-motion:reduce){.wf-sailing-ferry{animation:none}}

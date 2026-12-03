@@ -85,3 +85,5 @@ a:focus-visible { outline: 3px solid #b34821; outline-offset: 4px; }
 .topic-list:has(.topic-card:nth-child(3)) .play-link{margin-top:auto}
 @media(max-width:840px){.topic-list:has(.topic-card:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.topic-list:has(.topic-card:nth-child(3)){grid-template-columns:1fr}.atlas-links{gap:.75rem}.atlas-links a{font-size:.85rem}}
+
+.math-adventures{display:flex;flex-direction:column;gap:4px}.math-adventures .topic-card{flex:1}.workshop-link{align-self:flex-start;padding:8px 12px;min-height:44px;font-weight:750;color:var(--green)}

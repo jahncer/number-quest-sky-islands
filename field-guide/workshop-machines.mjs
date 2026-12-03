@@ -1,0 +1,260 @@
+// The buttons also work with touch, a keyboard, or a single switch.
+function button(action, value, label, selected = false) {
+  return `<button type="button" data-move="${action}" data-value="${value}"${selected ? ' aria-pressed="true"' : ''}>${label}</button>`;
+}
+const miss = message => ({ wrong: true, message });
+const done = () => ({ won: true });
+const note = message => ({ message });
+const noop = () => ({});
+const kg = grams => (grams / 1000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') || '0';
+const choice = (options, action, selected, suffix = '') => options.map(value => button(action, value, value + suffix, value === selected)).join('');
+const heading = (name, prop) => `<section class="wm-prop" aria-label="${name}">${prop}</section>`;
+
+function placeLabels(label) {
+  const [whole, decimal = ''] = label.split('.');
+  return `<span class="wm-digits" aria-label="${label} kilograms, written to thousandths"><b>${whole}</b><span>.</span>${decimal.padEnd(3,'0').split('').map((n,i) => `<b class="${i >= decimal.length ? 'wm-zero' : ''}">${n}</b>`).join('')}</span>`;
+}
+function balance(pans, difference, aligned, reserved = -1) {
+  const angle = Math.sign(difference) * 6;
+  return heading('Dock balance', `<div class="wm-scale" data-tilt="${Math.sign(difference)}" style="--tip:${angle}deg">
+    <div class="wm-pans">${pans.map((weight,i) => `<div class="wm-pan wm-pan-${i} ${reserved===i?'wm-reserved':''}" style="--swing:${Math.sign(difference) * (i===0?-1:1)*6}px"><strong>${weight} kg</strong><i aria-hidden="true"></i></div>`).join('')}</div>
+    <div class="wm-beam"></div><div class="wm-pivot"></div></div>
+    ${aligned ? `<div class="wm-align"><span>kg · tenths · hundredths · thousandths</span>${pans.map((weight,i)=>`<div><small>${i?'Right':'Left'}</small>${placeLabels(weight)}</div>`).join('')}</div>` : ''}`);
+}
+function compareStop(kind, weights) {
+  const model = kind === 'model', gram = weights.map(x=>Math.round(Number(x)*1000));
+  const places=['tenths','hundredths','thousandths'];
+  const digits=weights.map(x=>x.split('.')[1].padEnd(3,'0'));
+  const decidingPlace=places.find((_,i)=>digits[0][i]!==digits[1][i]);
+  const winner = Math.sign(gram[1]-gram[0]) + 1; // left, tie, right
+  const labels = ['Left crate','Balance','Right crate'];
+  return {
+    kind, title:model?'Watch the dock scale':kind==='guided'?'Reserve a berth for the heavier crate':'Which crate gets the heavy berth?',
+    instruction:model?'Open the place-value shutters. Then release the scale to see what a zero at the end does.': 'Choose the heavier crate, or Balance if they match. Then release the scale to test your prediction.',
+    initial:()=>({aligned:false, prediction:null, tested:false, marked:false}),
+    view:s=>balance(weights,s.tested?gram[1]-gram[0]:0,s.aligned,s.prediction===0?0:s.prediction===2?1:-1)
+      .replace('class="wm-align"',`class="wm-align" data-mark="${s.marked ? decidingPlace : ''}"`),
+    controls(s) {
+      if(kind==='mission' && s.tested && s.prediction===winner) return '<span class="wm-why">Which place first breaks the tie?</span>'+places.map(k=>button('place',k,k[0].toUpperCase()+k.slice(1))).join('');
+      if(model) return s.aligned ? button('weigh','','Release the scale') : button('align','','Open place-value shutters');
+      return choiceCompare(s)+button('align','',s.aligned?'Close shutters':'Compare place values')+(s.prediction!==null?button('weigh','','Release the scale'):'');
+    },
+    act(s,a,v) {
+      if(a==='align'){s.aligned=!s.aligned;return note(s.aligned?'Line up the tenths, then compare hundredths and thousandths from left to right.':'Shutters closed.');}
+      if(!model && a==='reserve' && ['0','1','2'].includes(String(v))){s.prediction=Number(v);s.tested=false;return note('Prediction marked. Release the scale.');}
+      if(a==='weigh' && (model?s.aligned:s.prediction!==null)){
+        s.tested=true;
+        if(kind==='mission' && s.prediction===winner){s.aligned=true;return note('The heavier crate is on the lower pan. Read the aligned digits from left to right to stamp its shipping tag.');}
+        if(model||s.prediction===winner)return done();
+        s.aligned=true;return miss('See which pan dropped. Compare the first place where the aligned digits differ, then move your berth marker.');
+      }
+      if(a==='place' && kind==='mission' && s.tested && s.prediction===winner && places.includes(v)){
+        if(v!==decidingPlace)return miss('Start with tenths. Stop at the first place where the two crates have different digits.');
+        s.marked=true;return done();
+      }
+      return noop();
+    },
+    reward:model?'0.40 kg and 0.400 kg balance. Adding zeros to the right keeps the weight the same.':kind==='mission'?'Both crates have 5 tenths. At the hundredths place, 2 beats 0. The 0.52 kg crate takes the heavy berth.':`${weights[winner===0?0:1]} kg takes the heavy berth. The lower pan carries the heavier crate.`
+  };
+  function choiceCompare(s){ return labels.map((label,i)=>button('reserve',i,label,s.prediction===i)).join(''); }
+}
+function weighSum(kind, cargo, estimateOptions, weights) {
+  const model=kind==='model', total=cargo[0]+cargo[1], nearest=Math.round(total/1000);
+  return {
+    kind,title:model?'Balance a parcel load':'Weigh two parcels for the island',
+    instruction:model?'Viky has two parcels. Try a whole-kilogram estimate, then lower her bundles to see their exact weight.':'Estimate the combined weight to the nearest kilogram. Then build an exact counterweight until the scale balances.',
+    initial:()=>({estimate:null, weights:[], checked:false}),
+    view(s){
+      const sum=s.weights.reduce((a,x)=>a+x,0);
+      return balance([kg(total),kg(sum)],s.checked?sum-total:0,false).replace('<strong>'+kg(total)+' kg</strong>',`<strong>${kg(cargo[0])} + ${kg(cargo[1])} kg</strong>`);
+    },
+    controls(s){
+      if(s.estimate!==nearest)return choice(estimateOptions,'estimate',s.estimate,' kg');
+      if(model)return button('bundle','',s.weights.length?'Lower the last bundle':'Lower the whole kilograms');
+      return weights.map(g=>button('add',g,'+ '+kg(g)+' kg')).join('')+button('undo','','Lift last weight')+button('check','','Release the scale');
+    },
+    act(s,a,v){
+      if(a==='estimate' && estimateOptions.includes(Number(v))){s.estimate=Number(v);return s.estimate===nearest?note('Estimate marked. Load the other pan.'):miss(`Picture ${kg(cargo[0])} and ${kg(cargo[1])} on the same pan. Which whole kilogram is nearest their total?`);}
+      if(s.estimate!==nearest)return noop();
+      if(model && a==='bundle'){
+        if(!s.weights.length){s.weights.push(nearest*1000);s.checked=true;return note(`The first bundle weighs ${nearest} kg. The parcel pan is still lower.`);}
+        s.weights.push(total-nearest*1000);s.checked=true;return done();
+      }
+      if(model)return noop();
+      if(a==='add' && weights.includes(Number(v)) && s.weights.reduce((a,x)=>a+x,0)<total+1000){s.weights.push(Number(v));s.checked=false;return note('Counterweight loaded.');}
+      if(a==='undo'){s.weights.pop();s.checked=false;return note('Last weight lifted.');}
+      if(a==='check'){
+        s.checked=true;const sum=s.weights.reduce((a,x)=>a+x,0);return sum===total?done():miss(sum<total?'The parcel pan drops. Add weight to the other pan.':'The counterweights pull their pan down. Lift the last weight and try a smaller one.');
+      }return noop();
+    },
+    reward:`${kg(cargo[0])} + ${kg(cargo[1])} = ${kg(total)} kg. Both pans balance. The cargo label is ready.`
+  };
+}
+
+function lamps(name,n,goal,feedback) {
+  const count=Math.max(n,goal);
+  return `<div class="wm-tower"><b>${name} <strong>${n}</strong></b><div class="wm-windows" aria-hidden="true">${Array.from({length:count},(_,i)=>`<i class="${i<n?'wm-lit ':''}${feedback && i>=goal && i<n?'wm-extra':''}"></i>`).join('')}</div></div>`;
+}
+function towerStop(kind, east, west, bell) {
+  const model=kind==='model', guided=kind==='guided';
+  const start=model?0:guided?bell-1:0;
+  return {
+    kind,title:model?'Ring the two lighthouses':guided?'Light the next crossing':kind==='mission'?'Bring the night ferry home':'Open the new sea lane',
+    instruction:model?`One bell lights both shores. East adds ${east} lamps and West adds ${west}. Ring twice and watch each pair grow.`:
+      guided?`The ferry heard bell ${bell-1}. Advance each shore by one bundle, then send bell ${bell}.`:
+      `The ferry needs the signal for East ${east*bell}. Both towers start at zero. Build the matching pair and send one signal.`,
+    initial:()=>({east:start*east,west:start*west,bell:start,checked:false}),
+    view(s){
+      return heading('Harbor signal towers', `<div class="wm-sky">${lamps('East',s.east,s.checked?east*bell:s.east,s.checked)}<span class="wm-beacon" aria-hidden="true">✦</span>${lamps('West',s.west,s.checked?west*bell:s.west,s.checked)}</div>
+        <div class="wm-plate">Each bell · East +${east} · West +${west}</div>${model?`<div class="wm-pairs">Bell 0 · (0, 0)${s.bell>=1?`　1 · (${east}, ${west})`:''}${s.bell>=2?`　2 · (${east*2}, ${west*2})`:''}</div>`:''}`);
+    },
+    controls:s=>model?button('bell','','Ring bell '+(s.bell+1)):
+      button('east','',`Light ${east} East`)+button('west','',`Light ${west} West`)+button('un-east','','Undo East')+button('un-west','','Undo West')+button('send','','Send the signal'),
+    act(s,a){
+      if(model){if(a!=='bell')return noop();s.bell++;s.east+=east;s.west+=west;return s.bell===2?done():note(`One bell makes the pair (${east}, ${west}). Ring again.`);}
+      if(a==='send'){
+        s.checked=true;
+        if(s.east===east*bell && s.west===west*bell)return done();
+        const side=s.east!==east*bell?'East':'West',delta=side==='East'?s.east-east*bell:s.west-west*bell;
+        return miss(`${side} has ${Math.abs(delta)} ${delta>0?'extra':'unlit'} lamps for this crossing. Adjust that tower and send again.`);
+      }
+      const steps={east:['east',east],west:['west',west],'un-east':['east',-east],'un-west':['west',-west]};
+      if(!Object.hasOwn(steps,a))return noop();
+      const [side,step]=steps[a];s[side]=Math.max(0,Math.min((bell+2)*Math.abs(step),s[side]+step));s.checked=false;return note(`East ${s.east}, West ${s.west}.`);
+    },reward:model?`The second bell shows the pair (${2*east}, ${2*west}). Each pair comes from the same bell.`:`Both shores flash together! Bell ${bell} pairs East ${east*bell} with West ${west*bell}.`
+  };
+}
+
+function dockArray(rows, across, batches) {
+  const loaded=batches.reduce((sum,n)=>sum+n,0);
+  const bands=batches.map((n,i)=>`<span class="wm-band-${i%2}" style="width:${n/across*100}%"></span>`).join('');
+  const apples=Array.from({length:across},(_,i)=>`<i class="${i<loaded?'wm-apple':''}"></i>`).join('');
+  return heading('Orchard loading conveyor',`<div class="wm-manifest"><b>${rows} crates</b><span>${across} apples per crate</span></div>
+    <div class="wm-crate-close"><b>One crate</b><div>${apples}</div></div>
+    <div class="wm-array" style="--rows:${rows};--across:${across}" role="img" aria-label="${rows} crates each hold ${loaded} of ${across} apples">${Array.from({length:rows},()=>`<i>${bands}</i>`).join('')}</div>
+    <div class="wm-plate">${rows} × ${loaded} = ${rows*loaded} apples aboard</div>`);
+}
+function splitStack(kind,rows,across,a,b) {
+  const model=kind==='model';
+  return {
+    kind,title:model?'Watch the orchard belts':'Fill the apple crates',
+    instruction:model?`Each row is one crate with room for ${across} apples. Roll ${a} apples into every crate, then fill the empty spaces.`:
+      `Each of the ${rows} crates needs ${across} apples. Connect belts to add apples to every crate. Seal the crates when each row is full.`,
+    initial:()=>({batches:[]}),
+    view:s=>dockArray(rows,across,s.batches),
+    controls(s){
+      if(model)return button('belt',s.batches.length?b:a,`Roll in ${s.batches.length?b:a} per crate`);
+      return [a,b,4].map(v=>button('belt',v,`+${v} per crate`)).join('')+button('undo','','Reverse last belt')+button('seal','','Seal the crates');
+    },
+    act(s,action,v) {
+      const loaded=s.batches.reduce((n,x)=>n+x,0);
+      if(!model && action==='undo'){s.batches.pop();return note('Last belt reversed.');}
+      if(!model && action==='seal')return loaded===across?done():miss(`Each crate still has ${across-loaded} empty spaces. Fill them before sealing.`);
+      if(action!=='belt')return noop();
+      const amt=Number(v);if(model?amt!==(s.batches.length?b:a):![a,b,4].includes(amt))return noop();
+      if(loaded+amt>across)return miss(`Only ${across-loaded} spaces are open in each crate. Try a smaller belt or reverse one.`);
+      s.batches.push(amt);return model && loaded+amt===across?done():note(`${rows} crates each gained ${amt} apples. This belt added ${rows*amt}.`);
+    },reward:s=>`${s.batches.map(n=>rows*n).join(' + ')} = ${rows*across}. All ${rows} crates carry ${across} apples each.`
+  };
+}
+function looseBin(apples) {
+  const pieces=Array.from({length:apples},()=>'<i class="wm-apple"></i>').join('');
+  return `<div class="wm-crate-close wm-loose-bin"><b>Loose-apple bin</b><div aria-hidden="true">${pieces}</div><strong>${apples} loose</strong></div>`;
+}
+
+function remainderExample() {
+  const crate='<div aria-hidden="true">'+Array.from({length:5},()=>'<i class="wm-apple"></i>').join('')+'</div>';
+  return `<div class="wm-bin-example"><b>Kiwi’s small example</b><div class="wm-crate-close">${crate}${crate}<div aria-hidden="true"><i class="wm-apple"></i><i class="wm-apple"></i></div></div><small>12 apples · 5 per crate → 2 full crates and 2 loose. Two apples cannot fill another crate.</small></div>`;
+}
+
+function shipCrates(kind, total, size) {
+  const model=kind==='model';
+  const full=Math.floor(total/size), remainder=total%size;
+  const tools=model?[10,2]:[20,10,5,2,1];
+  const plans=kind==='mission'?[20,24,42]:remainder?[25,26,27]:[24,26,36];
+  const stamps=[0,remainder,size-remainder,size];
+  const count=s=>s.stacks.reduce((sum,n)=>sum+n,0);
+  const unassigned=s=>total-count(s)*size-(s.loose||0);
+  const stampControls=()=>choice(stamps,'stamp',null,' loose');
+  return {
+    kind,title:model?'Watch the crate lift':kind==='mission'?'Load the orchard ferry':remainder?'Ship full crates and save the loose apples':'Pack the market return',
+    instruction:model?`Each crate holds ${size} apples. Lift 10 full crates and look at the apples left for the last lift.`:
+      remainder?`Viky has ${total} apples. Predict how many full crates of ${size} she can ship and how many apples will stay loose. Then test your shipping label.`:
+      `There are ${total} apples. Each crate holds ${size}. Predict the crate count, then use the lift to pack every apple. Send the ferry with a matching shipping label.`,
+    initial:()=>({stacks:[],plan:null,...(remainder?{loose:0,stamp:null,firstStamp:null}:{})}),
+    view(s){
+      const n=count(s);
+      const stacks=s.stacks.map(k=>`<span class="wm-stack" title="${k} crates carry ${k*size} apples">${Array.from({length:k},()=>'<i></i>').join('')}<b>${k} crates</b></span>`).join('');
+      return heading('Orchard freight lift',`<div class="wm-manifest"><b>${unassigned(s)} ${remainder?'unpacked apples':'apples on dock'}</b><span>${size} apples per crate</span></div>
+        ${remainder && s.firstStamp===null?remainderExample():''}<div class="wm-conveyor"><div class="wm-pallets" aria-label="${n} full crates">${stacks||'<small>Empty deck</small>'}</div></div>
+        ${remainder?looseBin(s.loose):''}<div class="wm-plate">${n} full crates · ${n*size} apples aboard${s.plan===null?'':' · Label: '+s.plan+' crates'}${remainder&&s.stamp!==null?', '+s.stamp+' loose':''}</div>`);
+    },
+    controls(s){
+      if(!model && s.plan===null)return choice(plans,'plan',null,' crates');
+      if(remainder && s.stamp===null)return stampControls();
+      if(!model && count(s)===full && s.plan!==full)return button('revise','','Fix the crate label');
+      if(model)return button('load',s.stacks.length?2:10,`Lift ${s.stacks.length?2:10} full crates`);
+      const fullLoads=tools.map(x=>button('load',x,`Lift ${x}`)).join('')+button('undo','','Unload last lift');
+      const binTools=remainder?button('loose',1,'Move 1 apple to bin')+(s.loose?button('unbin',1,'Take 1 out of bin'):''):'';
+      const relabel=remainder && count(s)===full && s.loose===remainder && s.stamp!==remainder?button('retag','','Fix the loose-apple label'):'';
+      return fullLoads+binTools+relabel+button('send','','Send the ferry');
+    },
+    act(s,action,value){
+      const n=Number(value);
+      if(!model && action==='plan' && s.plan===null && plans.includes(n)){
+        s.plan=n;return note(remainder && s.stamp===null?'Now predict how many apples will be left after filling all possible crates.':'Shipping label attached. Use the lift to test your plan.');
+      }
+      if(!model && action==='revise' && count(s)===full){
+        s.plan=null;return miss('Compare the full crates aboard with your crate label. Your cargo stays packed.');
+      }
+      if(!model && s.plan===null)return noop();
+      if(remainder && action==='stamp' && s.stamp===null && stamps.includes(n)){
+        s.stamp=n;s.firstStamp??=n;return note('Label attached. Pack full crates and move extra apples into the loose-apple bin.');
+      }
+      if(remainder && s.stamp===null)return noop();
+      if(remainder && action==='retag' && count(s)===full && s.loose===remainder){
+        s.stamp=null;return miss('The bin stays packed. Count its apples and correct the loose-apple label.');
+      }
+      if(remainder && action==='loose' && n===1){
+        if(!unassigned(s))return miss('Every apple is already in a crate or the bin.');
+        if(s.loose===size)return miss('There are enough apples in this bin to fill a crate. Move some back to the dock.');
+        s.loose++;return note('One apple rolled into the loose-apple bin.');
+      }
+      if(remainder && action==='unbin' && n===1){
+        if(!s.loose)return noop();
+        s.loose--;return note('One apple is back on the dock.');
+      }
+      if(!model && action==='undo'){s.stacks.pop();return note('The last lift is back on the dock.');}
+      if(!model && action==='send'){
+        if(remainder && s.loose>=size)return miss('The bin has enough apples for another full crate. Take those apples out and load a crate.');
+        if(count(s)!==full)return miss(`Pack every full crate you can. ${unassigned(s)} apples are still unpacked.`);
+        if(s.plan!==full)return miss('The shipping label must match the crates aboard.');
+        if(remainder && unassigned(s)>0)return miss(`The full crates fit. Move the ${unassigned(s)} unpacked apples to the loose-apple bin.`);
+        if(remainder && (s.stamp!==remainder || s.loose!==remainder))return miss('Count the loose apples. The loose-apple label needs to match the bin.');
+        return done();
+      }
+      if(action!=='load'||!tools.includes(n)||(model&&n!==(s.stacks.length?2:10)))return noop();
+      const left=unassigned(s);
+      if(n*size>left)return miss(`This lift needs ${n*size} apples. The dock has ${left}. ${remainder&&left<size?'Fewer than a full crate? Use the loose-apple bin.':'Choose fewer crates.'}`);
+      s.stacks.push(n);
+      return model&&count(s)===full?done():note(`${n} crates took ${n*size} apples. ${left-n*size} apples remain.`);
+    },
+    reward:s=>remainder?`${count(s)} full crates carry ${count(s)*size} apples. The crew keeps ${s.loose} loose. ${count(s)} × ${size} + ${s.loose} = ${total}.`:
+      `${total} ÷ ${size} = ${count(s)} full crates. All ${total} apples are on the ferry!`
+  };
+}
+
+export const machines = {
+  decimal:{title:'The Scale Keeper',stops:[
+    compareStop('model',['0.40','0.400']),compareStop('guided',['0.405','0.40']),
+    compareStop('mission',['0.507','0.52']),weighSum('model',[1200,900],[1,2,3],[]),
+    weighSum('transfer',[1250,800],[1,2,3],[1000,100,50,10])
+  ]},
+  rules:{title:'The Two Signal Towers',stops:[
+    towerStop('model',2,4,2),towerStop('guided',2,4,3),towerStop('mission',2,4,4),towerStop('transfer',2,6,3)
+  ]},
+  orders:{title:'The Quartermaster’s Order',stops:[
+    splitStack('model',3,12,10,2),splitStack('guided',24,16,10,6),
+    shipCrates('model',144,12),shipCrates('mission',432,18),shipCrates('transfer',364,14),shipCrates('transfer',367,14)
+  ]}
+};

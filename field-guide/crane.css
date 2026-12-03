@@ -1,0 +1,67 @@
+.game-world .guide.expedition:has(.cr-game){width:min(910px,calc(100% - 30px));margin:14px auto 40px}
+.cr-game{color:#fff3d5;font-family:"Avenir Next",system-ui,sans-serif}
+.cr-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 3px 12px}
+.cr-header small,.cr-phase{font-size:.73rem;letter-spacing:.12em;font-weight:850;text-transform:uppercase}
+.cr-header small{color:#a9d6c9}.cr-header h1{font-size:clamp(1.75rem,5vw,2.9rem);line-height:1.08;color:#fff4d5;margin:0;letter-spacing:-.045em}
+.cr-map,.cr-link{font-weight:750;text-underline-offset:3px}.cr-map{color:#e2f4e9;white-space:nowrap}.cr-link{color:#174d4c;padding:8px}
+.cr-cabinet{border:2px solid #c7a367;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #091e27;background:#fdf0cb}
+.cr-scene{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2.56;min-height:232px;background:linear-gradient(0deg,#21425733,transparent 60%),url("maker-wharf.webp") center 49%/cover}
+.cr-water{position:absolute;inset:72% 0 0;background:repeating-linear-gradient(175deg,#ffffff00 0 11px,#c9fff637 12px 13px,#ffffff00 16px 36px),linear-gradient(#5db9bb,#2e8290 78%,#286d77);border-top:2px solid #c3efdf}
+.cr-pier{position:absolute;left:-4%;bottom:11%;width:47%;height:22%;transform:skewY(-4deg);background:repeating-linear-gradient(0deg,#b87d48 0 7px,#d5a76f 8px 11px,#936735 12px 13px);border:3px solid #765034;border-radius:5px;box-shadow:0 10px #714b31,0 14px #503c2f}
+.cr-pier:before,.cr-pier:after{content:"";position:absolute;top:100%;height:60%;width:4%;background:#805638;border-right:3px solid #483c2d}.cr-pier:before{left:20%}.cr-pier:after{right:10%}
+.cr-location,.cr-caption{position:absolute;z-index:6;background:#123f42f2;color:#fff4d7;font-size:clamp(.72rem,1.8vw,.94rem);font-weight:800;padding:4px 10px;border:1px solid #debd79;border-radius:7px;pointer-events:none}
+.cr-location{top:10px;left:12px}.cr-caption{right:9px;bottom:8px}
+.cr-gantry{position:absolute;left:35%;top:6%;width:38%;height:73%;pointer-events:none}
+.cr-gantry i{position:absolute;left:0;width:5%;top:0;bottom:0;background:linear-gradient(90deg,#694c36,#daa75d 35%,#986736);border:1px solid #634831}
+.cr-gantry b{position:absolute;inset:0 0 auto -3%;height:7%;border:2px solid #6b4a31;background:repeating-linear-gradient(98deg,#ad7b47 0 11%,#d5a260 12% 15%,#b18454 16% 25%);box-shadow:0 3px #704c30}
+.cr-gantry:before{content:"";position:absolute;left:2%;top:28%;width:32%;height:5%;background:#b5834e;border:1px solid #684b31;transform:rotate(-36deg);transform-origin:left}
+.cr-gantry span{position:absolute;right:3%;top:5%;width:4px;height:32%;background:repeating-linear-gradient(130deg,#684a30 0 2px,#caae70 3px 5px);transform-origin:50% 0}
+.cr-gantry span:after{content:"";position:absolute;bottom:-8px;left:-4px;width:11px;height:13px;border:4px solid #3a4c4c;border-top:0;border-radius:0 0 8px 8px}
+.cr-operator,.cr-kitten{position:absolute;bottom:20%;width:24%;left:8%;z-index:2;pointer-events:none}.cr-kitten{width:13%;left:2.2%;bottom:18%}.cr-operator .actor,.cr-kitten .actor{filter:drop-shadow(1px 3px 1px #27392c66)}
+.cr-console{position:absolute;bottom:22%;left:28%;width:6%;height:15%;border:3px solid #79532b;border-radius:4px;background:linear-gradient(110deg,#dda85e,#987043);z-index:2;transform:skewY(-4deg)}
+.cr-console i{position:absolute;bottom:94%;left:22%;height:80%;width:5px;background:#574c48;transform:rotate(-23deg);transform-origin:bottom}.cr-console i:after{content:"";position:absolute;left:-4px;top:-2px;width:12px;height:12px;border-radius:50%;background:#cb6f44;border:1px solid #67432c}
+.cr-scene[data-motion=work]{--row:25%;--viky-strip:viky-work;--period:.65s;--repeat:1}.cr-scene[data-motion=work] .cr-kitten{--row:0%;--viky-strip:viky-idle}
+@keyframes viky-work{0%,100%{background-position-x:0%}24%,70%{background-position-x:33.3333%}}
+.cr-scene[data-motion=work] .cr-console i{animation:cr-lever .68s ease both}.cr-scene[data-motion=work] .cr-gantry span{animation:cr-winch .7s ease both}
+@keyframes cr-lever{45%{transform:rotate(-48deg)}}@keyframes cr-winch{50%{transform:scaleY(1.5)}}
+.cr-vessel{position:absolute;right:3%;bottom:6%;height:85%;aspect-ratio:330/257;max-width:61%;pointer-events:none}
+.cr-barge{position:absolute;inset:70% 1% 6%;border:3px solid #543e2c;border-radius:5% 14% 40% 35% / 12% 16% 67% 64%;background:linear-gradient(#ebbd78 0 19%,#8b643f 20% 27%,#245054 29% 62%,#e5c58f 64% 69%,#2f5153 71%);box-shadow:0 5px 3px #17586699}
+.cr-tug{position:absolute;right:-7%;bottom:15%;width:32%;height:38%;background:url("ferry.webp") center bottom/contain no-repeat}
+.cr-diagram{position:absolute;width:100%;height:100%;inset:0;overflow:visible;pointer-events:none}.cr-guide{stroke:#f7edce;stroke-width:1.8;stroke-dasharray:5 4;paint-order:stroke;filter:drop-shadow(0 1px 1px #4b463a)}.cr-floor{stroke:#806741;stroke-width:2;fill:#ffe7b6}
+.cr-cube polygon{stroke:#514c3b;stroke-width:1.7;stroke-linejoin:round}.cr-hit{pointer-events:all;fill:transparent;cursor:pointer}
+.cr-arriving{animation:cr-drop .65s ease-out both}@keyframes cr-drop{0%,20%{transform:translateY(-42px);opacity:.3}78%{transform:translateY(1px);opacity:1}100%{transform:translateY(0)}}
+.cr-sailing .cr-vessel{animation:cr-sail 1.7s ease-in-out both}@keyframes cr-sail{0%,25%{transform:translateX(0)}70%{transform:translate(9%,-2%)}100%{transform:translate(12%,0)}}
+.cr-topdeck{position:absolute;right:4%;bottom:15%;width:min(51%,320px);padding:7px 12px 10px;border:2px solid #9c7847;border-radius:10px;background:#f9edcc;color:#213f3e;text-align:center;box-shadow:0 3px 0 #554734}.cr-topdeck b{font-size:.9rem}.cr-topdeck>div{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:2px}
+.cr-game button.cr-square{height:clamp(34px,5vw,48px);min-height:0;padding:0;border-radius:3px;border:1px solid #987d4f;color:#5b513a;background:#f9e3b9}.cr-game button.cr-square[data-full=true]{background:#6ba99a;color:#173e37}
+.cr-desk{background:linear-gradient(110deg,#fff5d7,#f9ebc7);color:#193e42;padding:clamp(13px,2vw,22px);border-top:2px solid #af915a}.cr-desk h2{margin:3px 0 5px;color:#173e40;font-size:clamp(1.35rem,3vw,1.93rem);line-height:1.12}
+.cr-phase{color:#5c5a3b;margin:0}.cr-instruction{font-size:clamp(.95rem,2vw,1.08rem);line-height:1.4;max-width:76ch}
+.cr-actions,.cr-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cr-actions{margin-top:11px}.cr-game button{font:inherit;font-weight:730;min-height:44px;padding:7px 13px;border-radius:9px;border:1px solid #8e8965;background:#fff8e6;color:#1b4544;cursor:pointer}.cr-game button:disabled{opacity:.5;cursor:default}.cr-game button:focus-visible,.cr-game a:focus-visible{outline:3px solid #da722a;outline-offset:2px}
+.cr-game button.cr-primary,.cr-game button.cr-order,.cr-game button[aria-pressed=true]{background:#195952;border-color:#195952;color:#fff7de;box-shadow:0 3px #123e3c}
+.cr-game button.cr-tray{touch-action:none;min-width:68px;font-size:1.15rem;border-bottom-width:3px;cursor:grab}
+.cr-tools{margin:9px 2px}.cr-tools button{background:#1d454c;color:#eef5e6;border-color:#577978;font-size:.91rem}
+.cr-inventory,.cr-message{margin:.65rem 0 0;font-weight:650}.cr-message{border-left:4px solid #a36d19;padding:6px 10px;background:#fff8e4}
+@media(max-width:520px){.game-world .guide.expedition:has(.cr-game){width:calc(100% - 16px);margin-top:8px}.cr-header small{font-size:.61rem}.cr-map{font-size:.78rem}.cr-scene{min-height:214px}.cr-operator{width:31%;left:3%;bottom:21%}.cr-kitten{width:16%;left:0}.cr-topdeck{right:1%;width:60%;padding:5px}.cr-cabinet{border-radius:12px}.cr-tray,.cr-actions button{font-size:.94rem}.cr-caption{font-size:.68rem}}
+@media(prefers-reduced-motion:reduce){.cr-game *,.cr-game *::before,.cr-game *::after{animation:none!important;transition:none!important}.cr-game .actor{background-position-x:var(--viky-still,0%)}}
+.cr-scene{width:100%}
+.cr-water{background:repeating-linear-gradient(174deg,transparent 0 15px,#c9fff62e 16px 17px,transparent 19px 31px),linear-gradient(176deg,#84d8d0 0%,#3195a0 34%,#246777 75%,#1f586a)}
+.cr-pier{background:repeating-linear-gradient(176deg,#e2b87c26 0 2px,transparent 3px 9px),repeating-linear-gradient(0deg,#a47755 0 2px,#cda16a 3px 9px,#b58c5b 10px 11px,#765138 12px 13px)}
+.cr-tug{right:65%;bottom:13%;width:40%;height:37%}
+@media(max-width:520px){.cr-scene{aspect-ratio:1.85}.cr-vessel{right:4%}.cr-operator{width:26%;bottom:19%;left:7%}.cr-kitten{width:14%;left:1.5%}.cr-caption{max-width:65%;text-align:right}}
+.cr-operator .cr-console{left:93%;bottom:1%;width:16%;height:24%}
+.cr-operator .cr-console i{bottom:98%;left:48%;height:79%;transform:rotate(-13deg)}
+.cr-scene[data-motion=work] .cr-operator .actor{--row:50%;animation:cr-work-pose .77s steps(1,end) both;transform:translate(9%,21%) scale(1.2)}
+@keyframes cr-work-pose{0%,100%{background-position-x:33.333333%}}
+.cr-scene[data-motion=work] .cr-console i{animation:cr-pull .72s ease-in-out both}
+@keyframes cr-pull{0%,100%{transform:rotate(-13deg)}35%,65%{transform:rotate(-39deg)}}
+.cr-sling{fill:#f4cb7d;stroke:#483a2c;stroke-width:1.9;pointer-events:none;animation:cr-sling .68s both}.cr-sling path{fill:none}
+@keyframes cr-sling{0%,20%{transform:translateY(-42px);opacity:1}78%{transform:translateY(1px);opacity:1}99%{transform:translateY(0);opacity:1}100%{opacity:0}}
+.cr-wake{position:absolute;bottom:6%;left:0;width:33%;height:6%;border-bottom:4px solid #e5fff6;border-radius:60%;opacity:0}
+.cr-sailing .cr-wake{animation:cr-wake 2s ease-out both}@keyframes cr-wake{0%,25%{opacity:0;transform:scaleX(.35)}70%{opacity:1}100%{opacity:.5;transform:translateX(-50%) scaleX(1.3)}}
+.cr-target .cr-hit,.cr-target .cr-square{stroke:#fff4a7;stroke-width:3;fill:#a8ffe866}
+.cr-drag-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-115%);background:#fff2bd;color:#194840;padding:5px 10px;border:2px solid #73572c;border-radius:6px;font-weight:800}
+@media(prefers-reduced-motion:reduce){.cr-sling{display:none}.cr-scene[data-motion=work] .cr-operator .actor{background-position-x:33.333333%}}
+/* The reaching cel puts the extended glove just above the idle handle.
+   Keep the grip and pivot in the operator's coordinates at every viewport. */
+.cr-operator .cr-console{height:31.5%;left:94%}
+.cr-operator .cr-console i{height:64%;transform:rotate(-14deg)}
+@keyframes cr-pull{0%,100%{transform:rotate(-14deg)}35%,65%{transform:rotate(-23deg)}}

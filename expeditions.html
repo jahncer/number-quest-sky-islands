@@ -31,7 +31,18 @@
         }
       }
     </script>
-    <script type="module" src="./field-guide/expeditions.mjs?v=panel-2"></script>
+    <script type="module">
+      import { isWorkshopRoute } from "./field-guide/workshop-navigation.mjs";
+      if (isWorkshopRoute(new URLSearchParams(location.search))) {
+        for (const file of ["cloudwing-rescue/characters.css", "field-guide/crane.css", "field-guide/workshop.css", "field-guide/workshop-machines.css", "field-guide/workshop-fractions.css"]) {
+          const sheet = document.createElement("link");
+          sheet.rel = "stylesheet";
+          sheet.href = "./" + file;
+          document.head.append(sheet);
+        }
+        await import("./field-guide/workshop-entry.mjs");
+      } else await import("./field-guide/expeditions.mjs?v=panel-2");
+    </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>
     <link rel="stylesheet" href="./site-menu.css" />
   </head>

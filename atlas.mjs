@@ -5,12 +5,15 @@ mountSiteMenu();
 const list = document.querySelector("#topic-list");
 const template = document.querySelector("#topic-card");
 
-function topicCard(topic) {
+function topicCard(topic, index) {
   const card = template.content.firstElementChild.cloneNode(true);
   card.href = topic.url;
   card.setAttribute("aria-label", `${topic.topic} — Play ${topic.adventure}`);
   card.querySelector(".topic-title").textContent = topic.topic;
-  card.querySelector(".topic-description").textContent = topic.description;
+  const description = card.querySelector(".topic-description");
+  description.id = "topic-description-" + index;
+  description.textContent = topic.description;
+  card.setAttribute("aria-describedby", description.id);
   card.querySelector(".play-label").textContent = `Play ${topic.adventure}`;
   card.querySelector(".landscape").src = topic.cover;
   if (topic.character) {
@@ -19,6 +22,16 @@ function topicCard(topic) {
     character.alt = "";
     character.src = topic.character;
     card.querySelector(".card-art").append(character);
+  }
+  if (topic.workshop) {
+    const group = document.createElement("div");
+    group.className = "math-adventures";
+    const workshop = document.createElement("a");
+    workshop.className = "workshop-link";
+    workshop.href = topic.workshop;
+    workshop.textContent = "Explore Cargo Workshop →";
+    group.append(card, workshop);
+    return group;
   }
   return card;
 }
