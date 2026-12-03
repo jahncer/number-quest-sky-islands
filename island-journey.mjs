@@ -114,7 +114,7 @@ export async function openMission(m,practice){
     descriptor={...descriptor,allowSkipExample:false,stops:descriptor.stops.map((stop,index)=>({
       ...stop,nextLabel:descriptor.stops[index+1]?.title
     }))};
-    host=(await import("./field-guide/workshop-host.mjs?v=first-play-3")).mountWorkshop;
+    host=(await import("./field-guide/workshop-host.mjs?v=first-play-4")).mountWorkshop;
   }
   let session;
   function enter(){

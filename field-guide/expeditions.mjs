@@ -58,7 +58,7 @@ if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
     worldKey==="geography" ? (await import("./geography-games.mjs?v=first-play-3")).geographyGames :
     (await import("./field-studios.mjs?v=first-play-3")).humanitiesScience;
   fieldGame=catalog[studioKey];
-  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=first-play-3");
+  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=first-play-4");
 }
 let rehearsal = {},
   demo = {},

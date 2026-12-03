@@ -76,7 +76,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((practice?"Guardian practice · ":"")+(stop.label || labels[stop.kind]))+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
       '<h2 tabindex="-1">'+esc(stop.title)+'</h2>'+(done?'':'<p>'+esc(goal)+'</p>')+'</div>'+
       '<div class="ws-scene" data-motion="'+motion+'"><div class="ws-crew" aria-hidden="true"><i class="ws-platform"></i><span class="ws-viky"><span class="actor viky-actor"></span></span><span class="ws-kiwi"><span class="actor kiwi-actor"></span></span></div>'+
-      '<div class="ws-instrument">'+stop.view(v.board,{id,title:game.title})+'</div></div>'+
+      '<div class="ws-instrument">'+stop.view(v.board,stop.frameCount ? {id,title:game.title} : undefined)+'</div></div>'+
       '<div class="ws-desk">'+(v.message&&!done&&!stop.inlineFeedback?'<p class="ws-response">'+esc(v.message)+'</p>':"")+
       (done?'<p class="ws-reward" tabindex="-1">'+esc(reward||v.message||"Delivery complete!")+'</p>':"")+
       '<div class="ws-controls">'+action+'</div></div></section><div class="ws-tools">'+extra+'</div></div>';
