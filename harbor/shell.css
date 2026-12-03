@@ -1,0 +1,62 @@
+.harbor-mission {
+  --cream: #fff5d9;
+  --ink: #173a39;
+  --green: #156553;
+  --gold: #cfad6a;
+  min-width: 0;
+  color: var(--ink);
+  color-scheme: light;
+  font: 17px/1.42 ui-rounded, "Avenir Next", Avenir, system-ui, sans-serif;
+}
+:where(.harbor-mission, .harbor-mission *, .harbor-mission *::before, .harbor-mission *::after) {
+  box-sizing: border-box;
+}
+.harbor-mission :where(h2, h3) { font-family: inherit; color: inherit; }
+.harbor-mission :where(button) {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  touch-action: manipulation;
+}
+.harbor-mission button:disabled { cursor: default; }
+.harbor-mission :focus-visible { outline: 3px solid #ffbd34; outline-offset: 3px; }
+.harbor-mission .console :focus-visible { outline-color: #865308; }
+.harbor-mission [hidden] { display: none !important; }
+:where(.harbor-mission) .game-board {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  border-radius: 17px;
+  background: #fff5dc;
+  color: var(--ink);
+  box-shadow: 0 6px #0b2229, 0 14px 38px #041c253d;
+}
+:where(.harbor-mission) .scene { position: relative; isolation: isolate; overflow: hidden; }
+:where(.harbor-mission) .console {
+  color: var(--ink);
+  background: linear-gradient(#fff5d9, #faeac2);
+  padding: clamp(13px, 2.6vw, 23px);
+  border-top: 2px solid var(--gold);
+}
+:where(.harbor-mission) .console h2 {
+  margin: 0;
+  font-size: clamp(22px, 3.1vw, 31px);
+  line-height: 1.17;
+  letter-spacing: -.038em;
+}
+:where(.harbor-mission) .console p { margin: .36em 0 .65em; }
+:where(.harbor-mission) :is(.primary, .secondary, .quiet-link, .actions button, .choices button, .result-actions button) {
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 9px 14px;
+  line-height: 1.22;
+  font-weight: 720;
+}
+:where(.harbor-mission) button.primary { background: var(--green); color: #fff8e3; border: 1px solid #104d43; box-shadow: 0 3px #0c463d; }
+:where(.harbor-mission) .primary:hover:not(:disabled) { background: #0f594a; }
+:where(.harbor-mission) button.secondary { color: #214641; border: 1px solid #928c6a; background: #fffbef; text-decoration: none; }
+:where(.harbor-mission) .quiet-link { color: #255b50; background: transparent; border: 1px solid transparent; text-decoration: underline; text-underline-offset: .2em; }
+:where(.harbor-mission) :is(.primary,.secondary):disabled { opacity: .55; box-shadow: none; }
+:where(.harbor-mission) :is(.choices,.actions,.result-actions) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+:where(.harbor-mission) .result-actions { justify-content: flex-end; }

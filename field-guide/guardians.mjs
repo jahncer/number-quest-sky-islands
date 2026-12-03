@@ -1,4 +1,4 @@
-import { subjects } from "./library.mjs?v=panel-1";
+import { subjects } from "./library.mjs?v=mission-purpose-1";
 import { button, esc, link, url } from "./ui.mjs";
 import { outcomeScene } from "./outcomes.mjs?v=panel-1";
 

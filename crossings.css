@@ -36,6 +36,16 @@
 }
 .cx-board::before { left: 7%; }
 .cx-board::after { right: 7%; }
+.cx-board.cx-counted {
+  border: 2px solid #275e4d; background: #c4edcc; color: #153e33;
+  box-shadow: inset 0 -4px #8dc49f;
+}
+.cx-count-stamp { position: absolute; top: 0; right: 6%; font-size: .77rem; }
+.cx-count-next {
+  min-height: 44px; margin-top: .4rem; padding: .35rem .85rem; border: 1px solid #52796e;
+  border-radius: 8px; background: #f5fcf7; color: #174e47; font: inherit; font-weight: 750; cursor: pointer;
+}
+.cx-count-next:focus-visible { outline: 3px solid #175d72; outline-offset: 2px; }
 .cx-gap { background: #233e42; border: 2px dashed #ffe4a2; border-radius: 6px; color: white; }
 .cx-gap:hover, .cx-gap:focus-visible { background: #155b57; }
 .cx-gap:focus-visible { outline: 3px solid white; outline-offset: -5px; }

@@ -1,7 +1,7 @@
-// Five dock jobs use the original Cloud Clues quantities in Pip’s mail delivery.
+// Five dock jobs use the original Cloud Clues quantities in Viky’s mail delivery.
 const jobs = [
   { id: "tank", title: "Fuel the mail boat", clue: "One tap of the big pump moves ten hundredths. How many big taps make thirty hundredths?" },
-  { id: "stamps", title: "Pack the stamp pouch", clue: "Count the stamp packs in fours. For the loose stamps, Pip gets one of three equal piles." },
+  { id: "stamps", title: "Pack the stamp pouch", clue: "Count the stamp packs in fours. For the loose stamps, Viky gets one of three equal piles." },
   { id: "depots", title: "Sort the sky mail", clue: "Ten equal shares of 5,000 are 500 each. Split a depot’s share into ten equal crates next." },
   { id: "beacon", title: "Call the closest tower", clue: "The halfway mark is 4.5. From the flare, which tower is a shorter trip?" },
   { id: "winds", title: "Catch the longest tailwind", clue: "Both routes have the same full length. The guide marks split each route into fifteenths. Count the filled spaces." }
@@ -18,18 +18,18 @@ export function createCargoState(config) {
 }
 
 const stampLegs = [
-  { goal: "Pip has six packs of four stamps. Tap the number of stamps in the packs.", choices: [10, 24, 6], answer: 24,
+  { goal: "Viky has six packs of four stamps. Tap the number of stamps in the packs.", choices: [10, 24, 6], answer: 24,
     miss: "Count four stamps in each pack. The dots show six equal groups.", hit: "All 24 packed stamps are aboard." },
-  { goal: "Share 12 loose stamps equally among three couriers. Tap how many Pip gets.", choices: [9, 36, 4], answer: 4,
-    miss: "Pip takes one row of stamps. The other two rows go to the other couriers.", hit: "Pip’s share adds 4 loose stamps." },
-  { goal: "Pip has 24 packed stamps and 4 loose stamps. Choose the label for her full pouch.", choices: [28, 20, 96], answer: 28,
+  { goal: "Share 12 loose stamps equally among three couriers. Tap how many Viky gets.", choices: [9, 36, 4], answer: 4,
+    miss: "Viky takes one row of stamps. The other two rows go to the other couriers.", hit: "Viky’s share adds 4 loose stamps." },
+  { goal: "Viky has 24 packed stamps and 4 loose stamps. Choose the label for her full pouch.", choices: [28, 20, 96], answer: 28,
     miss: "Both sets go into the pouch. Start at 24 and count on four.", hit: "Pouch packed! (6 × 4) + (12 ÷ 3) = 24 + 4 = 28 stamps." }
 ];
 
 const depotLegs = [
   { goal: "Send 5,000 letters to 10 depots in equal loads. Tap the load for one depot.", choices: [50, 500, 4990], answer: 500,
     miss: "Ten equal depot loads must add up to 5,000. Try multiplying your choice by ten.", hit: "Each depot gets 500 letters." },
-  { goal: "Pip’s depot has 500 letters. Split them into 10 equal crates. Tap one crate’s load.", choices: [5, 500, 50], answer: 50,
+  { goal: "Viky’s depot has 500 letters. Split them into 10 equal crates. Tap one crate’s load.", choices: [5, 500, 50], answer: 50,
     miss: "Ten crate loads must make one depot’s 500 letters. Which load works ten times?", hit: "Cargo sorted! Ten depots with ten crates each make 100 crates. 5,000 ÷ 100 = 50 letters per crate." }
 ];
 
@@ -92,7 +92,7 @@ export function moveCargo(config, state, move) {
       : change(state, { showHint: true }, "Tower 4 is 0.67 away. Look at the shorter gap on the other side of the flare.", focusMove(move));
   }
   if (config.id === "winds" && ["north", "south"].includes(move)) {
-    return move === "north" ? change(state, { solved: true }, "Tailwind caught! Two thirds reaches 10/15. Three fifths reaches 9/15. The north wind carries Pip farther.")
+    return move === "north" ? change(state, { solved: true }, "Tailwind caught! Two thirds reaches 10/15. Three fifths reaches 9/15. The north wind carries Viky farther.")
       : change(state, { showHint: true }, "The south wind stops at 9/15. Check where the north wind stops on the same scale.", focusMove(move));
   }
   return idle;
@@ -159,7 +159,7 @@ export function renderCargo(config, state, solved = state.solved) {
       const loaded = sum(state.pumps);
       goal = loaded === 30 ? "The boat has exactly 0.30 L. Tap Seal the tank to finish fueling."
         : loaded > 30 ? "The boat has more than 0.30 L. Tap Undo pump to return the last amount."
-        : "Pip needs 0.30 L in her boat. Tap either pump to move fuel from the dock tank.";
+        : "Viky needs 0.30 L in her boat. Tap either pump to move fuel from the dock tank.";
       board = fuelBoard(state, solved);
       break;
     }
@@ -172,11 +172,11 @@ export function renderCargo(config, state, solved = state.solved) {
       break;
     }
     case "beacon":
-      goal = "Pip’s flare is at 4.67. Call the tower at the nearest whole number.";
+      goal = "Viky’s flare is at 4.67. Call the tower at the nearest whole number.";
       board = beaconBoard(solved, state.showHint);
       break;
     case "winds":
-      goal = "Both routes are the same length. Choose the wind that carries Pip farther.";
+      goal = "Both routes are the same length. Choose the wind that carries Viky farther.";
       board = windBoard(solved, state.showHint);
       break;
   }

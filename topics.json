@@ -10,36 +10,36 @@
   {
     "topic": "Geography",
     "adventure": "Hudson River Boathouse",
-    "description": "Move a miniature ferry and find a landing for passengers or apples.",
+    "description": "Captain a toy ferry. Read the river map to find a landing that people or an apple cart can reach.",
     "url": "./expeditions.html?subject=geography",
-    "cover": "./field-guide/boathouse.webp"
+    "cover": "./field-guide/boathouse-crew.webp"
   },
   {
     "topic": "Reading & writing",
     "adventure": "Dispatch Library",
-    "description": "Open a lost letter, track down clues, and write the next scene.",
+    "description": "Read the courier’s note and compare two places through a spyglass. Where did the mailbag go?",
     "url": "./expeditions.html?subject=reading",
-    "cover": "./field-guide/dispatch-port.webp"
+    "cover": "./field-guide/dispatch-port-crew.webp"
   },
   {
     "topic": "Science",
     "adventure": "Field Station",
-    "description": "Test a prediction, trace energy, and investigate a changing sky.",
+    "description": "Will a sealed jar weigh the same after the sugar dissolves? Make a prediction, then test it on Viky’s scale.",
     "url": "./expeditions.html?subject=science",
-    "cover": "./field-guide/field-station.webp"
+    "cover": "./field-guide/field-station-crew.webp"
   },
   {
     "topic": "History & societies",
     "adventure": "Museum of the Americas",
-    "description": "Follow the evidence and decide what a museum label can tell its visitors.",
+    "description": "Inspect a sketch of stone rooms. Help museum visitors by choosing a label you can support with something you see.",
     "url": "./expeditions.html?subject=history",
-    "cover": "./field-guide/exhibit-hall.webp"
+    "cover": "./field-guide/exhibit-hall-crew.webp"
   },
   {
     "topic": "Arts & practical skills",
     "adventure": "Maker’s Wharf",
-    "description": "Design a sail, perform a launch signal, or teach a toy ferry its route.",
+    "description": "Give a toy ferry a program to deliver a crate. Watch it sail, then fix the crew’s return trip.",
     "url": "./expeditions.html?subject=studio",
-    "cover": "./field-guide/maker-wharf.webp"
+    "cover": "./field-guide/maker-wharf-crew.webp"
   }
 ]

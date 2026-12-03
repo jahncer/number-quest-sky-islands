@@ -1,0 +1,28 @@
+.tile-art::after{display:none}
+.map.world-region .island-card .tile-art{background-image:var(--island-art);background-size:cover;background-position:center}
+.rescue-island .tile-art{background-image:none}
+.world-region .guardian-art,.guardian-play .guardian-art{background-image:var(--guardian-art);background-size:cover;background-position:50% 38%}
+.world-region .boss-gate,.guardian-play .boss-arena{background:linear-gradient(120deg,#162f39,#354a4e)}
+.expedition.world-sunrise .sk-playfield{background-image:url(sky-art/sunrise-playfield.webp)}
+.expedition.world-crystal .sk-playfield{background-image:url(sky-art/crystal-playfield.webp)}
+.expedition.world-storm .sk-playfield{background-image:url(sky-art/storm-playfield.webp)}
+.world-sunrise{--guardian-art:url(sky-art/copperwing.webp)}
+.world-sunrise .clues,.world-sunrise.clues{--island-art:url(sky-art/sunrise-clues.webp)}
+.world-sunrise .trail,.world-sunrise.trail{--island-art:url(sky-art/sunrise-trail.webp)}
+.world-sunrise .fractions,.world-sunrise.fractions{--island-art:url(sky-art/sunrise-fractions.webp)}
+.world-sunrise .sums,.world-sunrise.sums{--island-art:url(sky-art/sunrise-sums.webp)}
+.world-sunrise .equations,.world-sunrise.equations{--island-art:url(sky-art/sunrise-equations.webp)}
+.world-crystal{--guardian-art:url(sky-art/prism-wyrm.webp)}
+.world-crystal .clues,.world-crystal.clues{--island-art:url(sky-art/crystal-clues.webp)}
+.world-crystal .trail,.world-crystal.trail{--island-art:url(sky-art/crystal-trail.webp)}
+.world-crystal .fractions,.world-crystal.fractions{--island-art:url(sky-art/crystal-fractions.webp)}
+.world-crystal .sums,.world-crystal.sums{--island-art:url(sky-art/crystal-sums.webp)}
+.world-crystal .equations,.world-crystal.equations{--island-art:url(sky-art/crystal-equations.webp)}
+.world-storm{--guardian-art:url(sky-art/tempest-keeper.webp)}
+.world-storm .clues,.world-storm.clues{--island-art:url(sky-art/storm-clues.webp)}
+.world-storm .trail,.world-storm.trail{--island-art:url(sky-art/storm-trail.webp)}
+.world-storm .fractions,.world-storm.fractions{--island-art:url(sky-art/storm-fractions.webp)}
+.world-storm .sums,.world-storm.sums{--island-art:url(sky-art/storm-sums.webp)}
+.world-storm .equations,.world-storm.equations{--island-art:url(sky-art/storm-equations.webp)}
+
+.route-picture{background-image:url(sky-art/sunrise-playfield.webp);background-size:cover;background-position:center}

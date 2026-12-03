@@ -120,3 +120,39 @@
 .nr-line-size{display:block;margin-top:4px;font-size:14px;font-weight:750;color:#365e5d}
 
 .nr-rescue[data-phase="caught"] .nr-outcome{top:clamp(48px,7vw,70px)}
+
+.nr-start-choices {display:flex;gap:.35rem;flex-wrap:wrap}
+.nr-start-choices[hidden],.nr-practice[hidden],#wind-dispatch[hidden] {display:none}
+.nr-start-choices button,#wind-dispatch button {min-height:44px;padding:7px 12px;background:#ffedbf;border:1px solid #98682f;border-radius:9px;color:#163d39;font:inherit;font-weight:800}
+.nr-mini-second.nr-misplaced {background:repeating-linear-gradient(45deg,#efb769 0 4px,transparent 4px 8px);outline:2px dashed #8a471f;outline-offset:-2px}
+#wind-dispatch {margin:12px 0}
+#wind-dispatch .wd-log {background:#fff1cb;color:#153a3e;border:2px solid #b39052;border-radius:18px;padding:clamp(12px,3vw,25px);text-align:left}
+.wd-log h3 {font-size:clamp(1.45rem,4vw,2rem);margin:4px 0 8px;line-height:1.1}
+.wd-kicker {font-size:.85rem;font-weight:800;margin:0}
+.wd-log p {max-width:62ch}
+.wd-line {margin:1.5em 0 .7em;padding:0 1.3rem}
+.wd-strip {display:grid;grid-template-columns:repeat(var(--parts),1fr);height:21px;border:2px solid #53695e;border-radius:4px;overflow:hidden;background:#fff9e6}
+.wd-strip i + i {border-left:1px solid #53695e}
+.wd-strip .first {background:#97cfac}
+.wd-strip .second {background:repeating-linear-gradient(45deg,#e7ae59 0 5px,#f7d592 5px 9px)}
+.wd-marks {display:flex;justify-content:space-between;margin:.4em -1.3rem 0}
+#wind-dispatch .wd-marks button {padding:2px;min-width:2.5rem;font-size:.86rem}
+#wind-dispatch button[aria-pressed="true"],#wind-dispatch .wd-send {background:#176953;color:white}
+#wind-dispatch button:disabled {opacity:.6}
+#wind-dispatch .wd-back {margin-left:.3em}
+.wd-routes {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:1em 0}
+.wd-routes button span:last-child {display:block;margin-top:.25em}
+.wd-sky {height:clamp(74px,16vw,140px);position:relative;margin:.55em 0 .75em;border-radius:10px;overflow:hidden;background:#497887 url("art/roost.webp") center 48%/cover}
+.wd-runway {position:absolute;left:5%;right:5%;bottom:23%;border-bottom:2px dashed #fff8df}
+.wd-parcel,.wd-beacon {position:absolute;bottom:0;color:#ffe9a6;text-shadow:0 2px 3px #143a41}
+.wd-parcel {left:0;display:grid;place-items:center;transform:translateX(-50%);width:30px;height:26px;background:#ffde92;color:#48422c;border:2px solid #623b23;border-radius:5px;box-shadow:0 2px 3px #15383788}
+.wd-beacon {right:0}
+.wd-flown .wd-beacon {left:83.333%;right:auto;color:white}
+.wd-flown .wd-parcel {left:83.333%;animation:wd-flight .95s ease-in-out}
+@keyframes wd-flight {0%{left:0;transform:translate(-50%,0)}40%{left:33.333%;transform:translate(-50%,-12px)}100%{left:83.333%;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.wd-flown .wd-parcel{animation:none}}
+.wd-runway .wd-beacon {right:auto;transform:translate(-50%,5px);bottom:-15px;font-size:23px;line-height:1}
+.wd-crew {position:absolute;left:2px;top:auto;bottom:1px;display:flex;align-items:flex-end;gap:0;filter:drop-shadow(0 1px 1px #233d3c)}
+.wd-crew .kiwi-actor {width:clamp(22px,4vw,36px)}
+.wd-crew .viky-actor {width:clamp(38px,7vw,62px)}
+.wd-sky {background-position:center 27%}

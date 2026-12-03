@@ -5,7 +5,9 @@ const examples = {
   dispatch: "Follow the missing spool",
   curator: "Read a clay tile",
   matter: "Flip a sealed tin",
-  rhythm: "Echo Pip’s short signal",
+  rhythm: "Echo Kiwi’s short signal",
+  debug: "Deliver the spare rope",
+  tray: "Move a weight between two boats",
 };
 
 function controls(...items) {
@@ -97,9 +99,9 @@ const traces = {
 function dispatchView(d) {
   const clue = traces[d.trace];
   return (
-    task(d.done ? "Pip found a trail. Return to the dock and look for a trail in the mailbag story."
+    task(d.done ? "Kiwi found a trail. Return to the dock and look for a trail in the mailbag story."
       : clue ? "Does this clue lead away from the shelf? Mark the trail or inspect the other clue."
-      : "A spool of red thread rolled off Pip’s shelf. Tap the nail or the thread to look for its trail.") +
+      : "A spool of red thread rolled off Kiwi’s shelf. Tap the nail or the thread to look for its trail.") +
     controls(...Object.entries(traces).map(([id, [label]]) => press("trace", label, id))) +
     (clue
       ? '<blockquote class="pg-note">' +
@@ -117,7 +119,7 @@ function dispatchMove(d, act, val) {
         ...d,
         done: true,
         message:
-          "Marked! The thread makes a trail from the shelf to the box. Pip knows where to look next.",
+          "Marked! The thread makes a trail from the shelf to the box. Kiwi knows where to look next.",
       };
     if (val === "nail")
       return {
@@ -245,9 +247,9 @@ function strip(notes, name, track) {
 function rhythmView(d) {
   const beats = d.beats || [];
   return (
-    task("Ring for one beat, then leave the next beat silent. Tap the pads to echo Pip.") +
-    strip(cue, "Pip’s cue", "demo-cue") +
-    controls(press("cue", "Play Pip’s cue")) +
+    task("Ring for one beat, then leave the next beat silent. Tap the pads to echo Kiwi.") +
+    strip(cue, "Kiwi’s cue", "demo-cue") +
+    controls(press("cue", "Play Kiwi’s cue")) +
     strip(beats, "My echo", "demo-echo") +
     controls(
       press("beat", "Ring bell", "Bell", beats.length < 2),
@@ -260,7 +262,7 @@ function rhythmView(d) {
 function rhythmMove(d, act, val) {
   const beats = d.beats || [];
   if (act === "demo-cue")
-    return { ...d, playing: "cue", message: "Pip rings the bell once, then waits one whole beat." };
+    return { ...d, playing: "cue", message: "Kiwi rings the bell once, then waits one whole beat." };
   if (act === "demo-listen" && beats.length)
     return { ...d, playing: "echo", message: `Your echo goes ${beats.join(", then ")}.` };
   if (act === "demo-undo" && beats.length)
@@ -271,7 +273,7 @@ function rhythmMove(d, act, val) {
     if (wrong >= 0)
       return {
         beats: next,
-        message: `Beat ${wrong + 1} of Pip’s cue is ${cue[wrong] === "Rest" ? "silent" : "a bell"}. Undo back to that beat and try it.`,
+        message: `Beat ${wrong + 1} of Kiwi’s cue is ${cue[wrong] === "Rest" ? "silent" : "a bell"}. Undo back to that beat and try it.`,
       };
     return {
       beats: next,
@@ -285,12 +287,56 @@ function rhythmMove(d, act, val) {
   return d;
 }
 
+function ferryExampleView(d) {
+  const crate = '<img class="demo-rope-crate" src="./field-guide/parcel.webp" alt="Crate of spare rope">';
+  const place = (name, cargo) =>
+    '<div><strong>' + name + '</strong>' + (cargo ? crate : '<span>Empty</span>') + '</div>';
+  const instruction = d.done ? "The dock crew has the rope. Try the crate’s journey in your mission." :
+    "This practice ferry is already tied to the crew’s dock. A crate of rope is on deck. Pick one command to leave the rope with the crew.";
+  return task(instruction) + '<div class="demo-ferry-dock">' +
+    place("Ferry deck", !d.done) + place("Crew’s dock", !!d.done) + '</div>' +
+    (d.done ? "" : controls(
+      button("demo-rope-pick", "Load cargo", "load", "pg-control", 'aria-pressed="' + (d.command === "load") + '"'),
+      button("demo-rope-pick", "Unload cargo", "unload", "pg-control", 'aria-pressed="' + (d.command === "unload") + '"'),
+      press("rope-run", "Run my command", "", !!d.command),
+    ));
+}
+function ferryExampleMove(d, act, val) {
+  if (d.done) return d;
+  if (act === "demo-rope-pick" && ["load", "unload"].includes(val))
+    return { command: val, message: (val === "load" ? "Load cargo" : "Unload cargo") + " is ready. Run it to see what happens." };
+  if (act === "demo-rope-run" && d.command === "load")
+    return { ...d, message: "The deck is already full. The rope stayed on the ferry. Try the other command." };
+  if (act === "demo-rope-run" && d.command === "unload")
+    return { ...d, done: true, message: "The crate moved from the ferry to the dock. Where cargo starts changes which command works." };
+  return d;
+}
+
+function trayExampleView(d) {
+  const moved = Boolean(d.moved);
+  const pan = (name, grams) => '<div><strong>' + name + '</strong><span>' + grams + ' g</span></div>';
+  return task("Both little boats sit on one scale. A 10 g weight starts in Boat A. Move it to Boat B, then check the scale.") +
+    '<div class="demo-ferry-dock">' + pan("Boat A", moved ? 20 : 30) + pan("Boat B", moved ? 30 : 20) + '</div>' +
+    '<p class="pg-value">' + (d.checked ? "Scale after the move: 50 g" : "Starting reading: 50 g") + "</p>" +
+    controls(press("tray-shift", "Move the 10 g weight", "", !moved),
+      press("tray-weigh", "Weigh both boats", "", moved && !d.checked));
+}
+function trayExampleMove(d, act) {
+  if (act === "demo-tray-shift" && !d.moved)
+    return { moved: true, message: "Boat A lost 10 g. Boat B gained it. What will the scale read?" };
+  if (act === "demo-tray-weigh" && d.moved)
+    return { moved: true, checked: true, message: "Still 50 g. The weight changed boats, but it never left the scale." };
+  return d;
+}
+
 const views = {
   decimal: balanceView,
   dispatch: dispatchView,
   curator: curatorView,
   matter: tinView,
   rhythm: rhythmView,
+  debug: ferryExampleView,
+  tray: trayExampleView,
 };
 const reducers = {
   decimal: balanceMove,
@@ -298,6 +344,8 @@ const reducers = {
   curator: curatorMove,
   matter: tinMove,
   rhythm: rhythmMove,
+  debug: ferryExampleMove,
+  tray: trayExampleMove,
 };
 
 export function openingPracticeView(id, state = {}) {

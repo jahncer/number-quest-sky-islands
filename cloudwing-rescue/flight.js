@@ -32,9 +32,20 @@
   let active = null, aim = null, frame = 0, gesture = null, width = 1, height = 1;
   let burstTimer = 0, settleTimer = 0, calmChime = null, schoolOpen = false;
   let schoolState = null, dawnMiss = null, suspended = false;
+  let windDispatch=CloudwingSave.normalizeDispatch(null);
+  const dispatch=CloudwingDispatch.create($("wind-dispatch"),(action,value)=>{
+    CloudwingDispatch.move(windDispatch,action,value);
+    if(action==="fly" || action==="route") sceneSound(windDispatch.won?"finish":"gust");
+    save();
+  });
+  function drawDispatch() {
+    dispatch.render(!suspended && !schoolOpen && ((chapter==="echo" && netPlan?.phase==="caught") ||
+      (chapter==="home" && phase==="finale")),windDispatch);
+  }
   function save() {
+    drawDispatch();
     checkpoint.write({
-        chapter,dockStep,netPlan,phase:chapter==="dawn"&&phase!=="rescued"?"ready":phase,
+        chapter,dockStep,netPlan,windDispatch,phase:chapter==="dawn"&&phase!=="rescued"?"ready":phase,
         caught:[...caught],sound,calmChime,schoolOpen,schoolState,dawnMiss
     });
   }
@@ -45,7 +56,7 @@
         if(previewEntry!=="sample"){chapter=previewEntry;crew=1;}
         return;
       }
-      chapter=data.chapter; dockStep=data.dockStep; netPlan=data.netPlan; phase=data.phase;
+      windDispatch=data.windDispatch; chapter=data.chapter; dockStep=data.dockStep; netPlan=data.netPlan; phase=data.phase;
       schoolState=data.schoolState; schoolOpen=data.schoolOpen; dawnMiss=data.dawnMiss;
       caught=new Set(data.caught); calmChime=data.calmChime;
       crew=chapter==="home"?3:chapter==="echo"?2:chapter==="dawn"?Number(phase==="rescued"):1;
@@ -207,7 +218,7 @@
     $("flightbar").hidden=phase!=="flying"||calm;
     $("eventbar").hidden=!(phase==="rescued"||phase==="finale"||phase==="ready"&&calmChime);
     $("advance").hidden=phase==="ready";
-    $("advance").textContent=phase==="finale"?"Play the adventure again":"Visit the practice dock";
+    $("advance").textContent=phase==="finale"?"Return to the island map":"Visit the practice dock";
     $("quiet-bell").hidden=!calmChime;
     $("spin").disabled=!active?.safe||!!active?.looped||!!active?.missedRing||!!active?.queued;
     $("spin").textContent=active?.looped?"Chime caught!":active?.queued?"Loop lined up!":active?.missedRing?"Looped!":"Loop through ring";
@@ -224,7 +235,7 @@
       text("First rescue complete!","Pipkin is safe. Fly to the practice dock. Kiwi will show you how two gusts add together.",say);
     }else if(phase==="finale"){
       sign("The cloudwings are home!","Pipkin, Clover and Echo are safe.");
-      text("You brought the whole flock home.","Stay with the crew or fly the adventure again.",say);
+      text("You brought the whole flock home.","Your island star is earned. Return to the map to choose your next island.",say);
     }else if(dawnMiss){
       sign();text("Back on your perch","That gust flew past the bird. Try a shorter sail.",say);
     }else{sign();text(course().intro,course().move,say);}
@@ -315,7 +326,7 @@
   function freshAdventure(keepChimes=false) {
     cancelAnimation();characterMotion("idle");dock.close();net.close();school.close();schoolOpen=false;
     chapter="dawn";dockStep="half";netPlan=null;position=0;crew=0;route=[];phase="ready";calmChime=null;
-    schoolState=null;dawnMiss=null;suspended=false;
+    schoolState=null;dawnMiss=null;suspended=false;windDispatch=CloudwingSave.normalizeDispatch(null);
     if(!keepChimes)caught.clear();
     renderChapter();save();sky.focus({preventScroll:true});
   }
@@ -363,7 +374,7 @@
     else if(e.key==="Escape"&&gesture){gesture=null;setAim(null);}
     else if(e.target===sky&&phase==="ready"&&["1","2","3"].includes(e.key)){e.preventDefault();launch(winds[Number(e.key)-1]);}
   });
-  $("advance").onclick=()=>{music();if(phase==="finale")freshAdventure();else if(chapter==="dawn"&&phase==="rescued")goDock();};
+  $("advance").onclick=()=>{music();if(phase==="finale")location.assign("../math.html");else if(chapter==="dawn"&&phase==="rescued")goDock();};
   $("quiet-bell").onclick=()=>{if(!calmChime)return;music();caught.add(calmChime);calmChime=null;song([784,1047,1319],.07);crewView();controls();announce("Wind chime collected.");save();};
   $("restart").onclick=()=>{if(!active&&confirm("Start a new rescue run from Dawn cove?"))freshAdventure();};
   $("replay").onclick=()=>{if(chapter==="dawn"&&phase==="rescued")freshAdventure(true);};
@@ -393,7 +404,7 @@
     else if(chapter==="clover"||chapter==="echo")net.open(chapter==="clover"?1:2,netPlan);
     else if(chapter==="home"&&phase==="homeward"){home();}
     else{size();resting(false);}
-    controls();
+    controls();drawDispatch();
   }
   const school=createFlightSchool({
     mount:$("school"),pilotSrc:referenceImages[0].getAttribute("src"),calm:()=>calm,sound:sceneSound,

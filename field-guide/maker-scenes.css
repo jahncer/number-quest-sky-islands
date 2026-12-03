@@ -172,6 +172,46 @@
 .maker-first b {
   margin-left: 0.3em;
 }
+.jar-log-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.4rem, 2vw, 1rem);
+  padding: clamp(.65rem, 2vw, 1.15rem);
+  border: 1px solid #78958a;
+  border-radius: 14px;
+  background: linear-gradient(#e6efdf50, #c4d8ca99), url("./field-station.webp") center 60% / cover;
+}
+.jar-specimen {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: .35rem;
+  border: 1px solid #a8ac8a;
+  border-radius: .6rem;
+  padding: .8rem .15rem .6rem;
+  color: #284e42;
+  background: #fff9e6ec;
+  text-align: center;
+  font-weight: 700;
+}
+.jar-specimen .jar { margin: .45rem 0 .2rem; }
+.jar-finding { display: block; margin-top: .35rem; }
+.jar-specimen strong {
+  padding: .15rem .55rem;
+  border-radius: .25rem;
+  color: #e6ffd0;
+  background: #28443f;
+  font: 750 1.1rem ui-monospace, monospace;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .jar-result.celebrating .jar-specimen:last-child {
+    animation: jar-log-stamp .55s ease-out both;
+  }
+}
+@keyframes jar-log-stamp {
+  from { opacity: .35; transform: translateY(-10px) rotate(2deg); }
+  to { opacity: 1; transform: none; }
+}
 .maker-forecasts {
   display: flex;
   flex-wrap: wrap;

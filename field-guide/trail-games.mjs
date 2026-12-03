@@ -1,3 +1,4 @@
+import { fieldNoteFor } from "./library.mjs?v=mission-purpose-1";
 import { orderedChoices } from "./state.mjs?v=panel-1";
 import { button, esc } from "./ui.mjs";
 import { isInvestigation, investigationView, investigationMove } from "./investigations.mjs?v=panel-2";
@@ -7,7 +8,7 @@ const districts = {
   reading: ["Dispatch desk", "dispatch slip", "envelope.webp", "dispatch-port.webp"],
   science: ["Investigation bench", "field tag", "jar.webp", "field-station.webp"],
   history: ["Exhibit desk", "exhibit label", "satchel.webp", "exhibit-hall.webp"],
-  geography: ["Chart table", "map card", "map-roll.webp", "boathouse.webp"],
+  geography: ["Chart table", "map card", "map-roll.webp", "boathouse-crew.webp"],
   studio: ["Maker’s bench", "workshop card", "satchel.webp", "maker-wharf.webp"],
 };
 
@@ -91,7 +92,7 @@ const routes = {
     "Where are the apples grown?",
     "The apples travel before the customer can buy them.",
   ],
-  rhythm: ["Send the rhythm", "Check the first sound in Pip’s cue.", "Find your beat number in Pip’s cue. Rest means one quiet count."],
+  rhythm: ["Send the rhythm", "Check the first sound in Kiwi’s cue.", "Find your beat number in Kiwi’s cue. Rest means one quiet count."],
   debug: [
     "Run the program",
     "What needs to be aboard before the ferry leaves?",
@@ -109,15 +110,15 @@ const routes = {
   ],
 };
 
-function fieldCards(mission) {
+function fieldCards(mission, index) {
   // Do not split decimals, abbreviations, or words inside quotations.
-  return String(mission.clue || "")
+  return String(fieldNoteFor(mission, index) || "")
     .split(/\n\s*\n|(?<=[.!?])\s+(?=[A-Z“‘])/u)
     .map((v) => v.trim())
     .filter(Boolean);
 }
-function lens(mission, d) {
-  const clues = fieldCards(mission);
+function lens(mission, d, index) {
+  const clues = fieldCards(mission, index);
   if (!clues.length) return "";
   const page = Number.isInteger(d.trailPage) ? Math.max(0, Math.min(clues.length - 1, d.trailPage)) : 0;
   return (
@@ -303,7 +304,7 @@ export function trailView(mission, step, index, draft = {}, sceneUrl) {
     (route ? deliveryTrack(step, draft, district) : "") +
     '</div><div class="trail-work">' +
     (isInvestigation(mission, step, index) ? investigationView(mission, step, index, draft)
-      : (route ? routePanel(mission, step, index, draft) : choicePanel(mission, step, index, draft, district)) + lens(mission, draft)) +
+      : (route ? routePanel(mission, step, index, draft) : choicePanel(mission, step, index, draft, district)) + lens(mission, draft, index)) +
     "</div></section>"
   );
 }
@@ -312,7 +313,7 @@ export function trailMove(mission, step, index, draft = {}, act, val) {
   if (isInvestigation(mission, step, index)) return investigationMove(mission, step, index, draft, act, val);
   if (act === "trail-page") {
     const page = Number(val);
-    const count = fieldCards(mission).length;
+    const count = fieldCards(mission, index).length;
     if (Number.isInteger(page) && page >= 0 && page < count) return { draft: { trailPage: page } };
     return {};
   }

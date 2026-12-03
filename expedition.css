@@ -172,3 +172,11 @@ body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55re
 .math-game-card:hover, .math-game-card:focus-visible { outline: 3px solid #f5cb77; outline-offset: 2px; }
 .math-map-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
 @media(max-width:720px) { .math-game-cards { grid-template-columns: 1fr; } }
+
+.math-map-title {color:#fff3d4;margin:0;font-size:clamp(2rem,5vw,3rem)}
+.rescue-island{text-decoration:none;color:inherit}
+.rescue-island .tile-art img{display:block;width:100%;height:100%;object-fit:cover}
+.math-destinations .math-game-card{max-width:555px}
+.mail-deliveries{margin:1rem 0;color:#e5f2ef}
+.mail-deliveries summary{cursor:pointer;padding:.6rem 0;font-weight:700}
+.mail-deliveries a{color:#ffdb93}

@@ -1,25 +1,27 @@
 import { mountSiteMenu } from "../site-menu.mjs";
-import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs?v=clear-cues-1";
+import { openingPracticeView, openingPracticeMove } from "./opening-practice.mjs?v=mission-purpose-1";
 import {
   locations,
   worldPage,
+  missionPurpose,
   guardianKey,
   gateOpen,
   controlsBar,
   fieldSource,
   guardianPortrait,
-} from "./worlds.mjs?v=panel-1";
-import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=panel-1";
-import { clueSceneView, clueSceneMove } from "./clue-scenes.mjs?v=clear-cues-1";
-import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove } from "./maker-scenes.mjs?v=panel-1";
+} from "./worlds.mjs?v=atlas-games-2";
+import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=mission-purpose-1";
+import { clueSceneView, clueSceneMove, museumResultView } from "./clue-scenes.mjs?v=learning-1";
+import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove, jarResultView } from "./maker-scenes.mjs?v=learning-1";
 import { outcomeScene, animateOutcome } from "./outcomes.mjs?v=panel-1";
 import { savedCall, beatNames, voyageScore, dockingView, dockingMove, swapExample } from "./voyage.mjs?v=panel-1";
 import { isInvestigation, investigationOutcome, investigationPracticeView, investigationPracticeMove } from "./investigations.mjs?v=panel-2";
 import { scaleView, scaleMove, practiceView, practiceMove } from "./practice-games.mjs?v=clear-cues-1";
-import { trailView, trailMove } from "./trail-games.mjs?v=panel-2";
+import { trailView, trailMove } from "./trail-games.mjs?v=mission-purpose-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
-import { missions, missionById, subjects, terms, sources } from "./library.mjs?v=panel-1";
+import { worlds, isComplete } from "../campaign.mjs";
+import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=atlas-games-2";
 import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,
@@ -37,15 +39,28 @@ import {
 import { speakOverMusic, stopSpeaking } from "../audio-mix.mjs";
 import { playNotes, stopNotes } from "./beat-audio.mjs";
 import { instrumentView, instrumentMove } from "./instruments.mjs?v=panel-1";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=panel-1";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=atlas-games-2";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
 const mission = missionById(params.get("play"));
+const harbor = mission?.harbor ? await import("./harbor-missions.mjs") : null;
+let harborSession;
+const crane = mission?.id === "volume" ? await import("./crane.mjs") : null;
+let craneSession;
 const guardian = Object.hasOwn(guardianInfo, params.get("guardian")) ? params.get("guardian") : null;
 const subjectKey = params.get("subject");
 const practiceBattle = Boolean(guardian && params.get("practice") === "1");
 const worldKey = mission?.subject ?? guardian ?? (Object.hasOwn(locations, subjectKey) ? subjectKey : null);
+const studioKey=mission?.id || (guardian && guardianKey(guardian));
+let fieldGame, fieldHost, fieldSession;
+if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
+  const catalog=worldKey==="studio" ? (await import("./studio-games.mjs")).studioGames :
+    worldKey==="geography" ? (await import("./geography-games.mjs")).geographyGames :
+    (await import("./field-studios.mjs")).humanitiesScience;
+  fieldGame=catalog[studioKey];
+  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=atlas-games-2");
+}
 let rehearsal = {},
   demo = {},
   demoOpen = false,
@@ -53,16 +68,16 @@ let rehearsal = {},
   sourceOpen = null;
 const openers = {
   decimal: "Weigh the delivery",
-  dispatch: "How did the mailbag stay dry?",
+  dispatch: "Which clue shows the path to shelter?",
   curator: "Make a museum label",
-  matter: "Test Pip’s sealed jar",
-  rhythm: "Copy Pip’s launch signal",
+  matter: "Test Viky’s sealed jar",
+  rhythm: "Copy Kiwi’s launch signal",
 };
 const openingHints = {
   decimal: "Line up the decimal points. Compare 0.400 with 0.405.",
   dispatch: "The bag tells you where it ended up. Look for something that shows how someone got there.",
   matter: "Compare a reading before and after swirling. Keep the lid on.",
-  curator: "Trace the blocks in the wall. What can a visitor see?",
+  curator: "Pick a tag you can prove by pointing to the sketch.",
   rhythm: "Give each action one beat, including the silent one.",
 };
 const isOpener = (m, i) => i === 0 && Object.hasOwn(openers, m?.id);
@@ -168,8 +183,8 @@ function family() {
     panel(
       "Sky Islands on this browser",
       "<p>" +
-        Object.values(readProgress()).reduce((sum, n) => sum + n, 0) +
-        " of 74 math puzzles solved in the shared campaign.</p>" +
+        islandStars() +
+        " of 15 island stars earned in the shared campaign.</p>" +
         link("Open Sky Islands", "./math.html"),
     ) +
     panel(
@@ -215,6 +230,15 @@ function family() {
     )
   );
 }
+function islandStars() {
+  const saved=readProgress();
+  return worlds.flatMap(world=>world.islands).filter(island=>isComplete(island,saved)).length;
+}
+function navigationEvidence(sample) {
+  const descriptions={"guided-crew":"Boarded after a clue","independent-navigation":"Navigated the route independently","shared-reflection":"Shared a reflection","written-reflection":"Wrote a route explanation"};
+  const mode=descriptions[sample.evidence?.mode];
+  return mode ? "<br><small>"+esc(mode)+"</small>" : "";
+}
 function journalEntries(st) {
   let html = "";
   for (const m of missions) {
@@ -237,6 +261,13 @@ function journalEntries(st) {
           "</small></p>",
       )
       .join("");
+    const tools=Object.values(r.workshop?.records ?? {}).filter(record=>record.kind==="mission" || record.kind==="transfer");
+    const instrumentSamples=tools.map(record=>{
+      const latest=record.latest ?? record;
+      if(!latest.title)return "";
+      const how=latest.observationOnly?"Shared work · awaiting observation":latest.independent?"Completed independently on this task":latest.helped?"Completed after a worked example":"Completed after revision";
+      return "<p><b>"+esc(latest.title)+"</b><br>"+esc(latest.outcome||"")+"<br><small>"+esc(how)+"</small></p>";
+    }).join("");
     const boat = r.portfolio;
     const routes = r.previousRoutes || [];
     html +=
@@ -253,7 +284,7 @@ function journalEntries(st) {
           " · " +
           esc(boat.community) +
           "</p><p>" +
-          esc(boat.text || "Explained aloud or on paper.") +
+          esc(boat.demonstration || boat.text || "Explained aloud or on paper.") + navigationEvidence(boat) +
           "</p>"
         : "") +
       routes
@@ -266,12 +297,12 @@ function journalEntries(st) {
             " · " +
             esc(sample.community) +
             "<br>" +
-            esc(sample.text || "Shared aloud or on paper.") +
+            esc(sample.demonstration || sample.text || "Shared aloud or on paper.") + navigationEvidence(sample) +
             "</p>",
         )
         .join("") +
       (score ? "<p><b>Launch signal</b><br>" + esc(score.text) + "</p>" : "") +
-      samples +
+      samples + instrumentSamples +
       "<p>" +
       (boat?.hinted || Object.values(r.hints || {}).some(Boolean)
         ? "Used a content cue."
@@ -341,6 +372,8 @@ function workControls(step, r, i) {
       button("replay-outcome", musical ? (i === 2 ? "Replay arrival" : "Replay launch") : "Watch again", "", musical ? "" : "visual-replay") +
       button("redo", "Try this step again") +
       "</div>";
+    if (i === 0 && mission.id === "matter") return jarResultView(a, controls);
+    if (i === 0 && mission.id === "curator") return museumResultView(a, controls);
     if (musical) {
       if (i === 0) return rhythmScene({ seq: a.seq || step.sequence }, controls);
       return '<div class="outcome-result">' + outcomeScene(i === 1 ? "musicLaunch" : "musicHome") +
@@ -403,7 +436,7 @@ function workControls(step, r, i) {
     }[mission.id];
     return (
       (specific ? '<p class="field-action">' + specific + '</p>' : "") +
-      '<div class="model-land"><img class="model-pip" src="./pip.webp" alt=""><div class="model-tray">' +
+      '<div class="model-land"><img class="model-pip" src="./viky-and-kiwi.webp" alt=""><div class="model-tray">' +
       meter(step, n) +
       '<p class="quantity">' +
       n +
@@ -423,8 +456,13 @@ function workControls(step, r, i) {
     "</div></div>"
   );
 }
+function missionPracticeKey(index) {
+  if (isOpener(mission, index) || (mission.id === "debug" && index < 2)) return mission.id;
+  if (mission.id === "matter" && index === 1) return "tray";
+}
 function workedExample(step, index) {
-  if (isOpener(mission, index)) return openingPracticeView(mission.id, demo);
+  const practiceKey = missionPracticeKey(index);
+  if (practiceKey) return openingPracticeView(practiceKey, demo);
   if (isInvestigation(mission, step, index)) return investigationPracticeView(mission.id, index, demo);
   if (mission.id === "rhythm" && index === 2) return swapExample(demo.swapped);
   return practiceView(step.type, demo);
@@ -456,7 +494,7 @@ function lesson(r) {
     !(mission.id === "matter" && i === 1) &&
     (mission.id === "book" || (!trail && step.type !== "record"));
   const notes = fieldSource(
-    mission.clue,
+    fieldNoteFor(mission, i),
     sourcePage,
     sourceOpen ?? ((mission.id === "book" && i === 0) || step.type === "build"),
   );
@@ -464,6 +502,7 @@ function lesson(r) {
     '<h1 id="step-title" tabindex="-1">' +
     esc(title) +
     "</h1>" +
+    (!answered ? missionPurpose(mission) : "") +
     (sourceFirst && !answered ? notes : "") +
     workControls(step, r, i) +
     '<p class="response" id="feedback">' +
@@ -496,7 +535,7 @@ function play() {
   return (
     controlsBar(mission.subject, s, mission.title, count) +
     '<section class="paper stage flight-panel">' +
-    (boat ? boatScreen(r, data()) : lesson(r)) +
+    (boat ? boatScreen(r, data(), missionPurpose(mission)) : lesson(r)) +
     "</section>" +
     campFooter(mission.subject)
   );
@@ -504,13 +543,6 @@ function play() {
 function campFooter(key) {
   return (
     '<div class="access game-access">' +
-    button(
-      "quiet",
-      data().quiet ? "Quiet view on" : "Quiet view off",
-      "",
-      "chip",
-      'aria-pressed="' + data().quiet + '"',
-    ) +
     link("Rest at camp", url("subject", key)) +
     "</div>"
   );
@@ -564,10 +596,27 @@ function render(focus = false) {
       top.innerHTML = '<span class="brand-mark" aria-hidden="true">✦</span>Adventure Atlas';
     }
   }
-  if (mission) {
+  if (fieldGame && (!guardian || canMeet())) {
+    if(fieldSession?.who!==who){
+      fieldSession?.destroy();
+      fieldSession=fieldHost.mountWorkshop(main,who,fieldGame,studioKey,practiceBattle,emit,worldKey);
+    }else fieldSession.refresh();
+    document.title=fieldGame.title+" · Adventure Atlas";
+  } else if (crane) {
+    if (craneSession?.who !== who) {
+      craneSession?.destroy();
+      craneSession = crane.mountCrane(main, who, emit);
+    } else craneSession.refresh();
+  } else if (harbor) {
+    if (harborSession?.who !== who) {
+      harborSession?.destroy();
+      harborSession = harbor.mountHarborMission(main, mission, subjects[worldKey], who, emit);
+    }
+  } else if (mission) {
     main.innerHTML = play();
     document.title = mission.title + " · Adventure Atlas";
   } else if (guardian) {
+    fieldSession?.destroy();fieldSession=null;
     main.innerHTML = guardianPage();
     document.title = guardianInfo[guardian].name + " · Guardian challenge";
   } else if (subject) {
@@ -581,10 +630,10 @@ function render(focus = false) {
   const generalFeedback = main.querySelector("#feedback");
   if (inlineRetry && generalFeedback && inlineRetry.textContent.trim() === generalFeedback.textContent.trim())
     generalFeedback.hidden = true;
-  if (!canSave())
+  if (!canSave() && !main.querySelector("[data-storage-notice]"))
     main.insertAdjacentHTML(
       "beforeend",
-      '<p role="status">Browser storage is unavailable. This visit will last while this page stays open.</p>',
+      '<p data-storage-notice role="status">Browser storage is unavailable. This visit will last while this page stays open.</p>',
     );
   const boss =
     (guardian && canMeet() && !getGuardianRow().finished) ||
@@ -596,7 +645,7 @@ function speak() {
   if (!window.speechSynthesis) return;
   const stage = main.querySelector(".stage");
   const pieces = stage?.querySelectorAll(
-    "#step-title, .outcome-caption, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .harbor-console li, .ig-brief, .ig-traces, .ig-dispatch, .ig-sample > span, .ig-record .ig-count, .ig-map-key, .ig-measure, .ig-scale, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
+    "#step-title, .mission-purpose, .outcome-caption, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .harbor-console li, .ig-brief, .ig-traces, .ig-dispatch, .ig-sample > span, .ig-record .ig-count, .ig-map-key, .ig-measure, .ig-scale, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
   );
   const text = [
     ...new Set(
@@ -650,7 +699,8 @@ function lessonAction(act, val) {
     if (act === "demo-cue" && mission.id === "rhythm") playNotes(["Bell", "Rest"], { explicit: true, strip: "demo-cue", action: act });
     if (act === "demo-beat" && val !== "Rest") playNotes([val]);
     if (act === "demo-listen") playNotes(demo.beats || [], { explicit: true, strip: "demo-echo", action: act });
-    if (isOpener(mission, i)) demo = openingPracticeMove(mission.id, demo, act, val);
+    const practiceKey = missionPracticeKey(i);
+    if (practiceKey) demo = openingPracticeMove(practiceKey, demo, act, val);
     else if (isInvestigation(mission, step, i)) demo = investigationPracticeMove(mission.id, i, demo, act, val);
     else demo = practiceMove(step.type, demo, act, val);
     demoOpen = true;
@@ -779,7 +829,8 @@ function lessonAction(act, val) {
       break;
     case "redo":
       save((p) => {
-        p.draft[i] = { ...p.draft[i], revising: true };
+        const freshExperiment = i === 0 && ["matter", "curator"].includes(mission.id);
+        p.draft[i] = { ...(freshExperiment ? {} : p.draft[i]), revising: true };
       });
       break;
     case "previous":
@@ -797,7 +848,7 @@ function lessonAction(act, val) {
         else if (next === 0) hint("Find the piece that has to happen first. Open a field clue for help.");
         else hint("You placed “" + step.sequence[next - 1] + "”. Look for what comes immediately after it.");
       } else if (step.type === "record") hint(step.starter);
-      else hint(mission.clue);
+      else hint(fieldNoteFor(mission, i));
       break;
   }
 }
@@ -878,8 +929,9 @@ function activate(act, val = "") {
     const scene = main.querySelector("[data-outcome]");
     scene?.querySelector(".outcome-caption")?.focus({ preventScroll: true });
     animateOutcome(scene);
-    const detail = main.querySelector(".outcome-result .success p")?.textContent;
-    if (detail) emit(detail);
+    const detail = main.querySelector(".outcome-result .success p")?.textContent ||
+      scene?.querySelector(".outcome-caption")?.textContent;
+    emit(detail || "");
     return;
   }
   if (
@@ -910,8 +962,10 @@ function activate(act, val = "") {
       "leave-example": ".demo-drawer summary",
       "trail-place": '[data-act="trail-deliver"]',
       "clue-inspect": '[data-act="clue-pin"],[data-act="clue-label"]',
+      "maker-load": '[data-act="maker-predict"]',
       "maker-predict": '[data-act="maker-swirl"]',
       "maker-swirl": '[data-act="maker-read"]',
+      "maker-read": '[data-act="maker-log"]',
       "maker-transfer-pour": '[data-act="maker-transfer-load"]',
       "note-mode": val === "write" ? "#work" : val === "draw" ? "[data-pad]" : '[data-act="share"]',
     }[act];
@@ -926,7 +980,7 @@ function activate(act, val = "") {
   }
   const feedback =
     message || main.querySelector("#boat-feedback,.success,.pg-feedback,.gg-feedback")?.innerText;
-  if (feedback) emit(feedback);
+  emit(feedback || "");
 }
 main.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
@@ -993,7 +1047,16 @@ main.addEventListener("pointercancel", () => {
 main.addEventListener("dragstart", (e) => {
   if (e.target.matches(".ferry")) e.preventDefault();
 });
-window.addEventListener("pagehide", () => { stopNotes(); stopSpeaking(); });
+window.addEventListener("pagehide", () => {
+  stopNotes();
+  stopSpeaking();
+  fieldSession?.destroy();
+  fieldSession=undefined;
+  harborSession?.destroy();
+  harborSession = undefined;
+  craneSession?.destroy();
+  craneSession = undefined;
+});
 window.addEventListener("pageshow", () => {
   who = explorer();
   if (mission) rememberCheckpoint(who, worldKey, mission.id);

@@ -1,14 +1,16 @@
+import { newMail, renderMail, moveMail } from "./sky-mail.mjs";
+import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool } from "./sky-tools.mjs";
 import { mountSiteMenu } from "./site-menu.mjs";
 import { speakOverMusic } from "./audio-mix.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
-import { campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=sky-courier-1";
+import { legacyDelivery, campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=first-island-2";
 import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=math-guide-1";
-import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=math-guide-1";
-import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=math-guide-1";
+import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=atlas-games-2";
+import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=atlas-games-2";
 
-import { readProgress, storageKey } from "./campaign-store.mjs";
+import { readProgress, storageKey } from "./campaign-store.mjs?v=first-island-2";
 
 const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
@@ -60,10 +62,12 @@ function islandUrl(level, fromBridge = false, practice = false) {
 function islandFromUrl() {
   if (wantsBossPractice()) return practiceBoss;
   const id = new URLSearchParams(location.search).get("island");
+  if (id === legacyDelivery.id) return legacyDelivery;
   return campaignLevels.find((level) => level.id === id && isLevelOpen(level, progress));
 }
 
 function openIsland(level, fromBridge = false, practice = false) {
+  if (level.url) { location.assign(level.url); return; }
   if (practice ? level !== practiceBoss : !isLevelOpen(level, progress)) return;
   const url = islandUrl(level, fromBridge, practice);
   if (game && history.state?.numberQuestMapBehind) {
@@ -90,6 +94,7 @@ function backToMap() {
 }
 
 function start(level, fromBridge = false, practice = false) {
+  if (level.url) { location.assign(level.url); return; }
   const saved = progress[level.id];
   if (!practice) {
     mapWorld = worlds[level.world];
@@ -98,6 +103,7 @@ function start(level, fromBridge = false, practice = false) {
   }
   game = { level, index: !practice && !fromBridge && saved < level.rounds.length ? saved : 0, reward: false, practiceBattle: practice };
   newRound();
+  restoreSkyCheckpoint();
   render(true);
 }
 
@@ -112,12 +118,46 @@ function newRound() {
     status: null
   });
   const round = currentRound();
+  game.mail = game.level.id === legacyDelivery.id ? newMail(game.index) : null;
+  game.sky = usesSkyTool(game.level,game.index) ? newSkyTool(game.level,game.index) : null;
   game.crossing = getCrossing(game.level.id, game.index);
   game.crossingState = game.crossing ? createCrossingState(game.crossing) : null;
   game.cargo = getCargo(game.level.id, game.index);
   game.cargoState = game.cargo ? createCargoState(game.cargo) : null;
   game.practice = round.practice ? createFractionPractice(round.practice) : null;
   if (round.kind === "bank") [game.slot] = slots(round);
+}
+
+// Keep the current attempt separate from historical star totals. A reload of a
+// broken shield restores its held receipt; only the child's Next starts another.
+function skyKey() {
+  if (!game.mail && !game.sky && !(game.level.id==="copperwing" && game.index===0)) return null;
+  return "number-quest-sky-tools-v1:"+(game.practiceBattle?"practice:":"story:")+game.level.id;
+}
+function saveSkyCheckpoint() {
+  const key=skyKey(); if(!key) return;
+  try {
+    if(game.reward){localStorage.removeItem(key);return;}
+    localStorage.setItem(key,JSON.stringify({index:game.index,sky:game.sky,mail:game.mail,cargo:game.cargoState,gear:game.crossingState,solved:game.status==="correct"}));
+  } catch {}
+}
+function restoreSkyCheckpoint() {
+  const key=skyKey(); if(!key)return;
+  try {
+    const record=JSON.parse(localStorage.getItem(key));
+    if(!record || !Number.isInteger(record.index) || !game.level.rounds[record.index])return;
+    if(!game.practiceBattle && record.index>progress[game.level.id])return;
+    if(usesSkyTool(game.level,record.index)){
+      if(!record.sky || !["model","guided","mission"].includes(record.sky.phase) || !record.sky.board || !record.sky.training)return;
+    } else if(game.level.id===legacyDelivery.id){
+      if(!record.mail || !record.mail.board || !["model","original","dispatch-ready","dispatch","done"].includes(record.mail.phase))return;
+    }else if(game.level.id!=="copperwing"||record.index!==0||!record.gear)return;
+    game.index=record.index;newRound();
+    if(game.sky)game.sky=record.sky;
+    else if(game.mail){game.mail=record.mail;if(record.gear)game.crossingState=record.gear;if(record.cargo)game.cargoState=record.cargo;}
+    else game.crossingState=record.gear;
+    if(record.solved)game.status="correct";
+  } catch {}
 }
 
 function currentRound() {
@@ -134,30 +174,12 @@ function isSlot(token) {
 }
 
 function renderMap() {
-  const recent = unfinishedIsland();
-  const ready = (recent?.world === mapWorld.index ? recent : null) ?? nextQuest(progress, mapWorld.index) ?? nextQuest(progress);
-  const firstFlight = ready?.id === "clues" && !progress.clues;
-  const buttonText = firstFlight ? "Fly with Pip" : ready ? `${ready.isBoss ? "Face" : "Explore"} ${ready.name}` : "Fly again";
   return `
-    <section class="math-destinations" aria-labelledby="page-title">
-      <h1 id="page-title" tabindex="-1">Math games</h1>
-      <div class="math-game-cards">
-        <a class="math-game-card" href="./cloudwing-rescue/">
-          <img src="./viky-and-kiwi-dock.jpg" alt="">
-          <span><strong>Cloudwing Rescue</strong><small>Fly as Viky and add fractions to rescue the birds.</small></span>
-          <b aria-hidden="true">→</b>
-        </a>
-        <a class="math-game-card" href="./expeditions.html?subject=math">
-          <img src="./field-guide/maker-wharf-crew.webp" alt="">
-          <span><strong>Cargo Workshop</strong><small>Choose from eight harbor jobs and unlock Copperwing’s rescue mission.</small></span>
-          <b aria-hidden="true">→</b>
-        </a>
-      </div>
-    </section>
+    <h1 class="math-map-title" id="page-title" tabindex="-1">Math games</h1>
     <section class="map world-region world-${mapWorld.id}" aria-labelledby="map-title">
       <div class="map-title">
         <h2 id="map-title" tabindex="-1">Sky Islands world map</h2>
-        <p>${progress.clues >= 3 ? 'First Flight badge earned · ' : ''}Five island stars open each guardian gate.</p>
+        <p>Five island stars open each guardian gate.</p>
       </div>
       <nav class="worlds" aria-label="Adventure worlds">${worlds.map(renderWorldChoice).join("")}</nav>
       <div class="world-heading">
@@ -165,12 +187,19 @@ function renderMap() {
         <span class="world-count">${mapWorld.islands.filter((level) => isComplete(level, progress)).length} / ${mapWorld.islands.length} stars</span>
       </div>
       <div class="map-grid">${mapWorld.islands.map(renderIsland).join("")}</div>
-      <div class="math-map-actions">
-        <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? mapWorld.islands[0]).id)}">${safe(buttonText)}</button>
-        ${progress.clues > 0 ? '<button type="button" class="hero-replay" data-action="replay-bridge">Replay the first flight</button>' : ""}
-      </div>
       ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
+    </section>
+    <section class="math-destinations" aria-label="More math adventures">
+        <a class="math-game-card" href="./expeditions.html?subject=math">
+          <img src="./sky-art/cargo-workshop.webp" alt="">
+          <span><strong>Cargo Workshop</strong><small>Choose from eight harbor jobs and unlock Copperwing’s rescue mission.</small></span>
+          <b aria-hidden="true">→</b>
+        </a>
+      <details class="mail-deliveries"><summary>Optional sky mail deliveries</summary>
+        <p>Repair the bridge, fuel the glider and land on the pad. Then deliver stamps, sort the mail, signal a tower and compare tailwinds.</p>
+        <a href="./math.html?island=clues">${progress.clues && progress.clues < legacyDelivery.rounds.length ? "Continue" : "Play"} Sky Mail Deliveries →</a>
+      </details>
     </section>`;
 }
 
@@ -202,6 +231,12 @@ function renderBossGate(world) {
 }
 
 function renderIsland(level) {
+  if (level.url) {
+    const earned = isComplete(level, progress);
+    return `<a class="island-card rescue-island" href="${level.url}">
+      <span class="tile-art"><img src="./viky-and-kiwi-dock.jpg" alt="">${earned ? '<span class="tile-star" aria-label="Island star earned">★</span>' : ""}</span>
+      <span class="tile-copy"><strong>${level.name}</strong><small>${level.skill}</small></span></a>`;
+  }
   const count = progress[level.id];
   const complete = count === level.rounds.length;
   const label = `${level.name}, ${level.skill}, ${count} of ${level.rounds.length} solved`;
@@ -225,8 +260,8 @@ const routeGoals = {
 
 function renderFieldScene(level, reached, total) {
   return `<aside class="route-scene field-${level.theme}" aria-label="${safe(level.name)} route">
-    <div class="route-picture" aria-hidden="true"><img src="./pip.webp" alt="" style="--travel:${11 + 73 * reached / total}%"></div>
-    <div class="route-caption"><span class="scene-label">Pip’s route</span><h2>${routeGoals[level.theme]}</h2>
+    <div class="route-picture" aria-hidden="true"><img src="./viky-and-kiwi.webp" alt="" style="--travel:${11 + 73 * reached / total}%"></div>
+    <div class="route-caption"><span class="scene-label">Viky’s route</span><h2>${routeGoals[level.theme]}</h2>
       <div class="route-lights" aria-hidden="true">${level.rounds.map((_, i) => `<i class="${i < reached ? "lit" : ""}"></i>`).join("")}</div>
       <small>${reached} of ${total} stops reached</small>
     </div></aside>`;
@@ -235,18 +270,36 @@ function renderFieldScene(level, reached, total) {
 function renderArena(level, world, reached) {
   const remaining = level.rounds.length - reached;
   return `<aside class="boss-arena" aria-label="${safe(level.name)} guardian">
-    <div class="guardian-art" aria-hidden="true"></div><div class="boss-arena-copy">
+    <div class="guardian-art sk-guardian" data-guardian="${level.id}" data-hit="${game.status==="correct"}" aria-hidden="true"><div class="sk-wards">${level.rounds.map((_,i)=>'<i class="'+(i<reached?"sk-broken":"")+'"></i>').join("")}</div></div><div class="boss-arena-copy">
       <p class="arena-kicker">${safe(world.name)} guardian</p><h2>${safe(level.name)}</h2>
-      <p>${game.practiceBattle ? "Try four shield puzzles with Pip. Each correct move breaks one practice shield." : safe(level.story)}</p>
+      <p>${game.practiceBattle ? "Try four shield puzzles with Viky. Each correct move breaks one practice shield." : safe(level.story)}</p>
       <div class="shield-status" role="progressbar" aria-label="Guardian shields remaining"
         aria-valuemin="0" aria-valuemax="${level.rounds.length}" aria-valuenow="${remaining}">
         ${level.rounds.map((_, i) => `<span class="${i < reached ? "broken" : ""}${i === reached - 1 && game.status === "correct" ? " shield-hit" : ""}" aria-hidden="true"></span>`).join("")}</div>
-      <p class="shield-label">${remaining ? `${remaining} shields left` : game.practiceBattle ? "All practice shields cleared" : "Gate open"}</p></div></aside>`;
+      <p class="shield-label">${remaining ? `${remaining} shield${remaining===1?"":"s"} left` : game.practiceBattle ? "All practice shields cleared" : "Gate open"}</p></div></aside>`;
+}
+
+function renderGearPractice() {
+  const stage=game.crossingState.lessonStage??"model";
+  if(stage==="mission")return "";
+  const practiced=stage==="guided"||stage==="ready";
+  const help=game.crossingState.lessonMessage;
+  return `<section class="sk-game sk-gear-school" aria-labelledby="puzzle-title"><div class="sk-brief"><small>${practiced?"Guided practice":"Kiwi’s example"}</small><h2 id="puzzle-title" tabindex="-1">Turn the training gear</h2><p>The little wheel has three equal gaps. Its starting notch is on the left. Each gap is one third of a full turn.</p></div>
+  <div class="sk-playfield" data-motion="${stage==="ready"?"success":"idle"}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div>
+  <div class="sk-device"><div class="sk-third-dial" role="img" aria-label="Three equal sectors. The starting notch is at the left, then the upper right, then the lower right clockwise."><b>Start</b><i></i><em style="transform:rotate(${stage==="shown"?30:stage==="ready"?150:-90}deg)"></em></div></div></div>
+  <div class="sk-desk"><p>${help|| (stage==="model"?"Watch the pointer turn clockwise through one gap.":stage==="shown"?"One gap brings the pointer to the upper right.":"From the starting notch on the left, where do two gaps land?")}</p>
+  ${stage==="model"?'<button data-action="gear-school" data-value="show">Watch one third-turn</button>':stage==="shown"?'<button data-action="gear-school" data-value="try">Try two gaps</button>':stage==="guided"?'<button data-action="gear-school" data-value="upper">Upper right</button><button data-action="gear-school" data-value="lower">Lower right</button>':""}
+  <button data-action="gear-school" data-value="go">${stage==="ready"?"Take Copperwing’s four-part gear":"I’m ready for the four-part gear"}</button></div></section>`;
 }
 
 function renderFlight() {
+  if(game.mail && game.mail.phase!=="original")return renderMail(game.index,game.mail);
   const solved = game.status === "correct";
   const boss = game.level.isBoss;
+  if(boss && game.crossing?.id==="gear" && !solved){
+    const tutorial=renderGearPractice();
+    if(tutorial)return tutorial;
+  }
   const camp = !boss && game.index === 2;
   const nextLabel = boss ? "Challenge the next shield" : ["Cross the bridge", "Launch the glider", "Explore Cloud Clues"][game.index];
   return `<div class="flight-panel${solved ? " flight-solved" : ""}">
@@ -263,24 +316,25 @@ function renderPlay() {
   const world = worlds[level.world];
   const reached = Math.min(level.rounds.length, index + (status === "correct" || reward ? 1 : 0));
   const flight = !level.isBoss && !!game.crossing;
-  const chapter = game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
-  const count = flight ? `${index + 1} / 3` : `${index + 1} / ${level.rounds.length}`;
+  const chapter = game.mail ? "Mail delivery" : game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
+  const count = flight && !game.mail ? `${index + 1} / 3` : `${index + 1} / ${level.rounds.length}`;
   return `<div class="play expedition ${safe(level.theme)} world-${world.id}${level.isBoss ? " guardian-play" : ""}">
     <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> Map</button>
       <span class="expedition-location">${safe(world.name)} <span aria-hidden="true">/</span> <strong>${safe(level.name)}</strong></span>
       <span class="expedition-counter">${reward ? (game.practiceBattle ? "Practice complete" : "Quest complete") : `${chapter} · ${count}`}</span>
-      ${!reward && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" ? '<button class="read-mission" type="button" data-action="read-mission">Read aloud</button>' : ""}</div>
+      ${!reward && !game.sky && !game.mail && !level.isBoss && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" ? '<button class="read-mission" type="button" data-action="read-mission">Read aloud</button>' : ""}</div>
     <h1 class="sr-only" id="page-title" tabindex="-1">${safe(level.name)} · ${chapter}</h1>
     ${reward ? renderReward() : game.crossing && !level.isBoss ? renderFlight() :
-      `<div class="quest-layout">${level.isBoss ? renderArena(level, world, reached) : renderFieldScene(level, reached, level.rounds.length)}
-        ${game.crossing ? renderFlight() : game.cargo ? renderCargoJob() : renderRound(currentRound())}</div>`}
+      `<div class="quest-layout${(game.sky||game.mail)&&!level.isBoss?' sk-solo':''}">${level.isBoss ? renderArena(level, world, reached) : game.sky || game.mail ? "" : renderFieldScene(level, reached, level.rounds.length)}
+        ${game.crossing ? renderFlight() : game.cargo ? renderCargoJob() : game.sky ? renderSkyTool(level,index,game.sky) : renderRound(currentRound())}</div>`}
     </div>`;
 }
 
 function renderCargoJob() {
+  if(game.mail && game.mail.phase!=="original")return renderMail(game.index,game.mail);
   const solved = game.status === "correct";
   return `<div class="puzzle-card">${renderCargo(game.cargo, game.cargoState, solved)}
-    ${solved ? `<div class="actions"><button class="primary" type="button" data-action="next" id="next">${game.index === game.level.rounds.length - 1 ? "Collect star" : "Fly to the next stop"} →</button></div>` : ""}</div>`;
+    ${solved ? `<div class="actions"><button class="primary" type="button" data-action="next" id="next">${game.index === game.level.rounds.length - 1 ? "Finish the deliveries" : "Fly to the next stop"} →</button></div>` : ""}</div>`;
 }
 
 function recordSolved() {
@@ -291,15 +345,19 @@ function recordSolved() {
 }
 
 function playMove(move) {
-  if (!game || game.status === "correct" || game.reward || !(game.crossing || game.cargo)) return;
+  if (!game || game.status === "correct" || game.reward || (game.mail && game.mail.phase!=="original") || !(game.crossing || game.cargo)) return;
   const result = game.crossing ? moveCrossing(game.crossing, game.crossingState, move) : moveCargo(game.cargo, game.cargoState, move);
   if (game.crossing) game.crossingState = result.state;
   else game.cargoState = result.state;
-  if (result.solved) {
+  if(result.solved && game.mail){
+    game.mail.phase="dispatch-ready";
+    game.mail.message=result.message;
+  } else if (result.solved) {
     game.status = "correct";
     recordSolved();
   }
-  render(false, result.solved ? "#next" : result.focus);
+  saveSkyCheckpoint();
+  render(false, result.solved ? (game.mail ? '[data-action="mail"][data-move="dispatch"]' : "#next") : result.focus);
   announce(result.message);
 }
 
@@ -311,6 +369,7 @@ function renderReward() {
     <p>Four shields down. You’ve finished the practice battle. ${isLevelOpen(level, progress) ? "The guardian gate is open on your map." : "Collect five Sunrise Isles stars to challenge Copperwing in your adventure."}</p>
     <div class="actions"><button class="primary" type="button" data-action="map">Back to map</button>
     <button class="secondary" type="button" data-action="practice-boss">Practice again</button></div></section>`;
+  if (level.id === legacyDelivery.id) return `<section class="puzzle-card reward"><h2 id="puzzle-title" tabindex="-1">The sky mail is delivered!</h2><p>You finished all eight delivery jobs.</p><button class="primary" type="button" data-action="map">Return to the world map</button></section>`;
   const ready = nextQuest(progress, level.world);
   const unlocked = level.isBoss ? worlds[level.world + 1] : null;
   const lastBattle = level.isBoss && !unlocked;
@@ -587,6 +646,7 @@ function next() {
     game.index += 1;
     newRound();
   }
+  saveSkyCheckpoint();
   render(true);
   if (!game.reward) main.querySelector("#puzzle-title").focus({ preventScroll: true });
 }
@@ -618,7 +678,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (action === "replay-bridge") {
-    openIsland(worlds[0].islands[0], true);
+    openIsland(legacyDelivery, true);
     return;
   }
   if (action === "practice-boss") {
@@ -641,6 +701,36 @@ document.addEventListener("click", (event) => {
   if (!game || game.reward) return;
   if (action === "crossing" || action === "cargo") {
     playMove(button.dataset.move);
+    return;
+  }
+  if(action==="mail" && game.mail && game.status!=="correct"){
+    const previous=game.mail.phase;
+    moveMail(game.index,game.mail,button.dataset.move,button.dataset.value);
+    if(game.mail.phase==="done"){game.status="correct";recordSolved();}
+    saveSkyCheckpoint();
+    render(false);
+    const same='[data-action="mail"][data-move="'+CSS.escape(button.dataset.move)+'"][data-value="'+CSS.escape(button.dataset.value||"")+'"]';
+    (game.mail.phase==="done"?main.querySelector("#next"):previous===game.mail.phase?main.querySelector(same)||main.querySelector("#puzzle-title"):main.querySelector("#puzzle-title"))?.focus({preventScroll:true});
+    announce(game.mail.message);return;
+  }
+  if(action==="gear-school" && game.crossing?.id==="gear" && game.status!=="correct"){
+    const v=button.dataset.value,cs=game.crossingState;
+    if(v==="go"){cs.lessonStage="mission";cs.lessonMessage="";}
+    else if(v==="show"){cs.lessonStage="shown";cs.lessonMessage="Watch the pointer. From the left, one clockwise gap ends at the upper right.";}
+    else if(v==="try"){cs.lessonStage="guided";cs.lessonMessage="From the left, where will two clockwise gaps land?";}
+    else if(cs.lessonStage==="guided"){cs.lessonStage=v==="lower"?"ready":"guided";cs.lessonMessage=v==="lower"?"Two of three equal gaps end at the lower right. Copperwing’s larger gear uses quarters.":"The upper right is one gap. Trace one more clockwise.";}
+    saveSkyCheckpoint();render(false,"#puzzle-title");announce(cs.lessonMessage);return;
+  }
+  if (action === "sky" && game.sky && game.status !== "correct") {
+    const state=game.sky;
+    const oldPhase=state.phase;
+    moveSkyTool(game.level,game.index,state,button.dataset.move,button.dataset.value);
+    if(state.won){game.status="correct";recordSolved();}
+    saveSkyCheckpoint();
+    const selector='[data-action="sky"][data-move="'+CSS.escape(button.dataset.move)+'"][data-value="'+CSS.escape(button.dataset.value)+'"]';
+    render(false);
+    (state.won?main.querySelector("#next"):oldPhase===state.phase?main.querySelector(selector)||main.querySelector("#puzzle-title"):main.querySelector("#puzzle-title"))?.focus({preventScroll:true});
+    announce(state.message);
     return;
   }
   if (action === "read-mission") {
@@ -759,4 +849,11 @@ if (initialIsland) {
   render(false);
 }
 
+function refreshMap() {
+  if (!game) { Object.assign(progress, readProgress()); render(false); }
+}
+window.addEventListener("pageshow", event => { if (event.persisted) refreshMap(); });
+window.addEventListener("storage", event => {
+  if (!event.key || event.key === storageKey || event.key === "atlas-cloudwing-v2-game") refreshMap();
+});
 mountSiteMenu();

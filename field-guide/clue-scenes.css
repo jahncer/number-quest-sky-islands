@@ -372,6 +372,105 @@
 .cs-labels .cs-tag-option {
   flex: 1 1 11rem;
 }
+.cs-plan[data-feature="wall"] .cs-left,
+.cs-plan[data-feature="room"] .cs-divider-top {
+  outline: 2px solid #174b45;
+  box-shadow: 0 0 0 5px #ffdb73;
+}
+.cs-plan[data-feature="doorway"] .cs-plan-lines::after {
+  content: "";
+  position: absolute;
+  left: 63%;
+  width: 22%;
+  top: 39%;
+  height: 28%;
+  border: 2px dashed #174b45;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffdb73;
+}
+.cs-plan .cs-spot-doorway {
+  top: 36%;
+}
+.cs-plan .cs-spot-wall {
+  top: 35%;
+}
+.cs-evidence {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin: .35rem 0 .55rem;
+}
+.cs-museum-tag .cs-evidence p { margin: 0; }
+.cs-swatch {
+  flex: 0 0 4.5rem;
+  height: 3rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15%;
+  border: 2px solid #62756d;
+  border-radius: .5rem;
+  background: #f6e5bb;
+}
+.cs-swatch i {
+  display: block;
+  height: 40%;
+  background: repeating-linear-gradient(90deg,#ac9976 0 9px,#675a46 10px 12px);
+  border: 1px solid #65563c;
+}
+.cs-swatch-wall i:first-child { width: 83%; }
+.cs-swatch-wall i + i { display: none; }
+.cs-swatch-doorway i { width: 31%; }
+.cs-swatch-room { gap: 0; }
+.cs-swatch-room i {
+  height: 63%;
+  width: 35%;
+  border: 3px solid #76664e;
+  background: none;
+}
+.cs-swatch-room i + i { border-left: 0; }
+.cs-labels .cs-tried {
+  border-style: dashed;
+  background: #f5e8cf;
+}
+.cs-museum-tag .cs-retry {
+  margin: .65rem 0 0;
+  padding: .55rem .65rem;
+  border-inline-start: 4px solid #aa6d24;
+  background: #fff0c1;
+}
+.cs-result .outcome-caption,
+.jar-result .outcome-caption {
+  margin: .3rem 0 .6rem;
+  color: #245346;
+  font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+}
+.cs-result .cs-plan { height: clamp(172px, 25vw, 232px); }
+.cs-exhibit-label {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: max-content;
+  max-width: 95%;
+  padding: .45rem .8rem;
+  border: 1px solid #867557;
+  border-radius: .3rem;
+  box-shadow: 0 3px 6px #342b2350;
+  background: #fff9df;
+  color: #26463e;
+  text-align: center;
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .cs-result.celebrating .cs-exhibit-label {
+    animation: cs-hang-label .65s ease-out both;
+  }
+}
+@keyframes cs-hang-label {
+  from { opacity: .25; transform: translate(-50%, -25px) rotate(7deg); }
+  to { opacity: 1; transform: translateX(-50%) rotate(-2deg); }
+}
 @media (max-width: 440px) {
   .cs-stage .cs-spot {
     padding-inline: 0.48rem;

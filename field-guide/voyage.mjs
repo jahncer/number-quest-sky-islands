@@ -87,7 +87,7 @@ export function dockingView(draft, departure) {
   return '<div class="voyage-board"><p class="field-action">The lookout calls from shore on <b>beat ' + (target + 1) +
     '</b>. Move the quiet count there so the crew can hear her. Keep the same sounds.</p>' +
     outcomeScene("musicHome", { waiting: true, title: "Approaching the dock" }) +
-    voyageScore(from, legacy ? "Pip’s practice departure" : "Your departure call", "departure") +
+    voyageScore(from, legacy ? "Kiwi’s practice departure" : "Your departure call", "departure") +
     button("dock-listen-from", "Hear departure") + voyageScore(to, "Your arrival call", "return", "dock-swap", picked) +
     '<p class="maker-direct">' + direction + '</p><div class="controls">' +
     button("dock-listen-to", "Hear arrival") + button("dock-reset", "Reset swaps") +

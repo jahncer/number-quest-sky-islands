@@ -6,84 +6,72 @@ export const locations = {
     sky: "dispatch-port",
     object: "envelope",
     name: ["Dispatch", "Library"],
-    call: "A mailbag survived the storm. Can you find out who moved it?",
     theme: "clues",
   },
   science: {
     sky: "field-station",
     object: "jar",
     name: ["Field", "Station"],
-    call: "Pip has a mystery on the scales. Take the sealed jar to the test bench.",
     theme: "fractions",
   },
   studio: {
     sky: "maker-wharf",
     object: "drum",
     name: ["Maker’s", "Wharf"],
-    call: "The launch crew is waiting. Can you conduct the four-beat signal?",
     theme: "trail",
   },
   math: {
     sky: "maker-wharf",
     object: "parcel",
     name: ["Cargo", "Workshop"],
-    call: "Two parcels look almost equal. Help Pip weigh the first shipment.",
     theme: "sums",
   },
   history: {
     sky: "exhibit-hall",
     object: "map-roll",
     name: ["Museum of", "the Americas"],
-    call: "Pip needs a label for an exhibit. Use the magnifier to see what the walls can tell you.",
     theme: "equations",
   },
   geography: {
     sky: "boathouse",
     object: "ferry",
     name: ["Hudson River", "Boathouse"],
-    call: "Pip’s ferry needs a captain. Try a landing before you carry the orchard cart.",
     theme: "trail",
   },
 };
-const trips = {
-  dock: "Steer the ferry",
-  regions: "Read two maps",
-  decimal: "Weigh two crates",
-  rules: "Light the signal towers",
-  fraction: "Fill the fuel tank",
-  shares: "Divide the bread",
-  volume: "Stack a cargo hold",
-  measure: "Measure the ropes",
-  chart: "Plot a flight",
-  orders: "Pack an apple shipment",
-  dispatch: "Inspect the wet dock",
-  word: "Rebuild a signal",
-  letter: "Send a letter",
-  research: "Check the ferry log",
-  council: "Tell the crew a tale",
-  book: "Discover Nia’s signal",
-  matter: "Test a sealed jar",
-  garden: "Trace a food chain",
-  water: "Count fresh drops",
-  sky: "Chase the shadow",
-  engineer: "Test two hulls",
-  materials: "Identify a sample",
-  gravity: "Track a falling token",
-  curator: "Inspect a room sketch",
-  memory: "Read a memorial record",
-  culture: "Compare two accounts",
-  civic: "Plan a public vote",
-  bridge: "Weave a crossing",
-  caribbean: "Explore a museum collection",
-  trade: "Trace an obsidian trail",
-  rhythm: "Conduct the launch",
-  banner: "Design a crew flag",
-  debug: "Program the ferry",
-  movement: "Lead a crew trail",
-  crew: "Share the supplies",
-  words: "Welcome a visitor",
-};
 const asset = (name) => new URL(name + ".webp", import.meta.url).href;
+const activityArt = {
+  "harbor-mysteries": {prop:"satchel", pan:"11% 61%", zoom:133, side:"right"},
+  dispatch: {prop:"prints", pan:"86% 84%", zoom:174},
+  word: {prop:"envelope", pan:"39% 30%", zoom:143, side:"right"},
+  letter: {prop:"envelope", pan:"60% 88%", zoom:169},
+  research: {prop:"map-roll", pan:"77% 47%", zoom:148, side:"right"},
+  council: {prop:"drum", pan:"12% 96%", zoom:158},
+  book: {scene:"library", pan:"65% 66%", zoom:139},
+  "ferry-deliveries": {prop:"ferry", pan:"6% 64%", zoom:147},
+  rhythm: {prop:"drum", pan:"87% 50%", zoom:151, side:"right"},
+  banner: {pan:"32% 8%", zoom:174},
+  debug: {prop:"parcel", pan:"73% 83%", zoom:172},
+  movement: {prop:"../kiwi", pan:"19% 77%", zoom:141, side:"right"},
+  crew: {prop:"../harbor/art/repaired-rail", pan:"91% 65%", zoom:167},
+  words: {prop:"map-roll", pan:"23% 42%", zoom:171, side:"right"},
+  dock: {prop:"ferry", pan:"76% 64%", zoom:131},
+  regions: {prop:"map-roll", pan:"21% 87%", zoom:151, side:"right"},
+  matter: {prop:"jar", pan:"66% 60%", zoom:145},
+  garden: {pan:"15% 86%", zoom:180},
+  water: {prop:"map-roll", pan:"78% 92%", zoom:176, side:"right"},
+  sky: {pan:"27% 5%", zoom:164},
+  engineer: {prop:"ferry", pan:"63% 82%", zoom:177},
+  materials: {prop:"parcel", pan:"93% 57%", zoom:153, side:"right"},
+  gravity: {pan:"51% 22%", zoom:141},
+  curator: {prop:"map-roll", pan:"23% 48%", zoom:141},
+  memory: {pan:"88% 60%", zoom:179},
+  culture: {prop:"drum", pan:"49% 30%", zoom:133, side:"right"},
+  civic: {prop:"envelope", pan:"75% 92%", zoom:158},
+  bridge: {pan:"22% 77%", zoom:178},
+  caribbean: {prop:"map-roll", pan:"64% 47%", zoom:177, side:"right"},
+  trade: {prop:"parcel", pan:"95% 89%", zoom:148},
+};
 export const guardianKey = (key) => "guardian-" + key;
 export const stars = (items, st) => items.filter((m) => st.missions[m.id]?.finished).length;
 export function gateOpen(items, st, key) {
@@ -103,8 +91,20 @@ function unfinishedStop(key, items, state, guardianOpen) {
   // Legacy journals have saved work but no visit order.
   return recent.find(eligible) ?? [...known].find((id) => state.missions[id] && eligible(id));
 }
+function harborUnit(mission, row) {
+  const raw = row?.harbor;
+  const id = mission.harbor === "dispatch" ? raw?.caseId : raw?.job;
+  return mission.steps.find(step => step.id === id) ?? mission.steps[row?.index] ?? mission.steps[0];
+}
 function savedStep(mission, state) {
   const row = state.missions[mission.id];
+  if(row?.workshopStopTitle)return row.workshopStopTitle;
+  if (mission.id === "volume" && row?.crane) {
+    const s = row.crane;
+    if (s.phase === "example" || s.phase === "practice") return "Crane school";
+    return s.phase === "receipt" ? "Delivery receipt" : "At the loading dock";
+  }
+  if (mission.harbor) return harborUnit(mission, row).prompt;
   if (mission.id === "dock") {
     return ["Free sailing", "Orchard delivery", "Guardian chart", "Explain your route"][row?.boat?.phase || 0] || "Ferry job";
   }
@@ -126,59 +126,53 @@ export function worldPage(key, subject, items, st, guardians) {
   const resumeGuardian = checkpoint === guardianKey(key);
   const active = items.find((m) => m.id === checkpoint);
   const next = active ?? items.find((m) => !st.missions[m.id]?.finished) ?? items[0];
-  const first = !checkpoint && !items.some((m) => st.missions[m.id]);
-  let intro = "Your next stop is " + next.title + ".";
-  if (resumeGuardian) intro = "Pick up " + guardian.name + "’s guardian challenge.";
-  else if (first) intro = place.call;
-  else if (active) intro = "Pick up “" + active.title + "” · " + savedStep(active, st) + ".";
-  else if (count === items.length) intro = "You found every mission star. Visit the guardian or replay a favorite.";
+  const allDone = count === items.length;
+  const nextRow = st.missions[next.id];
+  const unit = next.harbor ? harborUnit(next, nextRow) : null;
+  const held = unit && (next.harbor === "dispatch"
+    ? nextRow?.harbor?.cases?.[unit.id]?.phase === "found"
+    : nextRow?.harbor?.phase === "won");
+  let action = "Start · " + (unit?.prompt ?? next.title);
+  let intro = next.goal;
+  if (resumeGuardian) {
+    action = "Continue · " + guardian.name;
+    intro = guardian.invitation;
+  } else if (allDone) {
+    action = "Revisit · " + next.title;
+    intro = "You found every mission star. Visit the guardian or replay a favorite.";
+  } else if (active) {
+    action = (held ? "Revisit · " : "Continue · ") + (unit?.prompt ?? next.title);
+    intro = unit ? (held ? "This part is complete. Open it to choose what happens next." : unit.goal)
+      : savedStep(active, st) + " · " + active.goal;
+  }
   const cards = items
-    .map((m, i) => {
+    .map(m => {
       const row = progress(st, m.id),
         done = row.finished,
-        total = m.steps.length || 4;
-      const n = done ? total : m.id === "dock" ? row.boat?.phase || 0 : Object.keys(row.answers).length;
-      const picture = [place.sky, subject.cover.replace(".webp", ""), place.sky][i % 3];
-      const prop =
-        {
-          dispatch: "satchel",
-          word: "envelope",
-          letter: "envelope",
-          research: "map-roll",
-          council: "drum",
-          book: "satchel",
-          orders: "parcel",
-          garden: "jar",
-          water: "jar",
-          engineer: "ferry",
-          regions: "map-roll",
-          crew: "parcel",
-          debug: "ferry",
-          words: "map-roll",
-          trade: "parcel",
-        }[m.id] || place.object;
+        total = row.workshopStopCount || m.steps.length || 4;
+      const n = done ? total : m.id === "dock" ? row.boat?.phase || 0 : row.workshop ? row.workshop.index + Number(row.workshop.won) : m.steps.filter((_, index) => row.answers[index]).length;
+      const units = m.harbor === "dispatch" ? "items found" : m.harbor === "ferry" ? "deliveries made" : "moves";
+      const countText = n + " of " + total + " " + units;
+      const artwork = activityArt[m.id] ?? {prop:place.object, pan:"50% 55%", zoom:125};
+      const prop = artwork.prop ? '<img src="' + asset(artwork.prop) + '" alt="">' : "";
       return (
         '<a class="island-card ' +
         place.theme +
         '" href="' +
         url("play", m.id) +
-        '"><span class="tile-art" style="--card-scene:url(' +
-        asset(picture) +
-        ");--pan:" +
-        [20, 67, 38, 80, 53][i % 5] +
-        '%"><img src="' +
-        asset(prop) +
-        '" alt="">' +
+        '"><span class="tile-art" data-prop-side="' + (artwork.side ?? "left") + '" style="--card-scene:url(' +
+        asset(artwork.scene ?? place.sky) + ');--pan:' + artwork.pan + ';--card-zoom:' + artwork.zoom + '%">' +
+        prop +
         (done ? '<span class="tile-star" aria-label="Star earned">★</span>' : "") +
         '</span><span class="tile-copy"><strong>' +
         esc(m.title) +
         "</strong><small>" +
-        esc(active?.id === m.id ? "Continue · " + savedStep(m, st) : trips[m.id] || m.title) +
-        '</small><span class="tile-meter" aria-label="' +
-        n +
-        " of " +
-        total +
-        ' moves"><span style="width:' +
+        esc(m.goal) +
+        "</small>" +
+        (active?.id === m.id ? "<small>" + (held ? "Revisit" : "Continue") + " · " + esc(savedStep(m, st)) + "</small>" : "") +
+        (m.harbor ? "<small>" + countText + "</small>" : "") +
+        '<span class="tile-meter" ' + (m.harbor ? 'aria-hidden="true"' : 'aria-label="' + countText + '"') +
+        '><span style="width:' +
         (100 * n) / total +
         '%"></span></span></span></a>'
       );
@@ -186,7 +180,7 @@ export function worldPage(key, subject, items, st, guardians) {
     .join("");
   return (
     '<section class="hero world-hero" style="--scene:url(' +
-    asset(place.sky) +
+    asset(place.sky + "-crew") +
     ')"><div class="hero-copy"><h1>' +
     esc(place.name[0]) +
     " <span>" +
@@ -194,8 +188,8 @@ export function worldPage(key, subject, items, st, guardians) {
     "</span></h1><p>" +
     esc(intro) +
     "</p>" +
-    link(first ? "Set off with Pip →" : "Continue with Pip →", resumeGuardian ? gate : url("play", next.id), "primary") +
-    '</div><img class="hero-pip" src="./pip.webp" alt="Pip the fox courier on a skyboard"></section>' +
+    link(action + " →", resumeGuardian ? gate : url("play", next.id), "primary") +
+    '</div></section>' +
     '<section class="map world-sunrise" aria-labelledby="world-map"><div class="map-title"><h2 id="world-map">World map</h2><p>' +
     (isDock
       ? "Practice at the dock to meet the guardian."
@@ -237,9 +231,13 @@ export function worldPage(key, subject, items, st, guardians) {
     "</section>"
   );
 }
+export function missionPurpose(mission) {
+  return '<p class="mission-purpose">' + esc(mission.goal) + "</p>";
+}
+
 export function controlsBar(key, subject, title, counter) {
   return (
-    '<div class="expedition-bar">' +
+    '<div class="expedition-bar"><img class="mission-crew" src="./viky-and-kiwi.webp" alt="Viky and her kitten Kiwi">' +
     link("← Map", url("subject", key), "back") +
     '<span class="expedition-location">' +
     esc(subject.place) +
@@ -260,7 +258,7 @@ export function fieldSource(text, page, open) {
     '<details data-source class="mission-source" ' +
     (open ? "open" : "") +
     "><summary>" +
-    (parts.length > 1 ? "Read the story" : "Open Pip’s field notes") +
+    (parts.length > 1 ? "Read the story" : "Open Viky’s field notes") +
     '</summary><div class="note-paper"><p class="quote">' +
     esc(parts[current]) +
     "</p>" +

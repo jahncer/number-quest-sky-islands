@@ -34,9 +34,9 @@ function jarScene(d) {
   const after = stage === "observed" ? "230 g" : "—";
   const pred = predictions.find(([id]) => id === d.prediction)?.[1];
   const instruction = {
-    bench: "Pip sealed water and a sugar cube inside. Tap the jar to weigh it.",
-    loaded: "Will the jar weigh less, the same, or more after the sugar dissolves? Tap your prediction.",
-    predicted: "Your prediction is in. Tap the jar to swirl its contents.",
+    bench: "Viky sealed water and a sugar cube inside. Tap the jar to weigh it.",
+    loaded: "After the cube dissolves, what will the scale read? Make a guess. Then we’ll test it.",
+    predicted: "Swirl the jar to test your idea. Keep the lid on.",
     swirled: "The cube has dissolved. Press Read the balance to weigh the sealed jar again.",
     observed: "Look at the After reading. Tap the weight you measured.",
   }[stage];
@@ -105,7 +105,7 @@ function jarMove(d, act, val) {
   if (act === "maker-predict" && stage === "loaded" && predictions.some(([id]) => id === val)) {
     return {
       draft: { jarStage: "predicted", prediction: val },
-      message: "Prediction saved. Swirl the closed jar to try it.",
+      message: "Viky saved your prediction in the lab log.",
     };
   }
   if (act === "maker-swirl" && stage === "predicted") {
@@ -120,16 +120,34 @@ function jarMove(d, act, val) {
       message:
         d.prediction === "same"
           ? "Both readings are 230 g. Your prediction matches the measurement."
-          : "Both readings are 230 g. The cube dissolved, and all the sugar stayed inside the jar.",
+          : "Your prediction was different. That’s a discovery! Compare the two readings.",
     };
   }
   if (act === "maker-log" && stage === "observed" && predictions.some(([id]) => id === val)) {
     if (val !== "same")
       return { hint: "Look at After. The liquid changed, and the scale still reads 230 g." };
     const prediction = predictions.find(([id]) => id === d.prediction)?.[1];
-    return { answer: { type: "choose", text: "230 g", prediction, measurement: "230 g" } };
+    return { answer: { type: "choose", text: "230 g", prediction, before: "230 g", measurement: "230 g" } };
   }
   return {};
+}
+
+export function jarResultView(answer, controls) {
+  // Older lab logs stored the second reading alone. The first reading in this experiment is fixed.
+  const before = answer.before || "230 g", after = answer.measurement || answer.text || "230 g";
+  const prediction = predictions.find(([id, label]) => label === answer.prediction || id === answer.prediction);
+  const idea = prediction ? "You predicted " + prediction[1].toLowerCase() + ". " : "";
+  function sample(label, reading, dissolved) {
+    return '<div class="jar-specimen">' + jarModel(true, dissolved) +
+      '<span>' + label + '</span><strong>' + esc(reading) + '</strong></div>';
+  }
+  return '<section class="outcome-result jar-result" data-outcome>' +
+    '<h2 class="outcome-caption" tabindex="-1">Your lab log is stamped!</h2>' +
+    '<div class="jar-log-board">' + sample("Before swirling", before, false) + sample("After swirling", after, true) +
+    '</div><div class="success"><p>' + idea +
+    'The scale read ' + esc(before) + ' before and ' + esc(after) + ' after. ' +
+    '<span class="jar-finding">The cube dissolved. The closed lid kept all the sugar and water inside.</span></p></div>' +
+    controls + '</section>';
 }
 
 const line = 'stroke="#3f3336" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"';
@@ -177,7 +195,7 @@ export function rhythmScene(d, resultControls = "") {
   const fix = next < seq.length;
   const score = (notes, own) =>
     '<ol class="maker-score" data-beat-strip="' + (own ? "mine" : "cue") + '" aria-label="' +
-    (own ? "Your signal" : "Pip’s cue") +
+    (own ? "Your signal" : "Kiwi’s cue") +
     '">' +
     rhythm
       .map((_, i) => {
@@ -223,7 +241,7 @@ export function rhythmScene(d, resultControls = "") {
   const direction = next === 4
     ? "Your four beats match! Press Signal the crew to launch."
     : (fix ? "Beat " + (next + 1) + " has " + seq[next] + ". " : "Beat " + (next + 1) + " of 4. ") +
-      (fix || next === 0 ? beatDirections[next] : "Look at this beat in Pip’s cue. Which pad matches?") + (fix ? " That changes just this beat." : "");
+      (fix || next === 0 ? beatDirections[next] : "Look at this beat in Kiwi’s cue. Which pad matches?") + (fix ? " That changes just this beat." : "");
   const input = resultControls ? "" :
     '<p class="maker-direct">' + direction + '</p><div class="maker-pads" role="group" aria-label="Instrument pads">' + pads + '</div>';
   const controls = resultControls || '<div class="controls">' +
@@ -232,11 +250,11 @@ export function rhythmScene(d, resultControls = "") {
     button("maker-send", "Signal the crew", "", "primary", seq.length === 4 ? "" : "disabled") + '</div>';
   const goal = resultControls
     ? "Replay the crossing, or press Continue when you’re ready."
-    : "Play Pip’s cue to hear the four beats. Then copy them with the pads below, at your own speed.";
+    : "Play Kiwi’s cue to hear the four beats. Then copy them with the pads below, at your own speed.";
   return '<section class="maker-scene maker-studio"><p class="maker-goal">' + goal + '</p>' +
     outcomeScene("musicLaunch", { waiting: !resultControls }) +
-    '<div class="harbor-console"><strong>Pip’s cue</strong>' + score(rhythm, false) +
-    (resultControls ? "" : button("maker-hear", "Play Pip’s cue", "", "maker-audition")) +
+    '<div class="harbor-console"><strong>Kiwi’s cue</strong>' + score(rhythm, false) +
+    (resultControls ? "" : button("maker-hear", "Play Kiwi’s cue", "", "maker-audition")) +
     '</div>' + input + '<div class="maker-myscore"><strong>Your signal</strong>' +
     score(seq, true) + '</div>' + controls + '</section>';
 }
@@ -248,7 +266,7 @@ function rhythmMove(d, act, val) {
   if (act === "maker-hear")
     return {
       notes: notesFor(rhythm),
-      message: "Pip plays tap, rest, clap, ring.",
+      message: "Kiwi plays tap, rest, clap, ring.",
     };
   if (act === "maker-play" && seq.length)
     return {
@@ -261,7 +279,7 @@ function rhythmMove(d, act, val) {
     return {
       draft: { seq },
       notes: notesFor([val]),
-      message: val === rhythm[next] ? "Beat " + (next + 1) + " matches Pip’s cue." :
+      message: val === rhythm[next] ? "Beat " + (next + 1) + " matches Kiwi’s cue." :
         "Try beat " + (next + 1) + " again. " + beatDirections[next],
     };
   }
@@ -278,7 +296,7 @@ function rhythmMove(d, act, val) {
         hint:
           "Look at beat " +
           (wrong + 1) +
-          ". Pip uses " +
+          ". Kiwi uses " +
           rhythm[wrong] +
           " there. " + beatDirections[wrong],
       };

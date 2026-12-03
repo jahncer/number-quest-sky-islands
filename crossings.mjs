@@ -2,13 +2,12 @@
 const missions = {
   bridge: {
     id: "bridge", title: "Repair the sky bridge",
-    goal: "Three quarters are in place. Tap the gap or drag the last plank into it.",
-    hint: "The bridge has four equal spaces. Each plank fills one quarter.",
+    goal: "Viky’s bridge has four equal spaces. Tap the gap or drag the last quarter plank into it.",
     victory: "The bridge holds! Three quarters plus one quarter fills all four spaces. 3/4 + 1/4 = 1."
   },
   fuel: {
     id: "fuel", title: "Power the glider",
-    goal: "Pip needs one more quarter tank. First, tap Split the gauge to see the quarters.",
+    goal: "Viky needs one more quarter tank. First, tap Split the gauge to see the quarters.",
     hint: "Changing the marks keeps the fuel amount the same.",
     victory: "Ready for liftoff! The half tank was two quarters. One more quarter makes 3/4."
   },
@@ -27,6 +26,11 @@ const missions = {
 };
 
 const openings = [missions.bridge, missions.fuel, missions.landing];
+const plankCounts = [
+  "One plank covers 1 of the 4 equal spaces. That’s one quarter of the bridge (1/4).",
+  "Two planks together cover 2 of the 4 equal spaces. That’s two quarters (2/4).",
+  "Three planks together cover 3 of the 4 equal spaces. That’s three quarters (3/4). Tap the gap to add the last plank."
+];
 
 export function getCrossing(levelId, index) {
   if (levelId === "clues") return openings[index] ?? null;
@@ -50,8 +54,14 @@ export function moveCrossing(config, state, move) {
   if (move === "hint") {
     const showHint = !state.showHint;
     next = { ...state, showHint };
-    message = showHint ? currentHint(config, state) : "";
+    if (config.id === "bridge" && showHint) next.counted = state.counted || 1;
+    message = showHint ? currentHint(config, next) : "";
     focus = moveFocus("hint");
+  } else if (config.id === "bridge" && state.showHint && move === "count-plank") {
+    const counted = (state.counted || 1) % plankCounts.length + 1;
+    next = { ...state, counted };
+    message = currentHint(config, next);
+    focus = moveFocus("count-plank");
   } else if (config.id === "fuel" && !state.split && move === "split") {
     message = "Same fuel, new marks. One half fills two quarters. Now add one quarter.";
     next = { ...state, split: true, showHint: false, message: "" };
@@ -94,6 +104,7 @@ export function moveCrossing(config, state, move) {
 }
 
 function currentHint(config, state) {
+  if (config.id === "bridge") return plankCounts[(state.counted || 1) - 1];
   return config.id === "fuel" && state.split
     ? "Look at a single space on the four-part gauge. Which cell fills exactly that much?"
     : config.hint;
@@ -103,14 +114,16 @@ function button(move, content, classes, attributes = "") {
   return `<button type="button" class="${classes}" data-action="crossing" data-move="${move}" ${attributes}>${content}</button>`;
 }
 
-const pip = '<img class="cx-pip" src="./pip.webp" alt="" draggable="false">';
+const pip = '<img class="cx-pip" src="./viky-and-kiwi.webp" alt="" draggable="false">';
 
-function bridge(solved) {
-  return `<div class="crossing-stage cx-bridge-stage"><div class="cx-bridge-wrap">${pip}
+function bridge(state, solved) {
+  const counted = !solved && state.showHint ? state.counted : 0;
+  const position = counted ? ` style="--cx-start:${(counted - 0.5) * 25}%"` : "";
+  return `<div class="crossing-stage cx-bridge-stage"><div class="cx-bridge-wrap"${position}>${pip}
   <div class="cx-bridge" role="${solved ? "img" : "group"}" aria-label="${solved ? "Four of four planks in place, one whole bridge" : "Three of four equal planks in place, the last space is empty"}">
     ${[0, 1, 2, 3].map(i => i === 3 && !solved
       ? button("plank", '<span aria-hidden="true">＋</span>', "cx-gap", 'data-plank-drop aria-label="Place the last quarter plank in the gap"')
-      : `<span aria-hidden="true" class="cx-board${i === 3 ? " cx-new-board" : ""}">1/4</span>`).join("")}
+      : `<span aria-hidden="true" class="cx-board${i < counted ? " cx-counted" : ""}${i === 3 ? " cx-new-board" : ""}">${i < counted ? '<span class="cx-count-stamp">✓</span>' : ""}1/4</span>`).join("")}
   </div></div></div>${solved ? "" : button("plank", '<span class="cx-pocket-plank" aria-hidden="true">1/4</span><span>Place the plank</span>', "cx-plank-control", "data-plank-source")}`;
 }
 
@@ -174,14 +187,16 @@ function gear(state, solved) {
 
 export function renderCrossing(config, state, solved = state.solved) {
   const goal = config.id === "fuel" && state.split ? "Half a tank is two quarters. Tap the cell that adds one more quarter." : config.goal;
-  const boards = { bridge: () => bridge(solved), fuel: () => fuel(state, solved), landing: () => landing(state, solved), gear: () => gear(state, solved) };
+  const bridgeHelp = config.id === "bridge";
+  const helpLabel = bridgeHelp ? (state.showHint ? "Hide plank count" : "Count the planks with Kiwi") : (state.showHint ? "Hide clue" : "Give me a clue");
+  const boards = { bridge: () => bridge(state, solved), fuel: () => fuel(state, solved), landing: () => landing(state, solved), gear: () => gear(state, solved) };
   return `<section class="crossing cx-${config.id}-mission${solved ? " cx-won" : ""}" aria-labelledby="puzzle-title">
     <h2 id="puzzle-title" tabindex="-1">${config.title}</h2>
     ${solved ? "" : `<p class="cx-goal" id="crossing-choice" tabindex="-1">${goal}</p>`}
     ${boards[config.id]()}
     ${solved || state.message ? `<p class="cx-result">${solved ? config.victory : state.message}</p>` : ""}
-    ${solved ? "" : button("hint", state.showHint ? "Hide clue" : "Give me a clue", "cx-hint-button", `aria-expanded="${state.showHint}" aria-controls="crossing-clue"`)}
-    ${solved ? "" : `<p id="crossing-clue" class="cx-hint" ${state.showHint ? "" : "hidden"}>${currentHint(config, state)}</p>`}
+    ${solved ? "" : button("hint", helpLabel, "cx-hint-button", `aria-expanded="${state.showHint}" aria-controls="crossing-clue"`)}
+    ${solved ? "" : `<div id="crossing-clue" ${state.showHint ? "" : "hidden"}><p class="cx-hint">${currentHint(config, state)}</p>${bridgeHelp && state.showHint ? button("count-plank", state.counted === 3 ? "Count again" : "Count the next plank", "cx-count-next") : ""}</div>`}
   </section>`;
 }
 

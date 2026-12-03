@@ -175,10 +175,17 @@ const guardians = [
     ] }
 ];
 
+// Older bookmarks still open the original delivery route and its own saved rounds.
+export const legacyDelivery = { ...sunriseLevels[0], name:"Sky Mail Deliveries", theme:"clues", world:0 };
+export const cloudwingIsland = {
+  id:"cloudwing", name:"Cloudwing Rescue", skill:"Add fractions to rescue the flock",
+  url:"./cloudwing-rescue/", theme:"cloudwing", world:0, rounds:[]
+};
+
 export const worlds = [
   { id: "sunrise", name: "Sunrise Isles", difficulty: "First flight",
     description: "Learn the trail. Find five stars to wake the clockwork guardian.",
-    islands: sunriseLevels.map((island) => ({ ...island, theme: island.id })), boss: guardians[0] },
+    islands: [cloudwingIsland, ...sunriseLevels.slice(1).map((island) => ({ ...island, theme: island.id }))], boss: guardians[0] },
   { id: "crystal", name: "Crystalwilds", difficulty: "Rising challenge",
     description: "Pair fractions with decimals and percentages, then unlock the crystal gate.",
     islands: crystalIslands, boss: guardians[1] },
@@ -194,17 +201,22 @@ export const worlds = [
 export const campaignLevels = worlds.flatMap((world) => [...world.islands, world.boss]);
 
 export function restoreProgress(saved, legacy = false) {
-  return Object.fromEntries(campaignLevels.map((level) => {
+  const restored = Object.fromEntries([...campaignLevels, legacyDelivery].map((level) => {
     let count = saved?.[level.id];
     if (!Number.isInteger(count)) count = 0;
     // Two fraction rounds were inserted after the warm-up. Preserve the next
     // unfinished puzzle for players who had already moved past that spot.
     if (legacy && level.id === "clues" && count > 1) count = Math.min(count, 6) + 2;
-    return [level.id, Math.max(0, Math.min(count, level.rounds.length))];
+    return [level.id, Math.max(0, Math.min(count, level.url ? 1 : level.rounds.length))];
   }));
+  // Only previously awarded stars carry over. Optional deliveries never award a second island star.
+  restored.carriedSunriseStar = Number(saved?.carriedSunriseStar === undefined
+    ? restored.clues === legacyDelivery.rounds.length : saved.carriedSunriseStar === 1);
+  return restored;
 }
 
 export function isComplete(level, progress) {
+  if (level.id === cloudwingIsland.id) return progress.cloudwing === 1 || progress.carriedSunriseStar === 1;
   return (progress[level.id] ?? 0) >= level.rounds.length;
 }
 

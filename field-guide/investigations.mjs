@@ -14,7 +14,7 @@ const stems = {
 };
 const outcomes = {
   materials: ["You separated the two samples!", "You matched the dissolving sample!"],
-  sky: ["You logged the shortest shadow!", "Pip’s lookout found the brighter light!"],
+  sky: ["You logged the shortest shadow!", "Viky’s lookout found the brighter light!"],
   research: ["The bike count reached the crew!", "The crew knows where the cyclists waited!"],
 };
 
@@ -23,16 +23,16 @@ export function investigationOutcome(missionId, index) {
 }
 const commands = {
   materials: [
-    "Help Pip tell two look-alike samples apart. Try the same tool on B and C.",
+    "Help Viky tell two look-alike samples apart. Try the same tool on B and C.",
     "Match the mystery sample’s behavior. Dip a known sample in the same amount of water.",
   ],
   sky: [
-    "Help Pip file today’s observation. Tap a time to move the sun and measure the shadow.",
-    "Help Pip read a faraway light. Move the same lamp closer or farther from your lookout.",
+    "Help Viky file today’s observation. Tap a time to move the sun and measure the shadow.",
+    "Help Viky read a faraway light. Move the same lamp closer or farther from your lookout.",
   ],
   research: [
-    "Pip needs Tuesday’s count for the bike crew. Tap the record that can supply it.",
-    "Help Pip plan the bike stop. Pin how many cyclists came and where they waited.",
+    "Viky needs Tuesday’s count for the bike crew. Tap the record that can supply it.",
+    "Help Viky plan the bike stop. Pin how many cyclists came and where they waited.",
   ],
 };
 
@@ -226,7 +226,7 @@ function dispatchBench(step, index, d) {
     '<div class="ig-facts">' +
     tag("pin", "River", "river", false) +
     tag("pin", "Beside the ramp", "place", !!d.placePinned) +
-    '</div></div></div><p class="ig-dispatch"><strong>Pip’s dispatch</strong> ' +
+    '</div></div></div><p class="ig-dispatch"><strong>Viky’s dispatch</strong> ' +
     (d.countPinned ? "12 cyclists" : "Count needed") +
     " · " +
     (d.placePinned ? "waited beside the ramp" : "Place needed") +
@@ -353,7 +353,7 @@ function expeditionAction(mission, step, index, d, act, val) {
         };
       if (val === "date")
         return {
-          hint: "Tuesday gives the day. Pin the number of cyclists for Pip’s dispatch.",
+          hint: "Tuesday gives the day. Pin the number of cyclists for Viky’s dispatch.",
         };
       if (val === "river")
         return {
@@ -406,7 +406,7 @@ const practiceData = {
       },
     },
     {
-      prompt: "Help Pip read a map at night. Move the same torch between its close and far hooks.",
+      prompt: "Help Viky read a map at night. Move the same torch between its close and far hooks.",
       tools: [
         ["Slide torch close", "near"],
         ["Slide torch far", "far"],

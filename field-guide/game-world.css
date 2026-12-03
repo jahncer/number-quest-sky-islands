@@ -37,6 +37,20 @@
 .game-world .guide.expedition {
   width: min(1000px, calc(100% - 48px));
 }
+.game-world .harbor-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.game-world .harbor-heading h1 {
+  font-size: clamp(1.4rem, 3.5vw, 2.25rem);
+  line-height: 1.12;
+  color: #fff2ce;
+  margin: 0;
+}
 .game-world .shell {
   padding-top: 16px;
 }
@@ -45,8 +59,15 @@
 }
 .game-world .world-hero:before {
   background-image: var(--scene);
-  background-size: cover;
-  background-position: 50% 50%;
+  background-size: auto 100%;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+.game-world .mission-crew {
+  width: clamp(54px, 7vw, 80px);
+  height: 54px;
+  object-fit: contain;
+  flex: none;
 }
 .game-world .world-hero .hero-copy {
   position: relative;
@@ -80,20 +101,22 @@
   text-decoration: none;
 }
 .game-world .tile-art {
-  background-image: var(--card-scene);
-  background-size: cover;
-  background-position: var(--pan) 55%;
+  background-image: linear-gradient(0deg, #18363557, transparent 58%), var(--card-scene);
+  background-size: cover, var(--card-zoom, 125%) auto;
+  background-position: center, var(--pan, 50% 55%);
+  background-repeat: no-repeat;
 }
 .game-world .tile-art img {
   position: absolute;
-  height: 59%;
-  max-width: 47%;
-  bottom: 5%;
-  left: 10%;
+  height: 74%;
+  max-width: 57%;
+  bottom: 4%;
+  left: 7%;
   z-index: 1;
   object-fit: contain;
   filter: drop-shadow(0 4px 3px #22303491);
 }
+.game-world .tile-art[data-prop-side="right"] img { left:auto; right:7%; }
 .game-world .world-gate {
   background: #1c3345;
 }
@@ -186,6 +209,31 @@
 .game-world .stage .step-label {
   font-size: 0.76rem;
 }
+.game-world .stage .mission-purpose {
+  margin: -.15rem 0 .75rem;
+  color: #365b52;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.demo-ferry-dock {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .45rem;
+  max-width: 24rem;
+  margin: .55rem 0;
+}
+.demo-ferry-dock > div {
+  display: grid;
+  grid-template-rows: auto 42px;
+  place-items: center;
+  gap: 4px;
+  padding: 7px;
+  border: 1px solid #8caaa3;
+  border-radius: 8px;
+  background: #e3efec;
+}
+.demo-ferry-dock > div + div { background: #f6ebd6; border-color: #b7a883; }
+.demo-rope-crate { width: 46px; height: 42px; object-fit: contain; }
 .game-world .stage :is(.primary, button.primary) {
   color: white;
   background: #126b58;
@@ -500,8 +548,22 @@
     font-size: clamp(2.55rem, 8.5vw, 3.4rem);
   }
   .game-world .world-hero .hero-copy {
-    max-width: 75%;
+    max-width: 100%;
+    padding: 16px;
   }
+  .game-world .world-hero {
+    display: block;
+    min-height: 0;
+    background: #173e44;
+  }
+  .game-world .world-hero:before {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    z-index: auto;
+    background-size: cover;
+  }
+  .game-world .world-hero:after { display: none; }
   .game-world .map-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;

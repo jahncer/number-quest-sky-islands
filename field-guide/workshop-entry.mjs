@@ -4,7 +4,7 @@ import { esc, link, url } from "./ui.mjs";
 import { gateOpen, guardianKey } from "./worlds.mjs";
 import { mountSiteMenu } from "../site-menu.mjs";
 import { workshopIds } from "./workshop-navigation.mjs";
-import { mountWorkshop } from "./workshop-host.mjs";
+import { mountWorkshop } from "./workshop-host.mjs?v=atlas-games-2";
 
 const params=new URLSearchParams(location.search), main=document.querySelector("#main");
 const guardian=params.get("guardian")==="math", practice=guardian&&params.get("practice")==="1";

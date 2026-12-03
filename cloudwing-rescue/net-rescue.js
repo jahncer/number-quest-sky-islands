@@ -73,7 +73,11 @@
         </figure>
         <div class="nr-model-step">
           <p class="nr-model-message" role="status" aria-live="polite" aria-atomic="true"></p>
-          <button type="button" class="nr-practice"></button>
+          <div class="nr-start-choices" role="group" aria-label="Choose where the second gust starts" hidden>
+            <button type="button" data-start="0">Start at 0</button>
+            <button type="button" data-start="3">Start at 3</button>
+            <button type="button" data-start="5">Start at 5</button>
+          </div><button type="button" class="nr-practice"></button>
         </div>
         <p class="nr-example-turn" hidden><strong>Your turn with Clover.</strong> Her second gust is ⅓. Start counting it where her first gust ends. Where should your net go?</p>
         <button type="button" class="nr-to-net">Back to Clover’s rescue ↑</button>
@@ -91,7 +95,7 @@
     const total = () => course.gusts[0] + course.gusts[1];
     const at = n => n / course.parts * 100;
     const fraction = n => n === 0 ? "0" : n === course.parts ? "1 whole" : n + "/" + course.parts;
-    const snapshot = () => ({index, net, phase: phase === "flying" ? "planning" : phase, measuring, modelStep, helpFocus});
+    const snapshot = () => ({index, net, phase: phase === "flying" ? "planning" : phase, measuring, modelStep, modelStart, modelFirstStart, helpFocus});
     const persist = () => onSave?.(snapshot());
     const emit = ev => sound?.(ev);
     const say = line => {el("announcer").textContent=line;};
@@ -101,12 +105,12 @@
     const modelPositions = [0, 3, 4, 5];
     const modelDirections = [
       "Start at 0. Move Kiwi to the end of the green group.",
-      "Kiwi is at 3. Her next gust is 2 spaces long. Count on from 3.",
-      "Kiwi is at 4. Go one more space.",
+      "The green gust has landed. Where should the two-space gold gust start so the ride continues without a gap?",
+      "The gusts meet at mark 3. Kiwi crossed one gold space to reach 4. Fly the last space.",
       "Kiwi crossed 5 of the path’s 12 spaces. That’s 5/12. Together, ¼ + ⅙ = 3/12 + 2/12 = 5/12."
     ];
     const modelActions = ["Move Kiwi 3 spaces", "Move Kiwi 1 space", "Move Kiwi 1 more space", "Try Kiwi’s flight again"];
-    let modelStep = 0;
+    let modelStep = 0, modelStart = null, modelFirstStart = null;
     const rulerLabels = el("mini-labels");
     for(let mark=0;mark<=12;mark++){
       const label=document.createElement("span");
@@ -131,17 +135,36 @@
       }));
       el("mini-track").style.setProperty("--pip-position",(position/12*100)+"%");
       el("mini-first").style.width=(Math.min(3,position)/12*100)+"%";
-      el("mini-second").style.width=(Math.max(0,position-3)/12*100)+"%";
+      const trying=modelStep===1 && modelStart!==null;
+      el("mini-second").style.left=((trying?modelStart:3)/12*100)+"%";
+      el("mini-second").style.width=((trying?2:Math.max(0,position-3))/12*100)+"%";
+      el("mini-second").classList.toggle("nr-misplaced",trying);
+      el("start-choices").hidden=modelStep!==1;
+      el("practice").hidden=modelStep===1;
       rulerLabels.querySelector(".nr-here")?.classList.remove("nr-here");
       rulerLabels.children[position].classList.add("nr-here");
-      el("model-message").textContent=modelDirections[modelStep];
+      el("model-message").textContent=trying?(modelStart===0
+        ?"At 0, the gold strip covers two green spaces Kiwi already flew. Try placing its start where the green strip ends."
+        :"At 5, there are two empty spaces between gusts. Move the start of the gold strip back until the strips touch."):modelDirections[modelStep];
       el("practice").textContent=modelActions[modelStep];
       el("example-turn").hidden=modelStep!==3;
     }
+    el("start-choices").onclick=event=>{
+      const button=event.target.closest("button[data-start]");
+      if(!button || modelStep!==1)return;
+      modelStart=Number(button.dataset.start);
+      if(modelFirstStart===null)modelFirstStart=modelStart;
+      if(modelStart===3)modelStep=2;
+      drawExample();helpFocus="example";persist();
+      if(modelStep===2)el("practice").focus({preventScroll:true});
+    };
     el("practice").onclick=()=>{
+      if(modelStep===1)return;
+      if(modelStep===3){modelStart=null;}
       modelStep=(modelStep+1)%modelPositions.length;
       drawExample();
       helpFocus = "example"; persist();
+      if(modelStep===1)el("start-choices").querySelector("button").focus({preventScroll:true});
     };
 
     function setUpCourse() {
@@ -385,6 +408,8 @@
       if(validNet&&saved.phase==="caught"&&net===total())phase="caught";
       if(validNet&&saved.phase==="miss"&&net!==total())phase="miss";
       modelStep=sameCourse&&Number.isInteger(saved.modelStep)&&saved.modelStep>=0&&saved.modelStep<modelPositions.length?saved.modelStep:0;
+      modelStart=sameCourse&&[0,3,5].includes(saved.modelStart)?saved.modelStart:null;
+      modelFirstStart=sameCourse&&[0,3,5].includes(saved.modelFirstStart)?saved.modelFirstStart:null;
       measuring=Boolean(sameCourse&&saved.measuring&&phase!=="caught");
       helpFocus=sameCourse&&index===1&&saved.helpFocus==="example"&&phase!=="caught"?"example":"rescue";
       if(index===1)drawExample();

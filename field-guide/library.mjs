@@ -4,7 +4,7 @@ export const subjects = {
   geography: {
     name: "Geography",
     place: "Hudson River Boathouse",
-    cover: "boathouse.webp",
+    cover: "boathouse-crew.webp",
     intro: "Choose a dock, send a ferry, and help a river community.",
   },
   math: {
@@ -72,8 +72,8 @@ const choose = (prompt, correct, why, alternatives) => ({
   alternatives,
 });
 const order = (prompt, sequence, why) => ({ type: "order", prompt, sequence, why });
-const record = (prompt, starter, lookFor) => ({ type: "record", prompt, starter, lookFor });
-const build = (prompt, unit, goal, max, why) => ({ type: "build", prompt, unit, goal, max, why });
+const record = (prompt, starter, lookFor, clue) => ({ type: "record", prompt, starter, lookFor, clue });
+const build = (prompt, unit, goal, max, why, clue) => ({ type: "build", prompt, unit, goal, max, why, clue });
 const task = (id, subject, term, title, standard, goal, clue, steps, source) => ({
   id,
   subject,
@@ -85,6 +85,10 @@ const task = (id, subject, term, title, standard, goal, clue, steps, source) => 
   steps,
   source,
 });
+export function fieldNoteFor(mission, index) {
+  return mission.steps?.[index]?.clue ?? mission.clue;
+}
+
 const mesa = [
   "Mesa Verde National Park",
   "https://www.nps.gov/meve/learn/management/worldheritage_meve.htm",
@@ -98,13 +102,55 @@ const canada = [
   "https://www.canada.ca/en/democratic-institutions/services/democracy-canada.html",
 ];
 export const missions = [
+  {
+    id: "harbor-mysteries",
+    harbor: "dispatch",
+    subject: "reading",
+    term: 1,
+    title: "Harbor mysteries",
+    standard: "5R1 · using details to make an inference",
+    goal: "Match a courier’s note to what you see through a spyglass to find a missing mailbag and map.",
+    clue: "Read what the courier noticed. Compare the same moment in two places before deciding where to search.",
+    steps: [
+      { id: "mailbag", type: "harbor", prompt: "The missing mailbag",
+        goal: "Compare the paper under two benches with the courier’s rainy-day note.",
+        clue: "Look under each bench after the rain. What happened to the paper in each place?",
+        lookFor: "Finding the bag records a search. To show the inference, connect the dry paper in the note to the sheltered bench." },
+      { id: "map", type: "harbor", prompt: "The missing map",
+        goal: "Watch the ferry from two windows and find the view the courier described.",
+        clue: "Look through each window. Can you see the ferry the whole time?",
+        lookFor: "Listen for how the lighthouse hid the ferry from one window. Recovering the map alone leaves the reasoning unverified." },
+    ],
+  },
+  {
+    id: "ferry-deliveries",
+    harbor: "ferry",
+    subject: "studio",
+    term: 1,
+    title: "Ferry deliveries",
+    standard: "4–6.CT.9 prerequisite · tracing and fixing a sequence",
+    source: ["NY grades 4–6 computer science and digital fluency",
+      "https://www.nysed.gov/sites/default/files/programs/standards-instruction/computer-science-digital-fluency-standards-4-6.pdf#page=4"],
+    goal: "Build a program to deliver a crate, then fix the crew’s plan for the trip home.",
+    clue: "Check where the ferry and crate start. Each command runs where the previous command leaves them.",
+    steps: [
+      { id: "outbound", type: "harbor", prompt: "The repair dock delivery",
+        goal: "Give a ferry commands that bring a crate to the repair crew.",
+        clue: "Find the crate and the empty ferry. What should your first command change?",
+        lookFor: "Observe a running program that delivers cargo. A successful trip records the working sequence." },
+      { id: "return", type: "harbor", prompt: "The return delivery",
+        goal: "Change the crew’s program so its tools reach the supply dock.",
+        clue: "The tools are already on the ferry. Watch what each command tries to do.",
+        lookFor: "See how the child changes the crew’s draft for a ferry that already has cargo aboard." },
+    ],
+  },
   task(
     "dock",
     "geography",
     3,
     "The brass heron",
     "5.4a, 5.4c",
-    "Use land and community clues to explain a ferry landing.",
+    "Find a landing where the shore and the road work for your ferry’s passengers or cargo.",
     "Read a map legend. Try a dock and watch the ferry.",
     [],
     [
@@ -118,7 +164,7 @@ export const missions = [
     1,
     "The scale keeper",
     "NY-5.NBT.1–7",
-    "Compare decimals and justify a supply calculation.",
+    "Help the crew compare crate weights and work out how much a shipment weighs.",
     "At the scale, one tenth is ten hundredths. The labels 0.40 and 0.4 describe the same mass.",
     [
       choose(
@@ -136,11 +182,13 @@ export const missions = [
         7,
         10,
         "Seven tenths balance 0.7 kg.",
+        "This parcel weighs 0.7 kg. Every weight you add to the other pan is one tenth of a kilogram.",
       ),
       record(
         "Two crates weigh 1.25 kg and 0.8 kg. Estimate their total, then show the exact mass.",
         "My estimate is … My total is …",
         "Look for about 2 kg and exactly 2.05 kg, with aligned decimal places.",
+        "The new crates weigh 1.25 kg and 0.8 kg. Round the weights for an estimate, then line up their place values to add.",
       ),
     ],
   ),
@@ -150,7 +198,7 @@ export const missions = [
     1,
     "The two signal towers",
     "NY-5.OA.1–3",
-    "Generate and compare two patterns.",
+    "Work out how two towers add lights each time the bell rings.",
     "Both towers start at zero. East adds 2 lights per bell. West adds 4.",
     [
       order("Build the East tower’s first four counts.", ["0", "2", "4", "6"], "Each bell adds two."),
@@ -176,7 +224,7 @@ export const missions = [
     2,
     "The fuel exchange",
     "NY-5.NF.1–2",
-    "Use equal pieces to add unlike fractions of one tank.",
+    "Help Viky measure fuel when two gauges divide the same tank into different parts.",
     "A tank can be divided into six equal cells. One third fills two cells. One half fills three.",
     [
       build(
@@ -208,7 +256,7 @@ export const missions = [
     3,
     "The bread ferry",
     "NY-5.NF.3–7",
-    "Compare sharing a fraction with finding portions in a whole.",
+    "Help the baker share bread fairly, even when a crew gets part of a loaf.",
     "A unit fraction is one equal part of a whole. Dividing can ask how much each crew gets or how many portions fit.",
     [
       choose(
@@ -240,8 +288,8 @@ export const missions = [
     4,
     "The cargo hold",
     "NY-5.MD.3–5",
-    "Build layers and explain rectangular-prism volume.",
-    "Pip packs cubes with no gaps. A layer 3 cubes long and 2 wide holds six cubes.",
+    "Help Viky operate the cargo crane. Predict how many cubes fit, then load the supply ferry.",
+    "Viky packs cubes with no gaps. A layer 3 cubes long and 2 wide holds six cubes.",
     [
       build(
         "Build a hold with three layers of six. Add the layers.",
@@ -272,7 +320,7 @@ export const missions = [
     3,
     "The rope ledger",
     "NY-5.MD.1–2",
-    "Represent fractional measurements and convert units.",
+    "Use the rope measurements to find which lengths the crew has and how much rope there is.",
     "Four leftover ropes measure 1/2, 1/4, 1/2 and 3/4 meter. A line plot puts one mark above a length for each rope.",
     [
       build("Place the marks above 1/2 meter.", "mark", 2, 4, "Two ropes have length one half meter."),
@@ -298,12 +346,12 @@ export const missions = [
     4,
     "Plot the sky route",
     "NY-5.G.1–4",
-    "Interpret ordered pairs and classify figures by properties.",
+    "Guide Viky with pairs of numbers and use the corners to map a shape.",
     "On this flight chart, the first number counts steps east, the second steps north. Begin at (0, 0).",
     [
       {
         type: "plot",
-        prompt: "Tap the spot three east and two north. Launch Pip at (3, 2).",
+        prompt: "Tap the spot three east and two north. Launch Viky at (3, 2).",
         why: "Three east selects the column. Two north selects the row.",
       },
       choose(
@@ -326,10 +374,10 @@ export const missions = [
     "dispatch",
     "reading",
     1,
-    "The missing dispatch",
+    "Wet footprints at the dock",
     "5R1–3, 5R6",
-    "Use a detail to infer what happened in a story.",
-    "Pip found the mailbag dry. Beside it lay a dripping glove. A line of wet prints led from the dock to the little roof. Rain ticked on the boards.",
+    "Follow a trail in the story to work out how someone moved the mailbag.",
+    "Viky found the mailbag dry. Beside it lay a dripping glove. A line of wet prints led from the dock to the little roof. Rain ticked on the boards.",
     [
       choose(
         "Pin the clue that someone carried the bag out of the rain.",
@@ -358,11 +406,11 @@ export const missions = [
     1,
     "Signals in the fog",
     "5RF3–4, 5R4",
-    "Use word parts and phrasing to read an unfamiliar message.",
+    "Help Viky read an unfamiliar signal by finding familiar pieces inside a word.",
     "The signal read: “The lamp reappeared above the fog.” The prefix re- often means again.",
     [
       choose(
-        "The lamp reappeared. Which word part tells Pip it appeared again?",
+        "The lamp reappeared. Which word part tells Viky it appeared again?",
         "re-",
         "The lamp appeared again.",
         [
@@ -388,11 +436,11 @@ export const missions = [
     2,
     "Letters from the lock",
     "5W1–5, 5R8",
-    "Develop a claim using reasons and revise for an audience.",
+    "Persuade the lock keeper to shelter the bench using a fact from the ferry log.",
     "The ferry camp can add a sheltered bench or a second bell. A passenger log says six crews waited in the rain. The keeper says the current bell is audible from the shore.",
     [
       choose(
-        "Pip wants a roof over the waiting bench. Which clue gives the keeper a reason to build one?",
+        "Viky wants a roof over the waiting bench. Which clue gives the keeper a reason to build one?",
         "Six crews waited in rain",
         "That observation gives a reason for a covered place to wait.",
         [
@@ -401,7 +449,7 @@ export const missions = [
         ],
       ),
       order(
-        "Help Pip ask the keeper for a roof. Put the parts of the letter in order.",
+        "Help Viky ask the keeper for a roof. Put the parts of the letter in order.",
         ["State the request", "Explain a reason with evidence", "Close with an action"],
         "A reader can follow the proposal and decide what to do.",
       ),
@@ -418,7 +466,7 @@ export const missions = [
     3,
     "The source satchel",
     "5W5–7, 5R7–9",
-    "Compare sources, paraphrase and credit the evidence.",
+    "Find out how many cyclists crossed and where they waited by comparing two records.",
     "Two fictional field records cover one crossing. A dated ferry log counts 12 cyclists on Tuesday. A sketch shows where bikes wait by the ramp.",
     [
       choose(
@@ -440,7 +488,7 @@ export const missions = [
         ],
       ),
       record(
-        "Tell Pip how many cyclists came and where they waited. Give one sentence about the log and one about the sketch.",
+        "Tell Viky how many cyclists came and where they waited. Give one sentence about the log and one about the sketch.",
         "According to the ferry log … The sketch adds …",
         "Check that the count and waiting area are supported and both sources are named.",
       ),
@@ -452,7 +500,7 @@ export const missions = [
     4,
     "The storytellers’ council",
     "5SL1–6, 5W3–4, 5R5",
-    "Build on another speaker’s idea and tell a coherent story.",
+    "Help the crew tell a lost-bell story that another storyteller can build on.",
     "A courier tale begins with a lost bell, turns when a child notices a ripple, and ends with a bell recovered from a shallow stream.",
     [
       order(
@@ -482,8 +530,8 @@ export const missions = [
     1,
     "The sealed jar",
     "5-PS1-1–4",
-    "Use measurements to reason about materials and conservation.",
-    "A closed jar holding water and a sugar cube weighs 230 g. Pip swirls it without spilling. The sugar dissolves.",
+    "Use a scale to see whether the total mass changes when materials move or change form.",
+    "A closed jar holding water and a sugar cube weighs 230 g. Viky swirls it without spilling. The sugar dissolves.",
     [
       choose(
         "Weigh the sealed jar, swirl it and check its mass again.",
@@ -496,13 +544,15 @@ export const missions = [
       ),
       {
         type: "experiment",
-        prompt: "Balance Pip’s cargo tray",
+        prompt: "Balance Viky’s cargo tray",
+        clue: "This tray starts with a 180 g jar and a 40 g cup. Pour water from the jar into the cup. Both containers belong on the same side of the scale.",
         why: "Moving water between the containers changes the separate readings. Their combined mass stays at 220 g.",
       },
       record(
         "Picture ice melting inside a sealed jar. Show the jar before and after. What will the scale read compared with the start? Why?",
         "I predict … because …",
         "Look for the same mass with a change of state. Distinguish a prediction from a measurement.",
+        "This time the closed jar holds ice. Compare the same jar before and after its ice melts. The lid stays shut.",
       ),
     ],
   ),
@@ -512,7 +562,7 @@ export const missions = [
     2,
     "The garden exchange",
     "5-PS3-1, 5-LS1-1, 5-LS2-1",
-    "Trace energy and distinguish it from the matter in organisms.",
+    "Follow energy into a rabbit’s food and trace what happens when a leaf breaks down.",
     "A bean plant uses light energy. Much of the material for its growth comes from air and water. A rabbit eats the leaves.",
     [
       order(
@@ -542,7 +592,7 @@ export const missions = [
     3,
     "The watershed window",
     "5-ESS2-1–2, 5-ESS3-1",
-    "Model a system and interpret how Earth’s water is distributed.",
+    "Map Earth’s fresh water and investigate what rain can carry into a river.",
     "Imagine 100 equal drops representing Earth’s water. About 97 are salty and about 3 are fresh. Some fresh water is underground or frozen.",
     [
       build(
@@ -574,11 +624,11 @@ export const missions = [
     4,
     "The shadow observatory",
     "5-PS2-1, 5-ESS1-1–2",
-    "Use a pattern of observations to support a sky explanation.",
+    "Use shadow measurements and a lamp to investigate what you see in the sky.",
     "A keeper measured the same stick on a clear day. Morning shadow: 8 units. Near midday: 3. Afternoon: 7.",
     [
       choose(
-        "Check the three lengths in Pip’s shadow log. Which statement fits what happened that day?",
+        "Check the three lengths in Viky’s shadow log. Which statement fits what happened that day?",
         "The shortest sampled shadow was near midday",
         "Three units is shorter than eight and seven.",
         [
@@ -608,7 +658,7 @@ export const missions = [
     4,
     "The ferry test bench",
     "3–5-ETS1-1–3",
-    "Compare prototypes with a fair investigation.",
+    "Help the builders compare two boat designs by giving them the same cargo test.",
     "Two model boats must carry six counters. You can change hull width. Keep the material and the test load the same.",
     [
       choose(
@@ -642,7 +692,7 @@ export const missions = [
     1,
     "The curator’s evidence",
     "5.1–5.2",
-    "Distinguish an observation from an inference about a past community.",
+    "Write a museum label that separates what you can see from what you still wonder.",
     "At Mesa Verde in today’s Colorado, Ancestral Pueblo people farmed and built communities. Descendant Pueblo communities live today. This practice exhibit includes a sketch of stone rooms.",
     [
       choose(
@@ -655,7 +705,7 @@ export const missions = [
         ],
       ),
       choose(
-        "Pip wants to learn which plants people grew. Which find would help?",
+        "Viky wants to learn which plants people grew. Which find would help?",
         "Plant remains from a documented site",
         "Their context can help researchers investigate plants people used.",
         [
@@ -664,7 +714,7 @@ export const missions = [
         ],
       ),
       record(
-        "Make a label for the rooms. Say one thing you see and one thing you wonder. Use Pip’s field notes to connect the rooms to Pueblo people today.",
+        "Make a label for the rooms. Say one thing you see and one thing you wonder. Use Viky’s field notes to connect the rooms to Pueblo people today.",
         "I can see … I wonder …",
         "Separate evidence from inference. Avoid suggesting the people vanished when families moved.",
       ),
@@ -677,7 +727,7 @@ export const missions = [
     2,
     "A memorial label",
     "5.3",
-    "Use evidence to describe an effect of colonization on people.",
+    "Use a memorial’s account to explain how a rule affected people mourning in colonial New York.",
     "In colonial New York, enslaved Africans were denied freedom. Africans used a burial ground outside the city. The National Park Service describes restrictions even on gatherings to mourn.",
     [
       choose(
@@ -712,7 +762,7 @@ export const missions = [
     3,
     "A living community label",
     "5.5",
-    "Describe cultural continuity without assuming all communities are alike.",
+    "Help visitors compare two Pueblo communities using what each says about itself.",
     "Descendants of Ancestral Pueblo people include Hopi, Zuni, Acoma and other Pueblo peoples. One photograph of one place cannot represent every community.",
     [
       choose(
@@ -747,7 +797,7 @@ export const missions = [
     4,
     "The council desk",
     "5.6–5.7",
-    "Connect representation and economic decisions to evidence.",
+    "Find out who voters elect, then weigh a benefit and a cost of a crew ferry.",
     "In Canada, voters elect members of the House of Commons. In the United States, voters elect members of the House of Representatives. A fictional local crew is preparing a ferry proposal.",
     [
       choose(
@@ -778,11 +828,11 @@ export const missions = [
     1,
     "The launch rhythm",
     "Arts · music and performance",
-    "Create and revise a short rhythm for an audience.",
-    "Pip needs a four-beat launch signal. A rest is a silent beat. Clap, point, tap a surface or use an accessible switch.",
+    "Give the crew a signal to leave port and change it to call the ferry home.",
+    "Viky needs a four-beat launch signal. A rest is a silent beat. Clap, point, tap a surface or use an accessible switch.",
     [
       order(
-        "Rehearse Pip’s cue in this order: tap, rest, clap, ring.",
+        "Rehearse Kiwi’s cue in this order: tap, rest, clap, ring.",
         ["Tap", "Rest", "Clap", "Ring"],
         "A rest takes its place in the pulse.",
       ),
@@ -804,7 +854,7 @@ export const missions = [
     2,
     "The sail atelier",
     "Arts · visual design and critique",
-    "Use contrast and revise an artistic choice.",
+    "Design a crew flag that a lookout can recognize from across the water.",
     "A sailmaker wants a mark that can be seen across the water. Try a large, simple shape against a different lightness of cloth.",
     [
       choose(
@@ -832,13 +882,13 @@ export const missions = [
     "debug",
     "studio",
     3,
-    "Debug the ferry",
+    "The ferry command puzzle",
     "NY digital fluency · grades 4–6",
-    "Build and debug a clear command sequence.",
-    "Our toy ferry follows one instruction at a time. The safe order is load, travel, then unload.",
+    "Give a ferry commands it can follow and fix a step that would spoil the delivery.",
+    "The ferry does exactly one command at a time. It can pick up cargo only at the dock where the cargo is waiting. A load on deck travels with the ferry.",
     [
       order(
-        "Program a ferry to deliver a crate to the far bank. Which command must run first?",
+        "Put the ferry’s commands in order to deliver the crate across the river.",
         ["Load cargo", "Cross the river", "Unload cargo"],
         "The cargo reaches the opposite bank before unloading.",
       ),
@@ -864,7 +914,7 @@ export const missions = [
     2,
     "The crew trail",
     "Health and PE · cooperative movement",
-    "Communicate a safe option and adapt a shared movement task.",
+    "Lead a crew trail and change a move so your partner can join in.",
     "Set up a clear space with an adult. Choose seated, standing, wheeled or tabletop actions that work for your crew.",
     [
       choose(
@@ -894,7 +944,7 @@ export const missions = [
     4,
     "Crew for a day",
     "Career development and family skills",
-    "Plan roles and allocate limited materials.",
+    "Choose jobs for a launch crew and decide how to use its six boards.",
     "The landing needs a route, a loading plan and a welcome sign. You have six boards to share between a ramp and sign supports.",
     [
       choose(
@@ -926,7 +976,7 @@ export const missions = [
     1,
     "The welcome desk",
     "Language connections · local program",
-    "Use words, pictures and gestures to help a visitor find a place.",
+    "Guide a visitor to the dock with words, a picture or a gesture.",
     "A visitor is looking for the ferry. Pointing at a dock symbol, saying a familiar word and tracing a path can all help.",
     [
       choose(
@@ -956,7 +1006,7 @@ export const missions = [
     1,
     "The quartermaster’s order",
     "NY-5.NBT.5–6",
-    "Multiply a multi-digit order and divide by a two-digit group size.",
+    "Help the quartermaster count the apples in an order and pack them into equal crates.",
     "The crew orders 24 crates of 16 apples. Split 16 into 10 and 6 to work with smaller products.",
     [
       choose(
@@ -990,7 +1040,7 @@ export const missions = [
     1,
     "The bell under the floor",
     "5R1–6, 5W4",
-    "Trace a theme through a complete original short story.",
+    "Use two moments from Nia’s story to show how she changes.",
     "One: Every dawn, Nia polished the harbor bell until it shone. On foggy mornings her grandfather rang it to guide the ferry home. “One day,” she told the gulls, “they will hear me ring it.”\n\nTwo: On the thickest morning of the year, the bell rope slipped through a crack in the floor. Nia tugged until her palms stung. Outside, the pilot sounded a horn. Nia spotted the empty tin cups drying by the stove. She hung three from the rail and struck them with a spoon. Tin voices carried over the water. The horn answered.\n\nThree: When the ferry docked, the pilot leaned out. “Who built the little bells?” Nia looked at the cups, blackened from years of tea. She had wanted everyone to see her at the big bell. Instead, she showed a young deckhand where to tap the smallest cup. The next morning, two sets of hands made music on the rail.",
     [
       choose(
@@ -1024,7 +1074,7 @@ export const missions = [
     1,
     "The mystery materials",
     "5-PS1-1–4",
-    "Use properties and measurements to investigate a material.",
+    "Test mystery samples and use what you observe to tell them apart.",
     "Sample A dissolves in water. B does not dissolve and is attracted by a magnet. C does not dissolve and is not attracted. These are supplied observations from a model lab.",
     [
       choose(
@@ -1037,7 +1087,7 @@ export const missions = [
         ],
       ),
       choose(
-        "A mystery sample dissolves in water. Which sample in Pip’s notes did that too?",
+        "A mystery sample dissolves in water. Which sample in Viky’s notes did that too?",
         "Sample A",
         "A matches on this property. More tests would strengthen an identification.",
         [
@@ -1058,7 +1108,7 @@ export const missions = [
     4,
     "The dropped compass",
     "5-PS2-1, 5-ESS1-2",
-    "Use repeated observations to reason about gravity and change over time.",
+    "Trace the direction a token falls and show which way gravity pulls around Earth.",
     "At two locations, a keeper releases a soft token from rest. Each time it falls toward the ground. Local “down” points toward Earth’s center.",
     [
       choose(
@@ -1071,7 +1121,7 @@ export const missions = [
         ],
       ),
       order(
-        "Help Pip record a falling token. Put the three actions in the order you would do them.",
+        "Help Viky record a falling token. Put the three actions in the order you would do them.",
         ["Mark a starting position", "Release the token", "Record its direction of motion"],
         "Repeated observations can support a claim about a force.",
       ),
@@ -1088,7 +1138,7 @@ export const missions = [
     1,
     "The map librarian",
     "5.4a–b",
-    "Choose physical and political maps to answer different questions.",
+    "Help a map reader find a mountain range and a country border using the right map.",
     "A physical map represents landforms and water. A political map shows boundaries and named political places. The Andes extend along western South America.",
     [
       choose(
@@ -1122,7 +1172,7 @@ export const missions = [
     2,
     "The woven crossing",
     "5.2, 5.4c, 5.5",
-    "Connect collective knowledge and landscape to a structure.",
+    "Show how builders use grass and what they know about a canyon to make a crossing.",
     "In Peru, communities renew the Q’eswachaka suspension bridge using Inka engineering knowledge. People prepare local grass and twist small cords together to form strong cables. The bridge crosses a canyon.",
     [
       order(
@@ -1156,7 +1206,7 @@ export const missions = [
     3,
     "Voices in a Caribbean exhibit",
     "5.3, 5.5",
-    "Distinguish colonization from the continuing life of Taíno communities.",
+    "Help visitors learn about Taíno history and hear from Taíno communities today.",
     "A Smithsonian exhibition explores the effects of Spanish colonization in the Caribbean and the work of Taíno people today to revitalize language and culture. Its museum guide brings past and present into the same visit.",
     [
       choose(
@@ -1194,7 +1244,7 @@ export const missions = [
     4,
     "The obsidian trail",
     "5.1, 5.7",
-    "Recognize what material evidence can and cannot show about exchange.",
+    "Trace how far a stone traveled and show which parts of its route are still a mystery.",
     "Archaeologists found volcanic glass called obsidian at Hopewell sites in Ohio. Researchers study where materials came from and consider travel and exchange as possible explanations.",
     [
       choose(

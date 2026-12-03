@@ -133,7 +133,7 @@ function practiceInstruction(type, state) {
     case "choose":
       return state.cover === "lid" ? "Your lid is keeping the letter dry." : "Tap a cover to try it over the letter.";
     case "order":
-      return ["Tap the job Pip needs to do with a blank letter.", "The letter is written. Tap the next job.",
+      return ["Tap the job Viky needs to do with a blank letter.", "The letter is written. Tap the next job.",
         "The envelope is sealed. Tap the last job.", "Your letter is delivered."][state.phase || 0];
     case "build":
       return "Tap panes until half the lantern glows. Tap a lit pane to turn it off.";
@@ -303,7 +303,7 @@ export function practiceMove(type, state = {}, act, val) {
       return {
         phase: phase + 1,
         message: [
-          "Pip’s words are on paper. What keeps them safe inside the envelope?",
+          "Viky’s words are on paper. What keeps them safe inside the envelope?",
           "The envelope is closed. It’s ready for the mail boat.",
           "Delivered! Each step prepared the letter for the next.",
         ][phase],

@@ -47,7 +47,7 @@
 .ws-game .ws-instrument:has(.wf-prop){padding:0;background:none;border:0;box-shadow:none}
 .wf-prop{max-width:100%;min-width:0}
 .ws-copperwing .wf-label{display:flex;align-items:center;gap:.6rem}
-.ws-copperwing .wf-label::before{content:"";flex:0 0 2.7rem;aspect-ratio:1;display:block;border:2px solid #e2b966;border-radius:50%;background:url(../guardians.jpg) 0 42%/300% auto no-repeat}
+.ws-copperwing .wf-label::before{content:"";flex:0 0 2.7rem;aspect-ratio:1;display:block;border:2px solid #e2b966;border-radius:50%;background:url(../sky-art/copperwing.webp) center 36%/cover no-repeat}
 .ws-game[data-won=true] .wf-pump .wf-label::before,.ws-game[data-won=true] .wf-bakery .wf-label::before{content:"✓ ";color:#b5ffe5}
 .ws-game .wf-ruler{width:min(100%,36rem);flex-basis:100%;min-width:0}
 .ws-game .wf-ruler .wf-key{padding:.2rem 0;min-width:0;margin:0}
@@ -57,8 +57,8 @@
 .ws-game button.wf-mat .wf-mat-action{font-size:.72rem;letter-spacing:.01em;color:#ffe5a2}
 .ws-game button.wf-mat:disabled{opacity:.65}
 
-.wf-departure{position:relative;isolation:isolate;height:94px;margin:.4rem 0;border:2px solid #b49b67;border-radius:9px;overflow:hidden;background:linear-gradient(0deg,#26798a 0%,#3794a1 18%,transparent 21%),url(maker-wharf.webp) center 57%/cover}
+.wf-departure{position:relative;isolation:isolate;height:94px;margin:.4rem 0;border:2px solid #b49b67;border-radius:9px;overflow:hidden;background:linear-gradient(0deg,#26798a 0%,#3794a1 18%,transparent 21%),url(../flight-world.webp) center 57%/cover}
 .wf-sailing-ferry{position:absolute;bottom:5%;left:59%;height:76%;width:31%;max-width:135px;background:url(ferry.webp) center bottom/contain no-repeat;animation:wf-sail 1.8s ease-out both}
-.wf-owl-flag{position:absolute;right:30%;top:0;border:2px solid #e8c779;border-radius:50%;height:40%;aspect-ratio:1;background:url(../guardians.jpg) 0 42%/300% auto}
+.wf-owl-flag{position:absolute;right:30%;top:0;border:2px solid #e8c779;border-radius:50%;height:40%;aspect-ratio:1;background:url(../sky-art/copperwing.webp) center 36%/cover}
 @keyframes wf-sail{from{left:8%}to{left:59%}}
 @media(prefers-reduced-motion:reduce){.wf-sailing-ferry{animation:none}}

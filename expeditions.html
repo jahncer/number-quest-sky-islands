@@ -10,19 +10,27 @@
     <link rel="stylesheet" href="./field-guide/expeditions.css?v=2" />
     <script>
       const route = new URLSearchParams(location.search);
+      if (route.get("guardian") === "geography" && !route.has("play")) {
+        route.delete("guardian");
+        route.delete("practice");
+        route.set("play", "dock");
+        location.replace(location.pathname + "?" + route.toString() + location.hash);
+      }
       if (["play", "subject", "guardian"].some((key) => route.has(key))) {
         document.documentElement.classList.add("game-world");
         document.querySelector('meta[name="theme-color"]').content = "#102732";
         for (const path of [
           "styles.css?v=fraction-tiles-1",
           "expedition.css?v=curriculum-1",
-          "field-guide/clue-scenes.css?v=clear-cues-1",
-          "field-guide/maker-scenes.css?v=panel-1",
+          "field-guide/clue-scenes.css?v=learning-1",
+          "field-guide/maker-scenes.css?v=learning-1",
           "field-guide/practice-games.css?v=clear-cues-1",
           "field-guide/trail-games.css?v=panel-1",
           "field-guide/guardian-games.css?v=panel-1",
-          "field-guide/game-world.css?v=panel-1",
+          "field-guide/game-world.css?v=atlas-games-2",
           "field-guide/outcomes.css?v=panel-1",
+          ...(["harbor-mysteries", "ferry-deliveries"].includes(route.get("play")) ? ["harbor/harbor.css"] : []),
+          ...(route.get("play") === "dock" ? ["field-guide/boathouse.css"] : []),
         ]) {
           const sheet = document.createElement("link");
           sheet.rel = "stylesheet";
@@ -37,11 +45,18 @@
         for (const file of ["cloudwing-rescue/characters.css", "field-guide/crane.css", "field-guide/workshop.css", "field-guide/workshop-machines.css", "field-guide/workshop-fractions.css"]) {
           const sheet = document.createElement("link");
           sheet.rel = "stylesheet";
-          sheet.href = "./" + file;
+          sheet.href = "./" + file + "?v=atlas-games-2";
           document.head.append(sheet);
         }
-        await import("./field-guide/workshop-entry.mjs?v=math-map-1");
-      } else await import("./field-guide/expeditions.mjs?v=panel-2");
+        await import("./field-guide/workshop-entry.mjs?v=atlas-games-2");
+      } else {
+        if(route.has("play")||route.has("guardian")){
+          for(const file of ["cloudwing-rescue/characters.css","field-guide/workshop.css","field-guide/field-studios.css","field-guide/coastal-games.css"]){
+            const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=atlas-games-2";document.head.append(sheet);
+          }
+        }
+        await import("./field-guide/expeditions.mjs?v=atlas-games-2");
+      }
     </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>
     <link rel="stylesheet" href="./site-menu.css" />
