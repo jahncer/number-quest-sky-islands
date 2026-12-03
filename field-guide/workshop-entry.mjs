@@ -49,7 +49,7 @@ function mapView(st) {
     '<div class="ws-map-head"><h2>Choose a job</h2><b>★ '+stars+' / 8</b></div><div class="ws-jobs">'+cards+'</div>'+
     '<section class="ws-gate"><div class="owl-portrait" role="img" aria-label="Copperwing, the clockwork owl"></div><div><small>GUARDIAN</small><h2>Copperwing’s rescue ship</h2><p>'+ (unlocked?"The gate is open. Share the rescue fuel to help Copperwing take flight.":"Earn two mission stars to open the gate. You can practice with Copperwing now.")+'</p>'+
     (unlocked?link("Meet the guardian",url("guardian","math"),"ws-primary"):"")+' '+link("Try a practice battle",url("guardian","math")+"&practice=1","ws-link")+'</div></section>'+
-    '<div class="ws-tools">'+link("Fly Cloudwing Rescue","./cloudwing-rescue/")+' '+link("Back to all topics","./")+'</div></div>';
+    '<div class="ws-tools">'+link("← Math games","./math.html")+' '+link("Back to all topics","./")+'</div></div>';
 }
 const announce=text=>{document.querySelector("#announce").textContent=text;};
 function enter(){

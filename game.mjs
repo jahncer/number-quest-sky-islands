@@ -139,21 +139,24 @@ function renderMap() {
   const firstFlight = ready?.id === "clues" && !progress.clues;
   const buttonText = firstFlight ? "Fly with Pip" : ready ? `${ready.isBoss ? "Face" : "Explore"} ${ready.name}` : "Fly again";
   return `
-    <section class="hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <h1 id="page-title" tabindex="-1">Sky <span>Islands</span></h1>
-        <p>${firstFlight ? "Pip’s delivery route is missing a bridge. Can you get this fox across?" : ready ? `Pip’s next stop is ${safe(ready.name)}. Your last checkpoint is saved.` : "The sky gates are open. Choose an island for another flight."}</p>
-        <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? mapWorld.islands[0]).id)}">
-          ${safe(buttonText)} <span aria-hidden="true">→</span>
-        </button>
-        <a class="workshop-link" href="./expeditions.html?subject=math">Visit the Cargo Workshop →</a>
-        ${progress.clues > 0 ? '<button type="button" class="hero-replay" data-action="replay-bridge">Replay the first flight</button>' : ""}
+    <section class="math-destinations" aria-labelledby="page-title">
+      <h1 id="page-title" tabindex="-1">Math games</h1>
+      <div class="math-game-cards">
+        <a class="math-game-card" href="./cloudwing-rescue/">
+          <img src="./viky-and-kiwi-dock.jpg" alt="">
+          <span><strong>Cloudwing Rescue</strong><small>Fly as Viky and add fractions to rescue the birds.</small></span>
+          <b aria-hidden="true">→</b>
+        </a>
+        <a class="math-game-card" href="./expeditions.html?subject=math">
+          <img src="./field-guide/maker-wharf-crew.webp" alt="">
+          <span><strong>Cargo Workshop</strong><small>Choose from eight harbor jobs and unlock Copperwing’s rescue mission.</small></span>
+          <b aria-hidden="true">→</b>
+        </a>
       </div>
-      <img class="hero-pip" src="./pip.webp" alt="Pip, a fox courier with goggles and a skyboard">
     </section>
     <section class="map world-region world-${mapWorld.id}" aria-labelledby="map-title">
       <div class="map-title">
-        <h2 id="map-title" tabindex="-1">World map</h2>
+        <h2 id="map-title" tabindex="-1">Sky Islands world map</h2>
         <p>${progress.clues >= 3 ? 'First Flight badge earned · ' : ''}Five island stars open each guardian gate.</p>
       </div>
       <nav class="worlds" aria-label="Adventure worlds">${worlds.map(renderWorldChoice).join("")}</nav>
@@ -162,6 +165,10 @@ function renderMap() {
         <span class="world-count">${mapWorld.islands.filter((level) => isComplete(level, progress)).length} / ${mapWorld.islands.length} stars</span>
       </div>
       <div class="map-grid">${mapWorld.islands.map(renderIsland).join("")}</div>
+      <div class="math-map-actions">
+        <button class="primary" type="button" data-action="start" data-level="${safe((ready ?? mapWorld.islands[0]).id)}">${safe(buttonText)}</button>
+        ${progress.clues > 0 ? '<button type="button" class="hero-replay" data-action="replay-bridge">Replay the first flight</button>' : ""}
+      </div>
       ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
     </section>`;

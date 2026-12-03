@@ -8,13 +8,14 @@ const template = document.querySelector("#topic-card");
 function topicCard(topic, index) {
   const card = template.content.firstElementChild.cloneNode(true);
   card.href = topic.url;
-  card.setAttribute("aria-label", `${topic.topic} — Play ${topic.adventure}`);
+  const action = topic.action ?? `Play ${topic.adventure}`;
+  card.setAttribute("aria-label", `${topic.topic} — ${action}`);
   card.querySelector(".topic-title").textContent = topic.topic;
   const description = card.querySelector(".topic-description");
   description.id = "topic-description-" + index;
   description.textContent = topic.description;
   card.setAttribute("aria-describedby", description.id);
-  card.querySelector(".play-label").textContent = `Play ${topic.adventure}`;
+  card.querySelector(".play-label").textContent = action;
   card.querySelector(".landscape").src = topic.cover;
   if (topic.character) {
     const character = document.createElement("img");
@@ -22,16 +23,6 @@ function topicCard(topic, index) {
     character.alt = "";
     character.src = topic.character;
     card.querySelector(".card-art").append(character);
-  }
-  if (topic.workshop) {
-    const group = document.createElement("div");
-    group.className = "math-adventures";
-    const workshop = document.createElement("a");
-    workshop.className = "workshop-link";
-    workshop.href = topic.workshop;
-    workshop.textContent = "Explore Cargo Workshop →";
-    group.append(card, workshop);
-    return group;
   }
   return card;
 }
@@ -44,7 +35,7 @@ try {
 } catch {
   const fallback = document.createElement("a");
   fallback.className = "play-link";
-  fallback.href = "./cloudwing-rescue/";
-  fallback.textContent = "Play Math · Cloudwing Rescue →";
+  fallback.href = "./math.html";
+  fallback.textContent = "Choose a math game →";
   list.replaceChildren(fallback);
 }
