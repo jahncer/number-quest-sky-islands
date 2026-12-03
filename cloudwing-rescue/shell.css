@@ -47,3 +47,16 @@
 .journey-intro img{width:52%;max-width:380px;height:auto;border-radius:10px}
 .journey-intro p{margin:0}
 @media(max-width:500px){.journey-intro{display:grid;gap:10px}.journey-intro img{width:100%}}
+
+#journey-stops [data-chapter]{position:relative;overflow:hidden;display:block;aspect-ratio:1.75;border-radius:7px;background:#50899a}
+#journey-stops [data-chapter]>img:first-child{display:block;width:100%;height:100%;object-fit:cover}
+#journey-stops .journey-bird{position:absolute;left:20%;bottom:15%;height:62%;width:auto}
+#journey-stops [data-chapter="echo"]>img:first-child{object-position:right}
+#journey-stops [data-chapter="echo"] .journey-bird{left:62%}
+.journey-ruler{position:absolute;inset:auto 7% 10%;height:8px;border:1px solid #7c5d34;border-radius:2px;background:repeating-linear-gradient(90deg,#2e5155 0 1px,transparent 1px calc(100% / var(--parts))),#ffebad}
+@media(max-width:700px){
+ #journey-stops li{grid-template-columns:72px 1fr auto}
+ #journey-stops [data-chapter]{grid-column:1;grid-row:1/3;align-self:center}
+ #journey-stops strong,#journey-stops li>span:not([data-chapter]){grid-column:2}
+ #journey-stops small{grid-column:3}
+}

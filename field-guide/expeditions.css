@@ -526,10 +526,6 @@ fieldset {
 .work-entry small {
   color: #4e6458;
 }
-.quiet .subject-hero img,
-.quiet .play-title img {
-  display: none;
-}
 .quiet * {
   animation: none !important;
   transition: none !important;

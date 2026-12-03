@@ -692,7 +692,7 @@ export const missions = [
     1,
     "The curator’s evidence",
     "5.1–5.2",
-    "Write a museum label that separates what you can see from what you still wonder.",
+    "Frame a detail in a room sketch. Choose a label you can prove from what you see.",
     "At Mesa Verde in today’s Colorado, Ancestral Pueblo people farmed and built communities. Descendant Pueblo communities live today. This practice exhibit includes a sketch of stone rooms.",
     [
       choose(

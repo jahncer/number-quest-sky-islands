@@ -1,4 +1,4 @@
-import { islandMissions, shores } from "./island-missions.mjs";
+import { islandMissions, shores } from "./island-missions.mjs?v=map-art-1";
 const query=new URLSearchParams(location.search);
 const mission=islandMissions[query.get("mission")];
 if(query.get("island")==="clues"){
@@ -7,12 +7,12 @@ if(query.get("island")==="clues"){
 }else if(mission && Object.hasOwn(islandMissions,query.get("mission"))){
   if(mission.core)location.replace(mission.href);
   else {
-    const { openMission }=await import("./island-journey.mjs?v=sky-stations-2");
+    const { openMission }=await import("./island-journey.mjs?v=map-art-1");
     await openMission(mission,query.get("practice")==="1" && mission.id==="fuel-run");
   }
 }else if(Object.hasOwn(shores,query.get("shore"))){
-  const { openShore }=await import("./island-journey.mjs?v=sky-stations-2");
+  const { openShore }=await import("./island-journey.mjs?v=map-art-1");
   openShore(query.get("shore"));
 }else{
-  await import("./game.mjs?v=sky-stations-2");
+  await import("./game.mjs?v=map-art-1");
 }

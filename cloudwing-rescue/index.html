@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102c36"><title>Cloudwing Rescue · Adventure Atlas</title><link rel="stylesheet" href="flight.css?v=89062842ef2f"><link rel="stylesheet" href="characters.css?v=0402429503b6"><link rel="stylesheet" href="tutorial.css?v=95458de0d0ad"><link rel="stylesheet" href="math-dock.css?v=b63104ceb26f"><link rel="stylesheet" href="net-rescue.css?v=67a2418a68af"><link rel="stylesheet" href="shell.css?v=7ff9b2d886e3"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102c36"><title>Cloudwing Rescue · Adventure Atlas</title><link rel="stylesheet" href="flight.css?v=89062842ef2f"><link rel="stylesheet" href="characters.css?v=0402429503b6"><link rel="stylesheet" href="tutorial.css?v=95458de0d0ad"><link rel="stylesheet" href="math-dock.css?v=b63104ceb26f"><link rel="stylesheet" href="net-rescue.css?v=67a2418a68af"><link rel="stylesheet" href="shell.css?v=e4c3d37756bf"></head>
 <body><div class="game">
 <header><a class="brand atlas-back" href="../math.html">← Math games</a><div class="options"><button id="sound" aria-pressed="true">♫ Sound on</button><button id="menu-open" aria-haspopup="dialog" aria-controls="adventure-menu">Menu</button></div></header>
 <main><div class="heading"><div><p class="region">Sky Islands</p><h1>Cloudwing Rescue</h1><p class="hero-note">Fly as Viky with Kiwi. Learn to add wind distances and catch the three lost cloudwings.</p></div><div class="flock" aria-label="Rescues"><span id="flock-icons" aria-hidden="true"></span><strong id="flock-label">0 of 3 aboard</strong></div></div>
@@ -38,7 +38,14 @@
 <dialog id="journey-map" aria-labelledby="journey-map-title">
   <div class="studio-head"><div><p class="region">Sky Islands</p><h2 id="journey-map-title">Rescue map</h2></div><form method="dialog"><button type="submit">Back to rescue</button></form></div>
   <div class="journey-intro"><img src="../viky-and-kiwi-dock.jpg" alt="Viky and Kiwi on the launch dock"><p id="journey-summary"></p></div>
-  <div class="journey-console"><ol id="journey-stops" aria-label="Rescue journey"></ol>
+  <template id="journey-art">
+  <span data-chapter="dawn"><img alt="" src="../sky-art/missions/cloudwing-net.webp"></span>
+  <span data-chapter="dock"><img alt="" src="../sky-art/missions/switchback-glider.webp"><i class="journey-ruler" style="--parts:4"></i></span>
+  <span data-chapter="clover"><img alt="" src="art/mistfall.webp"><img class="journey-bird" alt="" src="art/cloudwing.webp"><i class="journey-ruler" style="--parts:12"></i></span>
+  <span data-chapter="echo"><img alt="" src="art/mistfall.webp"><img class="journey-bird" alt="" src="art/cloudwing.webp"><i class="journey-ruler" style="--parts:6"></i></span>
+  <span data-chapter="home"><img alt="" src="art/roost.webp"></span>
+</template>
+<div class="journey-console"><ol id="journey-stops" aria-label="Rescue journey"></ol>
   <div class="journey-actions"><button id="journey-resume" class="gold"></button><button id="journey-replay">Replay from Dawn Cove</button><a class="atlas-back" href="../">All topics</a></div></div>
 </dialog>
 <dialog id="adventure-menu" aria-labelledby="adventure-menu-title">
@@ -50,4 +57,4 @@
   </div>
 </dialog>
 <div id="voice" class="sr" role="status" aria-live="polite" aria-atomic="true"></div></main></div><audio id="score" src="../adventure-theme.mp3" loop preload="none"></audio>
-<script src="characters.js?v=b64c38caa462"></script><script src="tutorial.js?v=e17fa38e8ae3"></script><script src="math-dock.js?v=f352c594b046"></script><script src="net-rescue.js?v=99d1086965b6"></script><script src="cloudwing-state.js?v=38a33f864ac9"></script><script src="wind-dispatch.js?v=d4efb0ed38fd"></script><script src="flight.js?v=0fb0f07a6a02"></script><script src="shell.js?v=de27bdce5cf2"></script></body></html>
+<script src="characters.js?v=b64c38caa462"></script><script src="tutorial.js?v=e17fa38e8ae3"></script><script src="math-dock.js?v=f352c594b046"></script><script src="net-rescue.js?v=99d1086965b6"></script><script src="cloudwing-state.js?v=38a33f864ac9"></script><script src="wind-dispatch.js?v=d4efb0ed38fd"></script><script src="flight.js?v=0fb0f07a6a02"></script><script src="shell.js?v=1b58603efbcf"></script></body></html>

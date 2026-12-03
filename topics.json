@@ -10,35 +10,35 @@
   {
     "topic": "Geography",
     "adventure": "Hudson River Boathouse",
-    "description": "Captain a toy ferry. Read the river map to find a landing that people or an apple cart can reach.",
+    "description": "Choose a landing for the ferry, then trace mountains and borders on two different maps.",
     "url": "./expeditions.html?subject=geography",
     "cover": "./field-guide/boathouse-crew.webp"
   },
   {
     "topic": "Reading & writing",
     "adventure": "Dispatch Library",
-    "description": "Read the courier’s note and compare two places through a spyglass. Where did the mailbag go?",
+    "description": "Find the lost mailbag, follow clues in a story, and piece together a letter at the harbor library.",
     "url": "./expeditions.html?subject=reading",
     "cover": "./field-guide/dispatch-port-crew.webp"
   },
   {
     "topic": "Science",
     "adventure": "Field Station",
-    "description": "Will a sealed jar weigh the same after the sugar dissolves? Make a prediction, then test it on Viky’s scale.",
+    "description": "Run experiments with Viky and Kiwi. Weigh a sealed jar, track moving water, and test how things fall.",
     "url": "./expeditions.html?subject=science",
     "cover": "./field-guide/field-station-crew.webp"
   },
   {
     "topic": "History & societies",
     "adventure": "Museum of the Americas",
-    "description": "Inspect a sketch of stone rooms. Help museum visitors by choosing a label you can support with something you see.",
+    "description": "Help Viky and Kiwi build museum exhibits. Inspect a stone doorway, discover how a grass bridge is built, and trace an obsidian sample to its source.",
     "url": "./expeditions.html?subject=history",
     "cover": "./field-guide/exhibit-hall-crew.webp"
   },
   {
     "topic": "Arts & practical skills",
     "adventure": "Maker’s Wharf",
-    "description": "Give a toy ferry a program to deliver a crate. Watch it sail, then fix the crew’s return trip.",
+    "description": "Program the ferry, compose a launch signal, and design a flag the harbor lookout can see.",
     "url": "./expeditions.html?subject=studio",
     "cover": "./field-guide/maker-wharf-crew.webp"
   }

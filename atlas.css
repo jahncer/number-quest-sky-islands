@@ -22,9 +22,10 @@ a:focus-visible { outline: 3px solid #b34821; outline-offset: 4px; }
 .compass { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid var(--gold); border-radius: 50%; color: #ffe2a1; line-height: 1; font: 1.67rem Georgia, serif; }
 .topics-nav { font-size: .94rem; font-weight: 700; text-underline-offset: 6px; text-decoration-color: #dbb47e; min-height: 44px; display: inline-flex; align-items: center; }
 .cover {
-  background: #ede3c9 url("./atlas-cover.webp") center 50% / cover no-repeat;
+  background: #ede3c9;
   position: relative; isolation: isolate; border-bottom: 1px solid #bfae86;
 }
+.cover-landscape { position: absolute; inset: 0; z-index: -2; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 50%; }
 .cover::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, #f8efda99, transparent 54%); }
 .cover-inner { min-height: clamp(290px, 27vw, 392px); display: flex; justify-content: center; align-items: start; flex-direction: column; padding-block: 28px; }
 .cover h1 { max-width: 10ch; font: bold clamp(3.6rem, 6.8vw, 6.35rem)/.91 Georgia, serif; letter-spacing: -.065em; color: #153e35; margin: 0; }
@@ -49,12 +50,12 @@ a:focus-visible { outline: 3px solid #b34821; outline-offset: 4px; }
 .play-link { display: inline-flex; align-items: center; gap: .7rem; min-height: 45px; border: 1px solid #124d41; border-radius: 7px; padding: .53rem 1rem; background: var(--green); color: #fffdf4; font-weight: 750; text-decoration: none; }
 .topic-card:hover, .topic-card:focus-visible { border-color: var(--green); }
 .topic-card:hover .play-link, .topic-card:focus-visible .play-link { background: #104a3d; }
-@media (min-width:1700px) { .cover { background-size: min(100%, 2100px) auto; } }
+@media (min-width:2100px) { .cover-landscape { width: 2100px; margin-inline: auto; } }
 @media (max-width:750px) {
   .nav-inner, .cover-inner, .shelf { width: calc(100% - 38px); }
   .nav-inner { min-height: 57px; }
   .cover-inner { min-height: 257px; }
-  .cover { background-position: 60% 50%; }
+  .cover-landscape { object-position: 60% 50%; }
   .cover::before { background: linear-gradient(90deg,#f8eedad9 0%,#f8eeda88 30%,transparent 57%); }
   .card-info { padding: 15px 20px; }
 }
@@ -63,7 +64,7 @@ a:focus-visible { outline: 3px solid #b34821; outline-offset: 4px; }
   .atlas-brand { font-size: 1.2rem; }
   .compass { width: 29px; height: 29px; font-size: 1.4rem; }
   .cover-inner { min-height: 195px; padding-block: 21px; }
-  .cover { background-position: 65% center; }
+  .cover-landscape { object-position: 65% center; }
   .cover h1 { font-size: clamp(2.85rem, 12vw, 3.65rem); }
   .cover p { max-width: 17ch; margin-top: 10px; font-size: .93rem; }
   .cover::before { background: linear-gradient(90deg,#f7eedbf7 0%,#f7eedbbf 31%,transparent 66%); }

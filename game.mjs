@@ -1,4 +1,4 @@
-import { shores, shoreUrl } from "./island-missions.mjs";
+import { shores, shoreUrl } from "./island-missions.mjs?v=map-art-1";
 import { newMail, renderMail, moveMail } from "./sky-mail.mjs";
 import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool, bindSkyFlag } from "./sky-tools.mjs?v=sky-stations-2";
 import { mountSiteMenu } from "./site-menu.mjs";
@@ -6,7 +6,7 @@ import { cue } from "./harbor/cue.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
-import { legacyDelivery, campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=first-island-2";
+import { legacyDelivery, campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=map-art-1";
 import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice } from "./fraction-practice.mjs?v=sky-stations-2";
 import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=sky-stations-2";
 import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=atlas-games-2";
@@ -17,7 +17,8 @@ const main = document.querySelector("main");
 const starCount = document.querySelector("#star-count");
 const live = document.querySelector("#announcement");
 
-const icons = { clues: "?", trail: "↝", fractions: "½", sums: "+", equations: "=" };
+const worldArt = world => "./sky-art/" + world.id + "-playfield.webp";
+const guardianArt = level => '<img class="guardian-picture" src="./sky-art/' + level.id + '.webp" alt="">';
 const islandCount = worlds.reduce((count, world) => count + world.islands.length, 0);
 const progress = readProgress();
 let lastIsland;
@@ -189,7 +190,8 @@ function renderMap() {
         <p>${mapWorld.index===0?"Choose an island. Its star mission lights one star for Copperwing’s gate.":"Five island stars open each guardian gate."}</p>
       </div>
       <nav class="worlds" aria-label="Adventure worlds">${worlds.map(renderWorldChoice).join("")}</nav>
-      <div class="world-heading">
+      <div class="world-heading sky-world-banner">
+        <img class="sky-world-scene" alt="" src="${mapWorld.index===0?'./viky-and-kiwi-dock.jpg':worldArt(mapWorld)}">
         <div><h3>${safe(mapWorld.name)}</h3><p>${safe(mapWorld.description)}</p></div>
         <span class="world-count">${mapWorld.islands.filter((level) => isComplete(level, progress)).length} / ${mapWorld.islands.length} stars</span>
       </div>
@@ -206,7 +208,7 @@ function renderWorldChoice(world) {
   const detail = unlocked ? (cleared ? "Guardian defeated" : world.difficulty) : `Defeat ${worlds[world.index - 1].boss.name} to unlock`;
   return `<button class="world-choice world-${world.id}" type="button" data-action="world" data-world="${world.index}"
     ${mapWorld === world ? 'aria-current="step"' : ""} ${unlocked ? "" : "disabled"}>
-    <span class="world-symbol" aria-hidden="true">${unlocked ? world.boss.emblem : "🔒"}</span>
+    <img class="world-thumbnail" src="${worldArt(world)}" alt="">
     <span><strong>${safe(world.name)}</strong><small>${safe(detail)}</small></span>
   </button>`;
 }
@@ -216,7 +218,7 @@ function renderBossGate(world) {
   const open = isLevelOpen(boss, progress);
   const cleared = isComplete(boss, progress);
   return `<section class="boss-gate" aria-labelledby="boss-gate-title">
-    <div class="guardian-art" aria-hidden="true"></div>
+    <div class="guardian-art" aria-hidden="true">${guardianArt(boss)}</div>
     <div class="boss-gate-copy">
       <span class="boss-tag">${cleared ? "Guardian defeated" : "Boss challenge"}</span>
       <h3 id="boss-gate-title">${safe(boss.name)}</h3>
@@ -240,12 +242,13 @@ function renderIsland(level) {
   const label = `${level.name}, ${level.skill}, ${count} of ${level.rounds.length} solved`;
   return `<button class="island-card ${safe(level.theme)}" type="button" data-action="start" data-level="${safe(level.id)}" aria-label="${safe(label)}">
     <span class="tile-art" aria-hidden="true">
-      <span class="tile-icon">${icons[level.theme]}</span>
+      <img class="shore-thumb" alt="" src="./sky-art/${level.id}.webp">
+      ${level.theme==="trail"?'<img class="preview-glider" src="./cloudwing-rescue/art/glider.webp" alt="">':""}
       ${complete ? '<span class="tile-star">★</span>' : ""}
     </span>
     <span class="tile-copy">
       <strong>${safe(level.name)}</strong>
-      <small>${complete ? "Star found" : safe(level.skill)}</small>
+      <small>${safe(level.skill)}</small>
       <span class="tile-meter" aria-hidden="true"><span style="width:${count / level.rounds.length * 100}%"></span></span>
     </span>
   </button>`;
@@ -268,7 +271,7 @@ function renderFieldScene(level, reached, total) {
 function renderArena(level, world, reached) {
   const remaining = level.rounds.length - reached;
   return `<aside class="boss-arena" aria-label="${safe(level.name)} guardian">
-    <div class="guardian-art sk-guardian" data-guardian="${level.id}" data-hit="${game.status==="correct"}" aria-hidden="true"><div class="sk-wards">${level.rounds.map((_,i)=>'<i class="'+(i<reached?"sk-broken":"")+'"></i>').join("")}</div></div><div class="boss-arena-copy">
+    <div class="guardian-art sk-guardian" data-guardian="${level.id}" data-hit="${game.status==="correct"}" aria-hidden="true">${guardianArt(level)}<div class="sk-wards">${level.rounds.map((_,i)=>'<i class="'+(i<reached?"sk-broken":"")+'"></i>').join("")}</div></div><div class="boss-arena-copy">
       <p class="arena-kicker">${safe(world.name)} guardian</p><h2>${safe(level.name)}</h2>
       <p>${game.practiceBattle ? "Try four shield puzzles with Viky. Each correct move breaks one practice shield." : safe(level.story)}</p>
       <div class="shield-status" role="progressbar" aria-label="Guardian shields remaining"

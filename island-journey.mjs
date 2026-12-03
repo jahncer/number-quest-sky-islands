@@ -1,7 +1,7 @@
-import { shores, shoreScene, shoreUrl, islandMissions } from "./island-missions.mjs";
+import { shores, shoreScene, shoreUrl, islandMissions } from "./island-missions.mjs?v=map-art-1";
 import { missionStatus, oldMailCheckpoint, readMailJob, saveMailJob } from "./island-progress.mjs";
 import { readProgress } from "./campaign-store.mjs?v=first-island-2";
-import { campaignLevels, isComplete } from "./campaign.mjs?v=first-island-2";
+import { campaignLevels, isComplete } from "./campaign.mjs?v=map-art-1";
 import { explorer, load, rememberCheckpoint } from "./field-guide/state.mjs?v=panel-1";
 import { mountSiteMenu } from "./site-menu.mjs";
 import { missionById, sources } from "./field-guide/library.mjs?v=atlas-whole-1";
@@ -28,7 +28,7 @@ export function openShore(id){
     const cards=trail.map(({m,status})=>`<a class="shore-stop" href="${m.href}" data-mission="${m.id}" data-status="${status}">
       <img src="${m.art}" alt=""><span class="shore-stop-copy"><strong>${m.title}</strong><span>${m.goal}</span><small>${status==="done"?"✓ Completed · Play again":status==="active"?"Continue mission →":m.core?"Play for the island star →":"Play mission →"}</small></span></a>`).join("");
     main.innerHTML=`<div class="shore-bar"><a href="./math.html?world=sunrise">← Island map</a><span>Sunrise Isles</span></div>
-      <header class="shore-cover" style="--shore-image:url('${shoreScene(id)}')"><div><h1>${shore.name}</h1><p>${shore.goal}</p></div></header>
+      <header class="shore-cover" data-shore-id="${id}"><img class="shore-panorama" src="${shore.cover || shoreScene(id)}" alt=""><div><h1>${shore.name}</h1><p>${shore.goal}</p></div></header>
       <div class="shore-list-title"><h2>Choose a mission</h2><span>${complete} / ${missions.length} complete</span></div>
       <div class="shore-stops">${cards}</div>`;
     // Highlight the unfinished mission a returning player can resume.

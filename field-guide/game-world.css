@@ -57,11 +57,24 @@
 .game-world .guide :is(h1, h2, h3) {
   font-family: inherit;
 }
-.game-world .world-hero:before {
-  background-image: var(--scene);
-  background-size: auto 100%;
-  background-position: right center;
-  background-repeat: no-repeat;
+.game-world .world-hero {
+  background: #133940;
+  min-height: clamp(355px, 32vw, 420px);
+  border-radius: 24px;
+}
+.game-world .world-hero:before { content: none; }
+.game-world .world-hero:after {
+  z-index: 0;
+  background: linear-gradient(90deg, #102f36 1%, #102f36f5 27%, #102f3696 43%, transparent 62%);
+}
+.world-hero-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 83%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 52%;
 }
 .game-world .mission-crew {
   width: clamp(54px, 7vw, 80px);
@@ -72,9 +85,18 @@
 .game-world .world-hero .hero-copy {
   position: relative;
   z-index: 1;
+  max-width: min(53%, 33rem);
+  padding: clamp(24px, 3.5vw, 46px);
 }
 .game-world .world-hero h1 {
   color: #fffdf0;
+  font-size: clamp(2.8rem, 5vw, 4.65rem);
+  text-wrap: balance;
+}
+.game-world .world-hero h1 span { display: block; }
+.game-world .world-hero p {
+  line-height: 1.48;
+  max-width: 35ch;
 }
 .game-world .world-hero .primary,
 .game-world .world-gate .primary {
@@ -87,36 +109,83 @@
   font-weight: 850;
   text-decoration: none;
 }
+.game-world .map-title {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
 .game-world .map-title h2 {
   margin: 0;
   color: #fcfbec;
+  line-height: 1.12;
 }
-.game-world .map .world-heading h3 {
-  color: #fff9e9;
-}
+.game-world .map-title p { margin-top: .36rem; }
 .game-world .map-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 16px;
 }
 .game-world .map-grid .island-card {
+  display: flex;
+  flex-direction: column;
+  background: #fffaf0;
   text-decoration: none;
 }
-.game-world .tile-art {
-  background-image: linear-gradient(0deg, #18363557, transparent 58%), var(--card-scene);
-  background-size: cover, var(--card-zoom, 125%) auto;
-  background-position: center, var(--pan, 50% 55%);
-  background-repeat: no-repeat;
+.game-world .map-grid .tile-art {
+  height: auto;
+  aspect-ratio: 3 / 2;
+  background: #254a4d;
+  overflow: hidden;
 }
+.game-world .tile-art:after { content: none; }
 .game-world .tile-art img {
-  position: absolute;
-  height: 74%;
-  max-width: 57%;
-  bottom: 4%;
-  left: 7%;
-  z-index: 1;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 3px #22303491);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.game-world .tile-art[data-prop-side="right"] img { left:auto; right:7%; }
+.game-world .tile-copy {
+  flex: 1;
+  padding: clamp(14px,1.5vw,19px);
+  gap: .45rem;
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+.game-world .tile-copy strong {
+  font-size: clamp(1.12rem,1.65vw,1.38rem);
+  line-height: 1.16;
+}
+.game-world .tile-copy small {
+  color: #365053;
+  font-weight: 550;
+  font-size: .95rem;
+  line-height: 1.42;
+}
+.game-world .tile-meter { margin-top:auto; }
+@media (min-width: 601px) and (max-width: 929px) {
+  .game-world .map-grid:has(> :nth-child(7):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .game-world .map-grid:has(> :nth-child(7):last-child) > :first-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .game-world .map-grid:has(> :nth-child(7):last-child) > :first-child .tile-copy {
+    justify-content: center;
+  }
+  .game-world .map-grid:has(> :nth-child(7):last-child) > :first-child .tile-meter {
+    margin-top: .6rem;
+  }
+}
+@media (min-width: 930px) {
+  .game-world .map-grid:has(> :nth-child(7):last-child) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .game-world .map-grid:has(> :nth-child(7):last-child) > * { grid-column: span 3; }
+  .game-world .map-grid:has(> :nth-child(7):last-child) > :nth-child(-n+3) { grid-column: span 4; }
+}
 .game-world .world-gate {
   background: #1c3345;
 }
@@ -130,7 +199,6 @@
   overflow: hidden;
   background: #274853;
 }
-.gate-art:before,
 .battle-companion:before {
   content: "";
   position: absolute;
@@ -139,6 +207,24 @@
   background:
     linear-gradient(#122e3b45, #162e3bb0),
     var(--scene) center/cover;
+}
+.gate-art > img.gate-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  object-fit: cover;
+  z-index: -1;
+}
+.game-world .gate-art {
+  display: grid;
+  place-items: end;
+}
+.game-world .gate-art > img:not(.gate-scene) {
+  padding: .5rem;
+  filter: drop-shadow(1px 4px 5px #132724b3);
 }
 .gate-art > img {
   height: 174px;
@@ -346,9 +432,6 @@
 .game-world .cs-dock .cs-spot-bag {
   left: 83%;
 }
-.game-world .quiet .cs-dock {
-  background: #b8c7b9;
-}
 .game-world .cs-dock .cs-spot[aria-pressed="true"]:before {
   filter: drop-shadow(0 0 4px #ffe378) drop-shadow(0 3px 3px #263c3a);
 }
@@ -485,17 +568,6 @@
   color: #fff2c9;
   margin: 0.1rem 0;
 }
-.quiet :is(.model-land, .instrument-land, .note-bench) {
-  background: #c2d6cf;
-}
-.quiet .world-hero:before,
-.quiet .gate-art:before,
-.quiet .battle-companion:before {
-  background: #406364;
-}
-.quiet .tile-art {
-  background-image: none;
-}
 .game-world :is(.hero .primary, .island-card, .cs-spot, .ink-pad):focus-visible {
   outline: 3px solid #ffea9e;
   outline-offset: 2px;
@@ -545,29 +617,35 @@
     font-size: 0.79rem;
   }
   .game-world .world-hero h1 {
-    font-size: clamp(2.55rem, 8.5vw, 3.4rem);
+    font-size: clamp(2.2rem, 8.4vw, 3.25rem);
+    text-wrap: pretty;
   }
+  .game-world .world-hero h1 span { display: inline; }
   .game-world .world-hero .hero-copy {
     max-width: 100%;
-    padding: 16px;
+    padding: 16px 18px 21px;
   }
   .game-world .world-hero {
     display: block;
     min-height: 0;
-    background: #173e44;
   }
-  .game-world .world-hero:before {
-    position: relative;
+  .game-world .world-hero-art {
+    position: static;
     display: block;
+    width: 100%;
+    height: auto;
     aspect-ratio: 16 / 9;
-    z-index: auto;
-    background-size: cover;
   }
   .game-world .world-hero:after { display: none; }
-  .game-world .map-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
+  .game-world .map-grid { grid-template-columns: 1fr; gap: 12px; }
+  .game-world .map-grid .tile-art { aspect-ratio: 16 / 9; }
+  .game-world .tile-copy { padding: 13px 15px 15px; }
+  .game-world .map-title h2 { font-size: 1.65rem; }
+  .game-world .map-title p { font-size: .92rem; }
+  .game-world .map-title .world-count { font-size: .8rem; }
+  .game-world .tile-copy small { font-size: .94rem; }
+  .game-world .world-gate .gate-art { max-height: 172px; }
+  .game-world .gate-art > img:not(.gate-scene) { max-height: 148px; }
   .game-world .expedition-bar {
     margin-bottom: 8px;
   }
@@ -631,7 +709,4 @@
   transform: translateX(-45%);
   filter: drop-shadow(0 4px 3px #273b4270);
   pointer-events: none;
-}
-.quiet .investigator-pip {
-  display: none;
 }

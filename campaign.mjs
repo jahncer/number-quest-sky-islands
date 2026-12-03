@@ -55,8 +55,8 @@ const stormTrail = [
 
 // The five island types recur in the same order so harder worlds feel familiar.
 const themes = [
-  ["clues", "Number riddles"], ["trail", "Operation chains"], ["fractions", "Fraction matching"],
-  ["sums", "Addition detective"], ["equations", "Number bank"]
+  ["clues", "Calibrate the lantern"], ["trail", "Predict the glider’s landing"], ["fractions", "Focus two matching beams"],
+  ["sums", "Balance the bridge stones"], ["equations", "Set the gate’s runes"]
 ];
 
 function islands(prefix, entries) {
@@ -187,10 +187,10 @@ export const worlds = [
     description: "Learn the trail. Find five stars to wake the clockwork guardian.",
     islands: [cloudwingIsland, ...sunriseLevels.slice(1).map((island) => ({ ...island, theme: island.id }))], boss: guardians[0] },
   { id: "crystal", name: "Crystalwilds", difficulty: "Rising challenge",
-    description: "Pair fractions with decimals and percentages, then unlock the crystal gate.",
+    description: "Focus the crystal beacons, balance the bridges, and open the Prism Wyrm’s gate.",
     islands: crystalIslands, boss: guardians[1] },
   { id: "storm", name: "Stormspire", difficulty: "Master trials",
-    description: "Brave signed numbers, trickier fractions, and five-rune equations.",
+    description: "Guide gliders through the storm, rebuild the lanterns, and reach the Tempest Keeper.",
     islands: stormIslands, boss: guardians[2] }
 ].map((world, index) => ({
   ...world, index,

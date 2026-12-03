@@ -37,7 +37,8 @@
       detail.textContent = purpose;
       const status = document.createElement("small");
       status.textContent = current ? "You are here" : complete.has(id) ? "Visited" : "Ahead";
-      stop.append(heading, detail, status);
+      const art = document.getElementById("journey-art").content.querySelector('[data-chapter="' + id + '"]');
+      stop.append(art.cloneNode(true), heading, detail, status);
       return stop;
     }));
     resume.textContent = "Return to " + state.title;
