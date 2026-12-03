@@ -1243,8 +1243,8 @@ export const missions = [
     "history",
     4,
     "The obsidian trail",
-    "5.1, 5.7",
-    "Trace how far a stone traveled and show which parts of its route are still a mystery.",
+    "NY Grade 5 Social Studies · Evidence practices A.2, A.5 and A.6",
+    "Help Viky open a museum exhibit. Follow the stone’s clues and choose what its label can tell visitors.",
     "Archaeologists found volcanic glass called obsidian at Hopewell sites in Ohio. Researchers study where materials came from and consider travel and exchange as possible explanations.",
     [
       choose(

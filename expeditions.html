@@ -48,8 +48,14 @@
           for(const file of ["cloudwing-rescue/characters.css","field-guide/workshop.css","field-guide/field-studios.css","field-guide/coastal-games.css"]){
             const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=atlas-whole-1";document.head.append(sheet);
           }
+          if (route.get("play") === "trade") {
+            const sheet = document.createElement("link");
+            sheet.rel = "stylesheet";
+            sheet.href = "./field-guide/obsidian-trail.css?v=stone-pilot-1";
+            document.head.append(sheet);
+          }
         }
-        await import("./field-guide/expeditions.mjs?v=illustrated-exhibits-3");
+        await import("./field-guide/expeditions.mjs?v=stone-pilot-1");
       }
     </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>

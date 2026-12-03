@@ -7,7 +7,7 @@ import { subjects } from "./library.mjs?v=atlas-whole-1";
 const labels = {model:"Kiwi’s example", guided:"Try it together", mission:"Your mission", transfer:"New challenge"};
 const navBtn = (id,text,cls="") => '<button type="button" class="'+cls+'" data-nav="'+id+'">'+text+'</button>';
 function fresh(game) {
-  return {version:1,index:0,board:game.stops[0].initial(),won:false,message:"",mistakes:0,help:false,records:{}};
+  return {version:game.saveVersion ?? 1,index:0,board:game.stops[0].initial(),won:false,message:"",mistakes:0,help:false,records:{}};
 }
 
 export function mountWorkshop(main, who, game, id, practice, announce, subject="math") {
@@ -17,17 +17,18 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
   const homeName=island?islandName:subjects[subject]?.place;
   const read=()=>progress(load(who),key).workshop;
   function restore(value) {
-    return value?.version===1 && Number.isInteger(value.index) && game.stops[value.index] && value.board && typeof value.records==="object"
+    return value?.version===(game.saveVersion ?? 1) && Number.isInteger(value.index) && game.stops[value.index] && value.board && typeof value.records==="object"
       ? value : fresh(game);
   }
   let disposeEffect;
-  let state=restore(practice?null:read()), last=JSON.stringify(state), example=null, soundTimer, motionTimer;
+  const stored=practice?null:read();
+  let state=restore(stored), last=JSON.stringify(stored), example=null, soundTimer, motionTimer;
   const events=new AbortController();
   function save() {
     if(practice)return;
     let stale=false;
     updateMission(who,key,row=>{
-      if(row.workshop && JSON.stringify(row.workshop)!==last){stale=true;return;}
+      if(JSON.stringify(row.workshop)!==last){stale=true;return;}
       row.workshop=state;
       row.workshopStopCount=game.stops.length;
       row.workshopStopTitle=game.stops[state.index].title;
@@ -35,8 +36,9 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       for(const [i,r] of Object.entries(state.records))if(r.kind!=="model" && r.kind!=="guided")row.answers["workshop-"+i]??={type:"workshop",step:i};
       if(state.won && state.index===game.stops.length-1)row.finished=true;
     },state.won&&!example);
-    if(stale){state=restore(read());example=null;}
-    last=JSON.stringify(state);
+    const current=stale?read():state;
+    if(stale){state=restore(current);example=null;}
+    last=JSON.stringify(current);
   }
   function sound(k) {
     if(document.querySelector("#music-toggle")?.getAttribute("aria-pressed")!=="true")return;
@@ -55,10 +57,10 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     else if(done)action=lastStop?(island&&!practice&&main.dataset.nextMission?
       link(main.dataset.nextTitle?"Next mission · "+main.dataset.nextTitle:"Next island mission",main.dataset.nextMission,"ws-back")+" ":"")+
       link(homeName?"Return to "+homeName:"Return to the map",map,"ws-primary")+" "+navBtn("again","Play again"):
-      navBtn("next",game.stops[v.index+1].kind==="guided"?"Try it together":game.stops[v.index+1].kind===stop.kind?"Next job":({model:"Watch Kiwi’s next example",mission:"Start your mission",transfer:"Try the new challenge"}[game.stops[v.index+1].kind]),"ws-primary");
+      navBtn("next",stop.nextLabel ?? (game.stops[v.index+1].kind==="guided"?"Try it together":game.stops[v.index+1].kind===stop.kind?"Next job":({model:"Watch Kiwi’s next example",mission:"Start your mission",transfer:"Try the new challenge"}[game.stops[v.index+1].kind])),"ws-primary");
     else action=stop.controls?.(v.board)??"";
     if(done && stop.reviewActions)action=stop.reviewActions(v.board)+action;
-    const extra=example&&!done?navBtn("return","Back to my move"):!example&&!done&&v.index>0?navBtn("help","Watch Kiwi’s example"):!example&&!done&&v.index===0?navBtn("skip","I’m ready to try"):"";
+    const extra=example&&!done?navBtn("return","Back to my move"):!example&&!done&&v.index>0?navBtn("help","Watch Kiwi’s example"):!example&&!done&&v.index===0&&game.allowSkipExample!==false?navBtn("skip","I’m ready to try"):"";
     const heading=island?'<header class="ws-heading iq-heading"><div><small>'+esc(islandName||"Sky Islands")+'</small><h1>'+esc(game.title)+'</h1></div>'+link("← "+(islandName||"Island map"),map,"ws-back")+'</header>':
       '<header class="ws-heading"><div><small>'+esc(homeName)+'</small><h1>'+esc(game.title)+'</h1></div>'+link("← Map",map,"ws-back")+'</header>';
     const held=done?"success":v.feedback==="retry"?"retry":"idle";
@@ -77,9 +79,14 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       const nodes=[...main.querySelectorAll('button:not(:disabled)')];
       const el=focus.nav?nodes.find(n=>n.dataset.nav===focus.nav):focus.dial?main.querySelector('input[data-dial-move]'):
         focus.move?nodes.find(n=>n.dataset.move===focus.move&&n.dataset.value===focus.value):null;
-      const nextFocus=el||main.querySelector(done?".ws-reward":".ws-brief h2");
+      const nextSelector=!done && !focus.newStage && stop.nextFocus?.(v.board);
+      const nextFocus=el||(nextSelector && main.querySelector(nextSelector))||main.querySelector(done?".ws-reward":".ws-brief h2");
       nextFocus.focus({preventScroll:true});
-      if(done || focus.newStage)nextFocus.scrollIntoView({block:"nearest",behavior:"instant"});
+      if(done || focus.newStage || nextSelector){
+        const group=nextFocus.closest("[data-focus-group]");
+        const visibleTarget=group && group.getBoundingClientRect().height <= window.innerHeight - 32 ? group : nextFocus;
+        visibleTarget.scrollIntoView({block:"nearest",behavior:"instant"});
+      }
     }
     if(motion!=="idle")motionTimer=setTimeout(()=>{const scene=main.querySelector(".ws-scene");if(scene)scene.dataset.motion="idle"},1100);
   }
@@ -128,6 +135,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     if(!b.dataset.nav)return;
     switch(b.dataset.nav){
       case "skip":case "next":
+        if(b.dataset.nav==="skip" && game.allowSkipExample===false)return;
         if(example || (!state.won&&state.index!==0) || state.index+1>=game.stops.length)return;
         state.index++;state.board=game.stops[state.index].initial();state.won=false;state.mistakes=0;state.help=false;state.message="";if(island)state.feedback="";save();break;
       case "again":{const records=state.records;state=fresh(game);state.records=records;save();break;}
@@ -142,7 +150,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     }
     render("idle",{newStage:true});announce(main.querySelector(".ws-brief").innerText);
   },{signal:events.signal});
-  last=JSON.stringify(state);render();
-  return {who,refresh(){if(practice)return;const next=restore(read());if(JSON.stringify(next)!==last){state=next;last=JSON.stringify(next);example=null;render();}},
+  render();
+  return {who,refresh(){if(practice)return;const value=read();if(JSON.stringify(value)!==last){state=restore(value);last=JSON.stringify(value);example=null;render();}},
     destroy(){if(typeof disposeEffect==="function")disposeEffect();events.abort();clearTimeout(soundTimer);clearTimeout(motionTimer);softenMusic("workshop",false);}};
 }

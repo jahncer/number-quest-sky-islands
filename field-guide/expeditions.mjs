@@ -9,7 +9,7 @@ import {
   controlsBar,
   fieldSource,
   guardianPortrait,
-} from "./worlds.mjs?v=illustrated-exhibits-3";
+} from "./worlds.mjs?v=stone-pilot-1";
 import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=mission-purpose-1";
 import { clueSceneView, clueSceneMove, museumResultView } from "./clue-scenes.mjs?v=learning-1";
 import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove, jarResultView } from "./maker-scenes.mjs?v=learning-1";
@@ -21,7 +21,7 @@ import { trailView, trailMove } from "./trail-games.mjs?v=mission-purpose-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
 import { worlds, isComplete } from "../campaign.mjs";
-import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=illustrated-exhibits-3";
+import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=stone-pilot-1";
 import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,
@@ -56,9 +56,9 @@ let fieldGame, fieldHost, fieldSession;
 if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
   const catalog=worldKey==="studio" ? (await import("./studio-games.mjs?v=atlas-whole-1")).studioGames :
     worldKey==="geography" ? (await import("./geography-games.mjs?v=atlas-whole-1")).geographyGames :
-    (await import("./field-studios.mjs?v=atlas-whole-1")).humanitiesScience;
+    (await import("./field-studios.mjs?v=stone-pilot-1")).humanitiesScience;
   fieldGame=catalog[studioKey];
-  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=atlas-whole-1");
+  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=stone-pilot-1");
 }
 let rehearsal = {},
   demo = {},
@@ -1050,4 +1050,6 @@ window.addEventListener("storage", (e) => {
 rememberArrival();
 render();
 
-mountSiteMenu({ mission, references: [sources[worldKey], mission?.source].filter(Boolean) });
+const references=[sources[worldKey], mission?.source].filter(Boolean);
+if(mission?.id==="trade")references.push(["National Park Service · Hopewell Culture Obsidian","https://www.nps.gov/articles/000/hopewell-culture-obsidian.htm"]);
+mountSiteMenu({mission,references});

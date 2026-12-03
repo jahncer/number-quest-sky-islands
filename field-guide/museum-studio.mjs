@@ -1,3 +1,4 @@
+import { obsidianTrail as trade } from "./obsidian-trail.mjs?v=first-play-1";
 import { evidenceBench as assembly, onInstrument } from "./humanities-bench.mjs?v=atlas-whole-1";
 import {installExhibit,marketCrossing} from './museum-installations.mjs?v=atlas-whole-1';
 import {btn,choices,esc,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs?v=atlas-whole-1';
@@ -110,26 +111,6 @@ const caribbean={title:'Voices in a Caribbean Exhibit',stops:[studioLesson('Keep
  slot('Question','What could you ask a contributor?',['Which part of this story would you like us to share?','What would you add about your community’s work today?','What does every Caribbean person believe?'],[0,1],'Invite a perspective without asking one person to speak for everyone.')],
  'The new label places an attributed historic object beside a living community account.')]};
 const obsRecord=['National Park Service · Hopewell Culture Obsidian','Material in Ohio artifacts has been traced to origins including Obsidian Cliff in Wyoming and Bear Gulch in Idaho. That fact alone does not trace an individual person’s whole journey.',links.glass];
-function mapGlass(kind,origin){
- const points=[[22,35],[20,84],[110,28],[118,85],[201,56]],locations=['Wyoming source','Idaho source','Northern waypoint','Southern waypoint','Ohio find'];
- return stage(kind,'Draw two possible obsidian routes',s=>s.from==null?'Read the sample tag. Tap its matching source on the map: WY for Wyoming or ID for Idaho.':s.to==null?'Tap the place the sample was found. OH marks Ohio.':s.paths.length<2?'Tap a waypoint to draw a possible route. Draw one through the north and one through the south.':'Both routes could fit. Choose evidence that could help tell which was used.',
- ()=>({from:null,to:null,paths:[],question:null}),s=>{const labels=points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+([s.from,s.to].includes(i)?'#17635d':'#867864')+'"/><text x="'+x+'" y="'+(y-9)+'" text-anchor="middle" font-size="7">'+['WY','ID','Northern stop','Southern stop','Ohio'][i]+'</text>').join('');
- const route=s.paths.map(v=>'<polyline points="'+[points[origin],points[v],points[4]].map(p=>p.join(',')).join(' ')+'" stroke="#884f25" fill="none" stroke-width="3" stroke-dasharray="6 4"/>').join('');
- const targets=s.from==null?[0,1]:s.to==null?[2,4]:s.paths.length<2?[2,3]:[];
- const move=s.from==null?'from':s.to==null?'to':'route';
- const pins=targets.map(i=>{
-   const [x,y]=points[i],label=s.paths.includes(i)?'✓':(['WY','ID','N','S','OH'][i]);
-   return '<button type="button" class="hm-map-pin" data-move="'+move+'" data-value="'+i+'" style="left:'+100*x/226+'%;top:'+100*(y-5)/100+'%" aria-label="'+esc(locations[i])+'">'+label+'</button>';
- }).join('');
- return prop('Schematic map · west to east','<div class="hm-interactive-map"><svg class="fs-board" viewBox="0 5 226 100" role="img" aria-label="Known source and find, '+s.paths.length+' possible paths"><rect x="1" y="6" width="224" height="97" rx="8" fill="#dbe5cb"/>'+route+labels+'</svg>'+pins+'</div>'+tags(['● Known endpoint','– – Possible path'])+archive(...obsRecord)+source('Sample tag · practice map','This sample’s material matches the '+locations[origin]+'. It was recovered in Ohio. Waypoints are hypothetical.'));
- },s=>s.paths.length<2?'':choices('research',[['0','A dated, sourced find along a proposed path'],['1','A blank map border'],['2','A label claiming one traveler without a record']],s.question),
- (s,a,v)=>{const k=+v;if(a==='from'&&s.from==null){if(k!==origin)return miss('Use the geological match on this sample’s tag.');s.from=k;return {};}
- if(a==='to'&&s.from!=null){if(k!==4)return miss('Pin the documented findspot. The intermediate waypoints are hypothetical.');s.to=k;return {};}
- if(a==='route'&&s.to===4&&[2,3].includes(k)){if(s.paths.includes(k))return miss('That dashed path is already on the map. Keep it and draw a different possibility.');s.paths.push(k);return say('This path is a hypothesis. The two solid endpoint pins stay in place.');}
- if(a==='research'&&s.paths.length===2){if(k!==0)return miss('What new evidence could distinguish the proposed routes? A confident label alone cannot.');s.question=k;return win();}return {};},
- 'Both dashed routes remain possible on this model. A dated find with a documented source could help test them.');}
-const trade={title:'The Obsidian Trail',stops:[studioLesson('Separate a pin from a path','Solid pins mark verified locations. A dashed link shows a proposed journey. Two endpoints alone cannot name every traveler.',
- n=>tags(n?['● Source','– – Proposed route','● Findspot']:['● Source','● Findspot']),[['Draw a possible trip','Keep the two source-supported pins solid.'],['Label the path possible','An intermediate journey needs evidence of its own.']],'The map key tells the visitor where the evidence ends.'),mapGlass('guided',0),mapGlass('transfer',1)]};
 const argent={title:'Argent’s Archive Desk',stops:[studioLesson('File source, inference and open question','A practice ferry ledger lists a load. The route it took afterward requires a different source.',
  n=>archive('Invented practice ledger','Tuesday: 3 rolls of cloth aboard the Rose.')+tags(n?['Recorded: cloth aboard','Possible: sale at next port','Open: who bought it?']:['Entry','Idea','Question']),
  [['Place the recorded tag','The ledger documents three rolls on one boat.'],['Leave a question','A later sale could have happened. A sale receipt would help test it.']],'A written entry, an inference and a question belong in different drawers.'),
@@ -146,6 +127,4 @@ export const historyStudio={curator,memory,culture,civic,bridge,caribbean,trade,
 
 // The ship, map pins and viewfinder each keep their controls attached to the instrument.
 curator.stops[1]=onInstrument(curator.stops[1]);
-for(const game of [trade,civic]){
-  game.stops=game.stops.map(stop=>stop.kind!=="model" && !stop.bind?onInstrument(stop):stop);
-}
+civic.stops=civic.stops.map(stop=>stop.kind!=="model" && !stop.bind?onInstrument(stop):stop);
