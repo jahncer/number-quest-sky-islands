@@ -9,7 +9,7 @@ import {
   controlsBar,
   fieldSource,
   guardianPortrait,
-} from "./worlds.mjs?v=illustrated-exhibits-2";
+} from "./worlds.mjs?v=illustrated-exhibits-3";
 import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=mission-purpose-1";
 import { clueSceneView, clueSceneMove, museumResultView } from "./clue-scenes.mjs?v=learning-1";
 import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove, jarResultView } from "./maker-scenes.mjs?v=learning-1";
@@ -21,7 +21,7 @@ import { trailView, trailMove } from "./trail-games.mjs?v=mission-purpose-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
 import { worlds, isComplete } from "../campaign.mjs";
-import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=illustrated-exhibits-2";
+import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=illustrated-exhibits-3";
 import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,

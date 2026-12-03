@@ -143,7 +143,7 @@ export function worldPage(key, subject, items, st, guardians) {
         place.theme +
         '" href="' +
         url("play", m.id) +
-        '"><span class="tile-art"><img src="' + asset(art) + '" alt="" decoding="async">' +
+        '"><span class="tile-art"><img src="' + asset(art) + '" alt="" decoding="sync">' +
         (done ? '<span class="tile-star" aria-label="Star earned">★</span>' : "") +
         '</span><span class="tile-copy"><strong>' +
         esc(m.title) +
