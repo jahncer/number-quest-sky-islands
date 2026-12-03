@@ -184,7 +184,7 @@ function shipCrates(kind, total, size) {
     initial:()=>({stacks:[],plan:null,...(remainder?{loose:0,stamp:null,firstStamp:null}:{})}),
     view(s){
       const n=count(s);
-      const stacks=s.stacks.map(k=>`<span class="wm-stack" title="${k} crates carry ${k*size} apples">${Array.from({length:k},()=>'<i></i>').join('')}<b>${k} crates</b></span>`).join('');
+      const stacks=s.stacks.map(k=>`<span class="wm-stack" title="${k} ${k===1?'crate carries':'crates carry'} ${k*size} apples">${Array.from({length:k},()=>'<i></i>').join('')}<b>${k} ${k===1?'crate':'crates'}</b></span>`).join('');
       return heading('Orchard freight lift',`<div class="wm-manifest"><b>${unassigned(s)} ${remainder?'unpacked apples':'apples on dock'}</b><span>${size} apples per crate</span></div>
         ${remainder && s.firstStamp===null?remainderExample():''}<div class="wm-conveyor"><div class="wm-pallets" aria-label="${n} full crates">${stacks||'<small>Empty deck</small>'}</div></div>
         ${remainder?looseBin(s.loose):''}<div class="wm-plate">${n} full crates · ${n*size} apples aboard${s.plan===null?'':' · Label: '+s.plan+' crates'}${remainder&&s.stamp!==null?', '+s.stamp+' loose':''}</div>`);
@@ -227,6 +227,8 @@ function shipCrates(kind, total, size) {
       if(!model && action==='undo'){s.stacks.pop();return note('The last lift is back on the dock.');}
       if(!model && action==='send'){
         if(remainder && s.loose>=size)return miss('The bin has enough apples for another full crate. Take those apples out and load a crate.');
+        if(remainder && count(s)<full && unassigned(s)<size && s.loose>0)
+          return miss(`There are ${unassigned(s)} unpacked apples and ${s.loose} in the bin. Together they can fill another crate. Take apples out of the bin and load a full crate.`);
         if(count(s)!==full)return miss(`Pack every full crate you can. ${unassigned(s)} apples are still unpacked.`);
         if(s.plan!==full)return miss('The shipping label must match the crates aboard.');
         if(remainder && unassigned(s)>0)return miss(`The full crates fit. Move the ${unassigned(s)} unpacked apples to the loose-apple bin.`);
@@ -235,9 +237,9 @@ function shipCrates(kind, total, size) {
       }
       if(action!=='load'||!tools.includes(n)||(model&&n!==(s.stacks.length?2:10)))return noop();
       const left=unassigned(s);
-      if(n*size>left)return miss(`This lift needs ${n*size} apples. The dock has ${left}. ${remainder&&left<size?'Fewer than a full crate? Use the loose-apple bin.':'Choose fewer crates.'}`);
+      if(n*size>left)return miss(`This lift needs ${n*size} apples. The dock has ${left}. ${remainder&&left<size?(count(s)<full?'Take apples back out of the bin to fill another crate.':'Fewer than a full crate? Use the loose-apple bin.'):'Choose fewer crates.'}`);
       s.stacks.push(n);
-      return model&&count(s)===full?done():note(`${n} crates took ${n*size} apples. ${left-n*size} apples remain.`);
+      return model&&count(s)===full?done():note(`${n} ${n===1?'crate':'crates'} took ${n*size} apples. ${left-n*size} apples remain.`);
     },
     reward:s=>remainder?`${count(s)} full crates carry ${count(s)*size} apples. The crew keeps ${s.loose} loose. ${count(s)} × ${size} + ${s.loose} = ${total}.`:
       `${total} ÷ ${size} = ${count(s)} full crates. All ${total} apples are on the ferry!`
