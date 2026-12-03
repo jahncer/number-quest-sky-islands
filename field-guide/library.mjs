@@ -1206,7 +1206,7 @@ export const missions = [
     3,
     "Voices in a Caribbean exhibit",
     "5.3, 5.5",
-    "Help visitors learn about Taíno history and hear from Taíno communities today.",
+    "Pair a historic ceramic figure with a Taíno community’s account of life today.",
     "A Smithsonian exhibition explores the effects of Spanish colonization in the Caribbean and the work of Taíno people today to revitalize language and culture. Its museum guide brings past and present into the same visit.",
     [
       choose(

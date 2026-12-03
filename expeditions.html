@@ -7,7 +7,7 @@
     <title>Expeditions · Adventure Atlas</title>
     <link rel="icon" href="./star.svg" />
     <link rel="stylesheet" href="./atlas.css?v=2" />
-    <link rel="stylesheet" href="./field-guide/expeditions.css?v=illustrated-exhibits-1" />
+    <link rel="stylesheet" href="./field-guide/expeditions.css?v=illustrated-exhibits-2" />
     <script>
       const route = new URLSearchParams(location.search);
       if (route.get("guardian") === "geography" && !route.has("play")) {
@@ -27,7 +27,7 @@
           "field-guide/practice-games.css?v=clear-cues-1",
           "field-guide/trail-games.css?v=panel-1",
           "field-guide/guardian-games.css?v=panel-1",
-          "field-guide/game-world.css?v=illustrated-exhibits-1",
+          "field-guide/game-world.css?v=illustrated-exhibits-2",
           "field-guide/outcomes.css?v=panel-1",
           ...(["harbor-mysteries", "ferry-deliveries"].includes(route.get("play")) ? ["harbor/harbor.css?v=atlas-whole-1"] : []),
           ...(route.get("play") === "dock" ? ["field-guide/boathouse.css?v=atlas-whole-1"] : []),
@@ -49,7 +49,7 @@
             const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=atlas-whole-1";document.head.append(sheet);
           }
         }
-        await import("./field-guide/expeditions.mjs?v=illustrated-exhibits-1");
+        await import("./field-guide/expeditions.mjs?v=illustrated-exhibits-2");
       }
     </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>

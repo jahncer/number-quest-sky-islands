@@ -40,7 +40,7 @@ export const locations = {
     name: ["Museum of", "the Americas"],
     theme: "equations",
     mapTitle: "Choose an exhibit",
-    invitation: "Help Viky and Kiwi build exhibits. Look closely at objects and listen to people’s own accounts to decide what each display can tell visitors.",
+    invitation: "Help Viky and Kiwi build exhibits. Look closely at objects and read people’s own accounts. What can you show visitors?",
   },
   geography: {
     sky: "boathouse",
@@ -51,7 +51,11 @@ export const locations = {
     invitation: "Set out with Viky and Kiwi. Read the land and the river paths to find a landing, then try tracing a feature on a map.",
   },
 };
-const asset = (name) => new URL(name + ".webp", import.meta.url).href;
+const asset = (name) => {
+  const url = new URL(name + ".webp", import.meta.url);
+  if (name.startsWith("cards/")) url.searchParams.set("v", "exhibit-2");
+  return url.href;
+};
 export const guardianKey = (key) => "guardian-" + key;
 export const stars = (items, st) => items.filter((m) => st.missions[m.id]?.finished).length;
 export function gateOpen(items, st, key) {
