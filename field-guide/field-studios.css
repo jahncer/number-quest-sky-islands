@@ -1,3 +1,4 @@
+@import url("./dispatch-scenes.css?v=atlas-reading-1");
 .fs-prop{color:#243f41;position:relative;background:linear-gradient(130deg,#fff9e6,#f6e4bc);padding:clamp(9px,2vw,18px);border:2px solid #a8793c;border-radius:13px;box-shadow:0 4px 0 #765738;margin:auto;max-width:580px;overflow-wrap:anywhere}
 .fs-caption{display:block;color:#185651;font-size:1.02rem;margin-bottom:.4rem}
 .fs-source{padding:.45rem .65rem;margin:.35rem 0;background:#fffaf0;border-inline-start:3px solid #be8d42;border-radius:4px}
@@ -117,3 +118,34 @@
 .ws-game[data-subject=science][data-won=true] .fs-prop button[data-bench-control],
 .ws-game[data-subject=science][data-won=true] .lab-drydock button[aria-pressed=false]{display:none}
 .ws-game[data-subject=science][data-won=true] .lab-drydock button[aria-pressed=true]{pointer-events:none;background:transparent;border:0;border-left:4px solid #407960;border-radius:0;box-shadow:none;outline:none;color:#19443b;justify-content:start}
+
+/* In Kiwi's worked example the live instrument is a display. Only the current
+   demonstration control accepts input. The child operates the tool on her turn. */
+.worked-preview .hs-bench,.worked-preview .hs-instrument-controls,.worked-preview .fs-tray,.worked-preview .fs-write,.worked-preview .lab-nodes,.worked-preview button[data-bench-control],.worked-preview .lab-catalog,.worked-preview .mi-records{display:none}
+.worked-preview button{pointer-events:none}
+.worked-preview .hs-filed{margin:5px 0}
+.worked-preview .fs-prop{margin:0}
+.worked-action{margin:8px 0 0}
+.worked-action p{line-height:1.38;margin:0 0 8px}
+.ws-game .worked-action button{background:#195951;color:#fffadd;border-bottom:3px solid #153f38}
+.ws-game .ws-tools button{background:#214b4b;color:#fff7de}
+.ws-game .ws-instrument .ws-response{margin:8px 0}
+.cable-spindle{margin:8px auto;width:min(300px,94%);height:54px;border:2px solid #a18458;border-radius:12px;background:#f2e1b9;position:relative;overflow:hidden}
+.cable-spindle i{position:absolute;height:5px;background:#89903e;width:78%;left:5%;top:14px;transform:rotate(-4deg);border-radius:4px}
+.cable-spindle i:nth-child(2){transform:rotate(5deg);top:26px}.cable-spindle i:nth-child(3){top:34px;transform:rotate(-2deg)}
+.cable-spindle b{position:absolute;right:7%;top:6px;height:38px;width:18px;background:#89582b;border-radius:45%;border:3px solid #b68d49}
+.cable-spindle[data-wound="1"] i,.cable-spindle[data-wound="2"] i{top:22px;height:7px;transform:none;background:repeating-linear-gradient(48deg,#73511f 0 3px,#d7bb66 4px 9px);border:1px solid #8b683e}
+.cable-spindle[data-wound="2"] i{top:17px;height:18px;background:repeating-linear-gradient(48deg,#694721 0 3px,#d4b477 4px 8px,#8e692e 9px 12px)}
+.ws-game:not(.ws-trade) .ws-instrument>.ws-controls{margin:10px auto 0;max-width:580px}
+.ws-game .ws-desk:has(>.ws-controls:empty):not(:has(.ws-response,.ws-reward)),.ws-game .ws-desk:empty{display:none}
+.ws-game .hs-bench>.ws-response,.ws-game .ws-controls>.ws-response{width:100%;scroll-margin-block:70px}
+.ws-game .ws-controls fieldset{min-width:0}
+.worked-opening{margin:0;overflow:hidden;border-radius:8px;background:#344f43}
+.worked-opening img{display:block;width:100%;height:clamp(120px,17vw,178px);object-fit:cover}
+.worked-preview button:not(.cg-map-dot),.ws-game .worked-preview button:disabled{background:#e9e2ca;color:#29443b;box-shadow:none;border:1px solid #b2ac92;cursor:default}
+.game-world .ws-game .ws-desk .ws-primary,.game-world .ws-game .ws-tools button,.game-world .ws-game .ws-desk .ws-primary:is(:hover,:focus,:active),.game-world .ws-game .ws-tools button:is(:hover,:focus,:active){color:#fff9e8;background:#19584e;border-color:#214b40}
+.museum-label{margin:9px auto 0;padding:10px 15px;border:3px double #957645;border-radius:5px;background:linear-gradient(130deg,#f2dead,#fff3d5 60%,#f1dba8);color:#3f392e}
+.museum-label>strong{font:700 1.18rem/1.25 Georgia,serif}
+.museum-label dl{margin:5px 0 0}.museum-label dl div+div{margin-top:4px}
+.museum-label dt{font-size:.77rem;color:#584a36;font-weight:750}
+.museum-label dd{margin:1px 0;line-height:1.28}

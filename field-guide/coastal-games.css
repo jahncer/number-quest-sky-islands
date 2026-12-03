@@ -135,3 +135,5 @@
 .ws-game[data-won=true] .cg-program button,
 .ws-game[data-won=true] .cg-fork button{display:none}
 .ws-game[data-won=true] .cg-fork [data-path]::before{content:attr(data-path);font-weight:750;font-size:.9rem}
+
+.cg-first-prop button{pointer-events:none;box-shadow:none;cursor:default}

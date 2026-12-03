@@ -73,3 +73,50 @@
 .sk-line[data-flag-track]{touch-action:none;cursor:crosshair}
 .sk-flag-tick{position:absolute;top:44%;height:14%;border-left:2px solid #715c43}
 .sk-aim:not([hidden]){position:absolute;z-index:2;bottom:55%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#275956;color:#fff3d6;font-size:14px;font-weight:800}
+.sk-example-tray {display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
+.sk-example-tray>div {flex:1 1 100px;min-width:0;padding:.4rem .5rem;background:#fffae7;border:1px solid #d2bb7a;border-radius:8px;color:#183d40}
+.sk-example-tray small {display:block;font-weight:750;margin-bottom:.35rem}
+.sk-example-tray .sk-strip {display:block;width:100%}
+.sk-example-groups {display:flex;flex-wrap:wrap;gap:3px}
+.sk-example-groups span {background:#d9efde;border:1px solid #809577;border-radius:5px;padding:2px 4px;color:#216555;font:700 11px/1.2 system-ui}
+.sk-path-choice {color:#fff0c9}
+.sk-path-choice summary {cursor:pointer;text-decoration:underline;padding:7px}
+.sk-working-strip {display:grid;gap:3px;grid-template-columns:minmax(5rem,1fr) minmax(5rem,2fr);align-items:center;font-size:.86rem;margin-block:.35rem}
+.sk-working-strip small {grid-column:2}
+.sk-working-strip .sk-strip {width:100%}
+.sk-lamp-ruler {border-block:1px solid #a7a67f;padding:.5rem;margin-block:.4rem}
+.sk-lamp-ruler p {margin:.25rem 0}
+.sk-rows .sk-row-open {background:#e1f1d8;color:#20513e;border-color:#5c8764}
+
+.sk-earned-scene {
+  position: relative;
+  width: 100%;
+  height: clamp(8rem, 25vw, 13rem);
+  margin: 0 auto 1.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 2px solid #c2984d;
+  background: #234f52;
+}
+.sk-earned-scene img { width: 100%; height: 100%; object-fit: cover; }
+.reward > a.primary { display: inline-flex; margin: 1rem auto 0; }
+.sk-earned-guardian img { object-position: 50% 30%; }
+.sk-earned-scene span {
+  position: absolute;
+  right: .75rem;
+  bottom: .75rem;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  border: 2px solid #ffe8a0;
+  border-radius: 50%;
+  background: #664015;
+  color: #ffdb6d;
+  font-size: 2.25rem;
+  box-shadow: 0 2px 6px #1025276b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sk-earned-scene span { animation: sk-earned-star .5s ease-out both; }
+  @keyframes sk-earned-star { from { opacity: 0; transform: scale(.5) rotate(-20deg); } to { opacity: 1; transform: scale(1); } }
+}

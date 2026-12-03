@@ -28,6 +28,7 @@ function board(s,palette,points,layer,route,mini){
   const labels=Object.values(places).map(([name,[x,y]])=>`<text x="${x}" y="${y}">${name}</text>`).join("");
   const traced=s.layer===layer?s.traces:[];
   const missed=s.layer===layer&&s.offTrail;
+  const missLabel=route.includes(missed)?" is on the feature, but out of order. Check the last mark and look south.":" is off your route. Follow the "+(physical?"mountain ridge.":"dashed border.");
   const example=mini&&s.example&&physical;
   return `<section class="cg-atlas" aria-label="South America study map">
     <div class="cg-layer-tools" aria-label="Choose a map layer">${control("layer","physical","Landforms",physical)}${control("layer","political","Country borders",!physical)}</div>
@@ -44,10 +45,10 @@ function board(s,palette,points,layer,route,mini){
       </svg>
       ${points.map(key=>`<button type="button" class="cg-map-dot" data-move="trace" data-value="${key}" aria-label="Trace ${names[key]}" aria-pressed="${traced.includes(key)}"${key===missed?' data-missed="true"':""} style="${at(key)}">${traced.includes(key)?traced.indexOf(key)+1:key===missed?"×":"•"}</button>`).join("")}
     </div></div>
-    <p class="cg-trace-log">${missed?"× "+names[missed]+" is off your route. Look south along the "+(physical?"mountain ridge.":"dashed border."):(s.stamped?"✓ Map filed · ":example?"Kiwi’s pencil · ":"Your pencil · ")+(example?route.map(k=>names[k]).join(" → "):traced.length?traced.map(k=>names[k]).join(" → "):"Choose your first point.")}</p>
-    <p>Fixed landmark · Aconcagua in the Andes. North is up.</p>
+    <p class="cg-trace-log">${missed?"× "+names[missed]+missLabel:(s.stamped?"✓ Map filed · ":example?"Kiwi’s pencil · ":"Your pencil · ")+(example?route.map(k=>names[k]).join(" → "):traced.length?traced.map(k=>names[k]).join(" → "):"Choose your first point.")}</p>
+    <p>North is up. Aconcagua is the small fixed circle in the Andes.</p>
     <details><summary>Trace using named points</summary><div class="cg-map-alternatives">${points.map(key=>control("trace",key,names[key],s.traces.includes(key))).join("")}</div></details>
-    <p class="cg-credit">Made with <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. The ridge is a generalized learning trace based on the <a href="https://pubs.usgs.gov/cp/49/report.pdf#page=61" target="_blank" rel="noopener">USGS Andes range map</a>. Borders and coastlines are simplified.</p>
+    <p class="cg-credit">Simplified map of South America. Aconcagua marks the same place on both layers.</p>
   </section>`;
 }
 function traceStop(kind,layer,route,points,palette=false){
@@ -56,11 +57,11 @@ function traceStop(kind,layer,route,points,palette=false){
   return {
     kind,title:mini?"Find the fixed landmark":`Trace the ${feature}`,
     instruction:s=>mini
-      ? s.example?"Follow Kiwi’s line yourself. Tap western Bolivia, then Aconcagua.":"See how Kiwi follows a mountain ridge. Tap Follow Kiwi’s pencil, or choose Landforms and try the two points yourself."
-      :s.stamped?"Your trace is in the atlas.":`Map the ${feature} for Viky. Choose the right layer. Tap three points along the line from top to bottom, then file your map.`,
+      ? s.example?"Follow Kiwi’s line yourself. Tap western Bolivia, then Aconcagua.":"A pilot needs a mountain route. Follow Kiwi’s pencil to see how she traces one on the landforms map."
+      :s.stamped?"Your trace is in the atlas.":`${layer==="physical"?"Viky is following the Andes mountains.":"The next pilot needs the boundary between Chile and Argentina."} Choose the map that shows the feature. Mark it from north to south, then file your map.`,
     initial:()=>({layer:mini?"political":"physical",traces:[],offTrail:null,switched:false,stamped:false}),
-    view:s=>board(s,palette,points,layer,route,mini),
-    controls:s=>(mini&&!s.traces.length?control("pencil","","Follow Kiwi’s pencil"):"")+
+    view:s=>mini&&!s.switched&&!s.traces.length?control("pencil","","Follow Kiwi’s pencil")+'<div class="cg-first-prop" inert>'+board(s,palette,points,layer,route,mini)+'</div>':board(s,palette,points,layer,route,mini),
+    controls:s=>(mini&&s.switched&&!s.example&&!s.traces.length?control("pencil","","Follow Kiwi’s pencil"):"")+
       (s.traces.length||s.offTrail?control("undo","","Undo last mark"):"")+
       (s.traces.length===route.length&&!s.offTrail?control("file","","File this map trace"):""),
     act(s,a,v){
@@ -72,7 +73,7 @@ function traceStop(kind,layer,route,points,palette=false){
       if(a==="undo"){if(s.offTrail)s.offTrail=null;else s.traces.pop();return {};}
       if(a==="trace"&&points.includes(v)){
         if(s.layer!==layer)return {wrong:true,message:`The current key shows ${s.layer==="physical"?"landforms":"country boundaries"}. Change layers before drawing that feature.`};
-        if(route[s.traces.length]!==v){s.offTrail=v;return {wrong:true,message:"That point leaves the feature or reverses the trace. Check the line and try the next point to the south."};}
+        if(route[s.traces.length]!==v){s.offTrail=v;return {wrong:true,message:"Look at the × on your map. Compare that point with the last mark and the line shown in the key."};}
         s.traces.push(v);s.offTrail=null;s.example=false;
         return note(s.traces.length===route.length?"The line is complete. File this map trace.":mini?"Your pencil is on the ridge. Tap Aconcagua to finish.":"Your line is on the map. Follow the same feature farther south.");
       }

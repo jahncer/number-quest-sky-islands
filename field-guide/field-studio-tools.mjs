@@ -37,3 +37,34 @@ export function assembly({kind,title,instruction,board,visual=()=>'',steps,submi
 }
 export const slot=(name,ask,options,valid,why,verb)=>({slot:name,ask,options,valid:Array.isArray(valid)?valid:[valid],why,verb});
 export const tags=items=>'<div class="fs-tags">'+items.map(i=>'<span>'+esc(i)+'</span>').join('')+'</div>';
+
+// A worked example operates the same instrument the child will use. Rebuild from
+// a compact frame number so an example can be replayed without touching live work.
+export function workedExample({title, purpose, instrument, steps, result, nextLabel}) {
+  function preview(frame) {
+    const board=instrument.initial();
+    for(const step of steps.slice(0,frame)) {
+      for(const [move,value=""] of step.moves)instrument.act(board,move,String(value));
+    }
+    return board;
+  }
+  return {
+    kind:"model",label:"Watch Kiwi",title,instruction:purpose,nextLabel,frameCount:steps.length,inlineFeedback:true,
+    initial:()=>({frame:0}),act(state,move,value){
+      if(move!=="show" || +value!==state.frame || state.frame>=steps.length)return {};
+      const beat=steps[state.frame++];
+      return {won:state.frame===steps.length,message:beat.seen,motion:"walk"};
+    },
+    view(state, context){
+      const frame=Math.min(state.frame,steps.length);
+      if(!frame && context?.id){
+        const asset=new URL("./cards/"+context.id+".webp",import.meta.url);
+        return '<figure class="worked-opening"><img src="'+esc(asset.href)+'" alt="'+esc(context.title+' illustrated scene')+'"></figure>'+
+          '<div class="worked-action" data-focus-group>'+btn("show","0",steps[0].button)+'</div>';
+      }
+      return '<section class="worked-tool"><div class="worked-preview" inert>'+instrument.view(preview(frame))+'</div>'+
+        '<div class="worked-action" data-focus-group>'+(frame?'<p>'+esc(steps[frame-1].seen)+'</p>':'')+
+        (frame<steps.length?btn("show",frame,steps[frame].button):'')+'</div></section>';
+    },controls:()=>"",reward:result,nextFocus:()=>'[data-move="show"]:not([inert] *)'
+  };
+}

@@ -1,6 +1,6 @@
 import { shores, shoreUrl } from "./island-missions.mjs?v=map-art-1";
-import { newMail, renderMail, moveMail } from "./sky-mail.mjs";
-import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool, bindSkyFlag } from "./sky-tools.mjs?v=sky-stations-2";
+import { newMail, renderMail, moveMail } from "./sky-mail.mjs?v=atlas-firstplay-2";
+import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool, bindSkyFlag } from "./sky-tools.mjs?v=atlas-firstplay-2";
 import { mountSiteMenu } from "./site-menu.mjs";
 import { cue } from "./harbor/cue.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
@@ -254,6 +254,22 @@ function renderIsland(level) {
   </button>`;
 }
 
+const stationOutcomes = {
+  trail:"The caravan can cross the mountain on your glider route.",
+  fractions:"Your matched beams light the reef for the ferry.",
+  sums:"The fruit carts roll across your balanced bridge.",
+  equations:"Your gears open the freight gate for the waiting supplies.",
+  "crystal-clues":"The library lamps shine. The cloudwings can find their scrolls.",
+  "crystal-trail":"The new lamps arrive safely at the far side of Glider Pass.",
+  "crystal-fractions":"Your matching beams show the crew a path out of the caverns.",
+  "crystal-sums":"The counterweights hold. The crystal convoy crosses the grove.",
+  "crystal-equations":"Gemlock’s doors swing open for the convoy.",
+  "storm-clues":"Your signal lamps wake up. The crew can read the flight orders.",
+  "storm-trail":"Viky carries the crew’s signal across the gale bridges.",
+  "storm-fractions":"Your beams show the ship a safe route through the clouds.",
+  "storm-sums":"The restored bridge carries the supplies across the storm gap.",
+  "storm-equations":"Every seal opens. The last storm supplies are ready for the crew."
+};
 const routeGoals = {
   clues: "Carry the sky mail", trail: "Hop across the pass", fractions: "Link the mirror lights",
   sums: "Power the grove", equations: "Open the rune vault"
@@ -290,7 +306,7 @@ function renderGearPractice() {
   <div class="sk-device"><div class="sk-third-dial" role="img" aria-label="Three equal sectors. The starting notch is at the left, then the upper right, then the lower right clockwise."><b>Start</b><i></i><em style="transform:rotate(${stage==="shown"?30:stage==="ready"?150:-90}deg)"></em></div></div></div>
   <div class="sk-desk"><p>${help|| (stage==="model"?"Watch the pointer turn clockwise through one gap.":stage==="shown"?"One gap brings the pointer to the upper right.":"From the starting notch on the left, where do two gaps land?")}</p>
   ${stage==="model"?'<button data-action="gear-school" data-value="show">Watch one third-turn</button>':stage==="shown"?'<button data-action="gear-school" data-value="try">Try two gaps</button>':stage==="guided"?'<button data-action="gear-school" data-value="upper">Upper right</button><button data-action="gear-school" data-value="lower">Lower right</button>':""}
-  <button data-action="gear-school" data-value="go">${stage==="ready"?"Take Copperwing’s four-part gear":"I’m ready for the four-part gear"}</button></div></section>`;
+  ${stage==="ready"?'<button data-action="gear-school" data-value="go">Take Copperwing’s four-part gear</button>':""}</div></section>`;
 }
 
 function renderFlight() {
@@ -363,27 +379,34 @@ function playMove(move) {
   announce(result.message);
 }
 
+function earnedScene(level) {
+  const image = Object.hasOwn(shores, level.id)
+    ? `./sky-art/missions/${level.id}-shore.webp`
+    : `./sky-art/${level.id}.webp`;
+  return `<div class="sk-earned-scene${level.isBoss ? ' sk-earned-guardian' : ''}" aria-hidden="true"><img src="${image}" alt=""><span>★</span></div>`;
+}
+
 function renderReward() {
   const { level } = game;
   if (game.practiceBattle) return `<section class="puzzle-card reward" aria-labelledby="puzzle-title">
-    <div class="reward-icon" aria-hidden="true">${level.emblem}</div>
+    ${earnedScene(level)}
     <h2 id="puzzle-title" tabindex="-1">You outsmarted Copperwing!</h2>
     <p>Four shields down. You’ve finished the practice battle. ${isLevelOpen(level, progress) ? "The guardian gate is open on your map." : "Collect five Sunrise Isles stars to challenge Copperwing in your adventure."}</p>
     <div class="actions"><button class="primary" type="button" data-action="map">Back to map</button>
     <button class="secondary" type="button" data-action="practice-boss">Practice again</button></div></section>`;
   if (level.id === legacyDelivery.id) return `<section class="puzzle-card reward"><h2 id="puzzle-title" tabindex="-1">The sky mail is delivered!</h2><p>You finished all eight delivery jobs.</p><button class="primary" type="button" data-action="map">Return to the world map</button></section>`;
   if(parentShore(level)){
-    return `<section class="puzzle-card reward"><div class="reward-icon" aria-hidden="true">★</div><h2 id="puzzle-title" tabindex="-1">${safe(level.name)} star earned!</h2><p>The island star is lit. Choose another mission on ${safe(level.name)}.</p><a class="primary" href="${shoreUrl(level.id)}">Return to ${safe(level.name)} →</a></section>`;
+    return `<section class="puzzle-card reward">${earnedScene(level)}<h2 id="puzzle-title" tabindex="-1">${safe(level.name)} star earned!</h2><p>${safe(stationOutcomes[level.id]||'The island star is lit.')} Choose another mission on ${safe(level.name)}.</p><a class="primary" href="${shoreUrl(level.id)}">Return to ${safe(level.name)} →</a></section>`;
   }
   const ready = nextQuest(progress, level.world);
   const unlocked = level.isBoss ? worlds[level.world + 1] : null;
   const lastBattle = level.isBoss && !unlocked;
-  const title = lastBattle ? "You saved the Sky Islands!" : level.isBoss ? `${level.name} defeated!` : "You found a sky star!";
+  const title = lastBattle ? "You saved the Sky Islands!" : level.isBoss ? `${level.name} defeated!` : `${level.name} star earned!`;
   const description = lastBattle ? "All three guardians are defeated. The Sky Islands can fly in peace again."
     : unlocked ? `The gate to ${unlocked.name} is open. Harder puzzles await!`
-      : `You solved every puzzle on ${level.name}. ${stars()} of ${islandCount} sky stars are shining.`;
+      : `${stationOutcomes[level.id]||'Your sky star is shining.'} ${stars()} of ${islandCount} sky stars are shining.`;
   return `<section class="puzzle-card reward" aria-labelledby="puzzle-title">
-    <div class="reward-icon" aria-hidden="true">${level.isBoss ? level.emblem : "★"}</div>
+    ${earnedScene(level)}
     <h2 id="puzzle-title" tabindex="-1">${safe(title)}</h2>
     <p>${safe(description)}</p>
     <div class="actions">
@@ -720,7 +743,7 @@ document.addEventListener("click", (event) => {
   }
   if(action==="gear-school" && game.crossing?.id==="gear" && game.status!=="correct"){
     const v=button.dataset.value,cs=game.crossingState;
-    if(v==="go"){cs.lessonStage="mission";cs.lessonMessage="";}
+    if(v==="go"&&cs.lessonStage==="ready"){cs.lessonStage="mission";cs.lessonMessage="";}
     else if(v==="show"){cs.lessonStage="shown";cs.lessonMessage="Watch the pointer. From the left, one clockwise gap ends at the upper right.";}
     else if(v==="try"){cs.lessonStage="guided";cs.lessonMessage="From the left, where will two clockwise gaps land?";}
     else if(cs.lessonStage==="guided"){cs.lessonStage=v==="lower"?"ready":"guided";cs.lessonMessage=v==="lower"?"Two of three equal gaps end at the lower right. Copperwing’s larger gear uses quarters.":"The upper right is one gap. Trace one more clockwise.";}
@@ -739,7 +762,13 @@ document.addEventListener("click", (event) => {
     saveSkyCheckpoint();
     const selector='[data-action="sky"][data-move="'+CSS.escape(button.dataset.move)+'"][data-value="'+CSS.escape(button.dataset.value)+'"]';
     render(false);
-    (state.won?main.querySelector("#next"):oldPhase===state.phase?main.querySelector(selector)||main.querySelector("#puzzle-title"):main.querySelector("#puzzle-title"))?.focus({preventScroll:true});
+    const nextControl=state.won?main.querySelector("#next"):oldPhase!==state.phase?main.querySelector("#puzzle-title"):
+      main.querySelector(selector)||main.querySelector(".sk-desk button:not(:disabled)")||main.querySelector("#puzzle-title");
+    nextControl?.focus({preventScroll:true});
+    if(oldPhase!==state.phase || state.won || state.branch || ["prepare","show","check"].includes(button.dataset.move)){
+      const region=oldPhase!==state.phase?nextControl:main.querySelector(".sk-desk");
+      region?.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
     announce(state.message);
     return;
   }

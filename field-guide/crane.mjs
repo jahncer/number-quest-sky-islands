@@ -68,7 +68,7 @@ export function mountCrane(main, who, announce) {
       const [title,desc,next]=exampleCopy[s.exampleLayers];
       return [title,sub(desc)+actions((s.exampleLayers===2&&s.exampleReturn?button("return","Back to my delivery","","cr-primary"):button("model",next,"","cr-primary"))+
         (s.exampleLayers===2?button("replay","Watch again"):"")+
-        (s.exampleReturn && s.exampleLayers<2?button("return","Back to my delivery"):!s.exampleReturn && s.exampleLayers<2?button("skip","I’m ready to try"):""))];
+        (s.exampleReturn && s.exampleLayers<2?button("return","Back to my delivery"):""))];
     }
     if(s.phase==="practice") {
       const fit=s.practiceSize===6;

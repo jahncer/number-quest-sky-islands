@@ -9,7 +9,7 @@ import {
   controlsBar,
   fieldSource,
   guardianPortrait,
-} from "./worlds.mjs?v=stone-pilot-1";
+} from "./worlds.mjs?v=first-play-3";
 import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=mission-purpose-1";
 import { clueSceneView, clueSceneMove, museumResultView } from "./clue-scenes.mjs?v=learning-1";
 import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove, jarResultView } from "./maker-scenes.mjs?v=learning-1";
@@ -38,12 +38,12 @@ import {
 } from "./state.mjs?v=panel-1";
 import { playNotes, stopNotes } from "./beat-audio.mjs";
 import { instrumentView, instrumentMove } from "./instruments.mjs?v=panel-1";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=atlas-whole-1";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=first-play-3";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
 const mission = missionById(params.get("play"));
-const harbor = mission?.harbor ? await import("./harbor-missions.mjs?v=atlas-whole-1") : null;
+const harbor = mission?.harbor ? await import("./harbor-missions.mjs?v=first-play-3") : null;
 let harborSession;
 const crane = mission?.id === "volume" ? await import("./crane.mjs") : null;
 let craneSession;
@@ -54,11 +54,11 @@ const worldKey = mission?.subject ?? guardian ?? (Object.hasOwn(locations, subje
 const studioKey=mission?.id || (guardian && guardianKey(guardian));
 let fieldGame, fieldHost, fieldSession;
 if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
-  const catalog=worldKey==="studio" ? (await import("./studio-games.mjs?v=atlas-whole-1")).studioGames :
-    worldKey==="geography" ? (await import("./geography-games.mjs?v=atlas-whole-1")).geographyGames :
-    (await import("./field-studios.mjs?v=stone-pilot-1")).humanitiesScience;
+  const catalog=worldKey==="studio" ? (await import("./studio-games.mjs?v=first-play-3")).studioGames :
+    worldKey==="geography" ? (await import("./geography-games.mjs?v=first-play-3")).geographyGames :
+    (await import("./field-studios.mjs?v=first-play-3")).humanitiesScience;
   fieldGame=catalog[studioKey];
-  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=stone-pilot-1");
+  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=first-play-3");
 }
 let rehearsal = {},
   demo = {},
@@ -1052,4 +1052,7 @@ render();
 
 const references=[sources[worldKey], mission?.source].filter(Boolean);
 if(mission?.id==="trade")references.push(["National Park Service · Hopewell Culture Obsidian","https://www.nps.gov/articles/000/hopewell-culture-obsidian.htm"]);
-mountSiteMenu({mission,references});
+if(fieldGame?.references)references.push(...fieldGame.references);
+if(studioKey==="regions")references.push(["Natural Earth · map data","https://www.naturalearthdata.com/"],["USGS · Andes range map","https://pubs.usgs.gov/cp/49/report.pdf#page=61"]);
+if(studioKey==="words")references.push(["RAE · muelle","https://dle.rae.es/muelle#2"],["RAE · mercado","https://dle.rae.es/mercado"]);
+mountSiteMenu({mission,references:references.filter((entry,i,all)=>all.findIndex(other=>other[1]===entry[1])===i)});

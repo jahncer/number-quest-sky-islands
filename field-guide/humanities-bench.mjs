@@ -1,7 +1,7 @@
 // Evidence slips use the same saved choice and validation for drag, tap and keyboard.
-import { assembly as baseAssembly, btn, esc, prop } from "./field-studio-tools.mjs?v=atlas-whole-1";
+import { assembly as baseAssembly, btn, esc, prop } from "./field-studio-tools.mjs?v=first-play-3";
 
-export function evidenceBench({kind,title,instruction,board,visual,steps,submit,reward,directStep}) {
+export function evidenceBench({kind,title,instruction,board,visual,steps,submit,reward,directStep,tool,finishedWork}) {
   const base=baseAssembly({kind,title,instruction,board,visual,steps,submit,reward});
   function view(state) {
     const filed=state.pins.map((index,i)=>'<li><small>'+esc(steps[i].slot)+'</small><strong>'+esc(steps[i].options[index])+'</strong></li>').join("");
@@ -9,7 +9,7 @@ export function evidenceBench({kind,title,instruction,board,visual,steps,submit,
     let work="";
     if(step && !state.delivered && state.step!==directStep){
       const held=state.candidate!=null,selected=step.options[state.candidate];
-      const verb=step.verb || (state.step===steps.length-1?submit:"Place this slip");
+      const verb=step.verb || (state.step===steps.length-1?submit:tool?.place || "Place this slip");
       // Stable authored IDs keep earlier saves valid; each new problem gets its own reading order.
       const first=[...title+step.slot].reduce((sum,ch)=>sum+ch.codePointAt(0),0)%step.options.length;
       const tray=step.options.map((_,offset)=>{
@@ -17,13 +17,17 @@ export function evidenceBench({kind,title,instruction,board,visual,steps,submit,
         return btn("pick",i,step.options[i],'data-evidence-slip aria-pressed="'+(state.candidate===i)+'"');
       }).join("");
       work='<section class="hs-bench" aria-label="'+esc(step.slot)+'"><small>Piece '+(state.step+1)+' of '+steps.length+' · '+esc(step.slot)+'</small>'+
-        '<h3>'+esc(step.ask)+'</h3><p>Drag a slip to the pocket, or tap a slip and then the pocket.</p>'+
+        '<h3>'+esc(step.ask)+'</h3><p>'+esc(tool?.hint || 'Drag a slip to the pocket, or tap a slip and then the pocket.')+'</p>'+
         '<div class="hs-tray">'+tray+'</div><button type="button" data-move="pin" data-value="" class="hs-pocket" '+(held?'':'aria-disabled="true"')+'>'+
-        '<span>'+esc(held?selected:step.slot+' pocket')+'</span><strong>'+esc(held?verb:'Drop a slip here')+'</strong></button></section>';
+        '<span>'+esc(held?selected:tool?.name || step.slot+' pocket')+'</span><strong>'+esc(held?verb:tool?.place || 'Drop a slip here')+'</strong></button></section>';
     }
-    return prop(board,(visual?.(state)||"")+work+(filed?'<ol class="hs-filed" aria-label="Pieces you placed">'+filed+'</ol>':""));
+    const list=filed?'<ol class="hs-filed" aria-label="Pieces you placed">'+filed+'</ol>':"";
+    const hasPrintedObject=["Dispatch satchel","Viky’s letterpress","Nia’s storybook"].includes(board);
+    const record=state.delivered && finishedWork?finishedWork(state):state.delivered && hasPrintedObject?'<details><summary>Check my evidence</summary>'+list+'</details>':list;
+    return prop(board,(visual?.(state)||"")+work+record);
   }
   return {...base,view,controls:()=>"",bind:bindSlipDrag,
+    nextFocus:s=>s.candidate!=null?'.hs-pocket':'[data-evidence-slip],button[data-move="place-slip"]',
     act(state,move,value){
       if(move!=="place-slip")return base.act(state,move,value);
       if(state.delivered || !steps[state.step] || !/^\d+$/.test(value) || steps[state.step].options[Number(value)]===undefined)return {};

@@ -3,7 +3,6 @@ import { checkAnswer, evaluateEquation, gradeNumberAnswer } from './engine.mjs?v
 import { landingsFor, placeRune } from './field-tools.mjs?v=flight-1';
 import { stations, learningMove, lampModels } from './sky-lessons.mjs';
 
-const toolNames={entry:'Lantern calibrator',trail:'Wind glider',match:'Mirror beacon',sum:'Stone bridge',bank:'Rune gate'};
 const verbs={entry:'Light the lantern',trail:'Launch the glider',match:'Join the beams',sum:'Raise the bridge',bank:'Turn the gate'};
 const prize={entry:'The lantern lights the way.',trail:'Your glider lands on the marked ledge.',match:'The beams meet and the beacon shines.',sum:'The weights balance. The stone bridge rises.',bank:'Every row balances. The gate swings open.'};
 const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -198,6 +197,60 @@ function autoModel(r,b) {
  b.tested=true;
 }
 
+// Let the learner see what Kiwi sets up before running the instrument.
+function modelActions(r) {
+ return {
+   trail:['Plant Kiwi’s flag','Launch Kiwi’s glider'],
+   match:['Fit the first lens','Compare the second beam'],
+   sum:['Load the first stone','Load the missing weight'],
+   bank:['Turn the first gear','Fit the matching gear'],
+   entry:['Work the first part','Set the lamp from the example']
+ }[r.kind];
+}
+function prepareModel(r,b) {
+ if(r.kind==='trail'){
+   b.landing=String(r.answer);
+   return 'The flag marks Kiwi’s prediction. Launch the glider and compare its landing with the flag.';
+ }
+ if(r.kind==='match'){
+   b.left=r.left[0].id;
+   return 'This lens lights half a tile. How many quarters would reach the same mark?';
+ }
+ if(r.kind==='sum'){
+   const [first, ,target]=solutionPair(r);b.target=target;b.stones=[first];
+   return `The bridge needs ${target}. Kiwi loaded ${first}. Look at the gap between Load and Target.`;
+ }
+ if(r.kind==='bank'){
+   b.bank={a:r.bank[0]};b.changed=['a'];
+   return `Every A gear now shows ${r.bank[0]}. Look at the first row to find what B must be.`;
+ }
+ return 'Kiwi works the first part on the tray. Follow the pieces to find how much light to send.';
+}
+function modelLamp(r,finished) {
+ // Each quantity illustrates the worked example on screen, never the mission answer.
+ const f=(n,d)=>strip(n,d);
+ const blocks=(n,k)=>'<div class="sk-example-groups">'+Array.from({length:n},()=>'<span>'+('◆'.repeat(k))+'</span>').join('')+'</div>';
+ const key=librarySample(r)[0]==='Measure the fuel that stays'?'subtract':r.lesson;
+ const parts={
+   'common-pieces':[['Half of one charge',f(3,6)],['One third more',f(2,6)],['Joined charge',f(5,6)]],
+   subtract:[['Start with three quarters',f(3,4)],['Send away a half',f(2,4)],['Fuel left',f(1,4)]],
+   'unit-share':[['One quarter',f(2,8)],['Split into two shares',f(1,8)]],
+   'divide-fraction':[['Available charge',f(3,4)],['One full half',f(2,4)],['Half of another group',f(1,4)]],
+   'part-to-whole':[['One of four equal groups',blocks(1,3)],['Four groups fill the rack',blocks(4,3)]],
+   'part-whole':[['Twelve lights in four groups',blocks(4,3)],['One group',blocks(1,3)]],
+   'run-engines':[['Two coils of three',blocks(2,3)],['5 + 6 − 1 = 10 sparks',blocks(2,5)]],
+   'grade-order':[['The bracket holds five',blocks(1,5)],['Four groups',blocks(4,5)]],
+   'inverse-percent':[['One quarter has eight',blocks(1,8)],['Four quarters',blocks(4,8)]],
+   percent:[['Ten equal groups of four',blocks(10,4)],['One tenth',blocks(1,4)]],
+   order:[['Two squared',blocks(2,2)],['Three groups of four',blocks(3,4)]],
+   signed:[['Two groups of four',blocks(2,4)],['From −3, move eight right',line([-3,5],[{type:'start',name:'Start',v:-3,label:'−3'},{type:'actual',name:'End',v:5,label:'5'}])]],
+   'decimal-product':[['One and a half units',strip(3,2,3)],['Two equal groups',strip(6,2,3)]],
+   'decimal-columns':[['4.50 = 450 hundredths',strip(450,100,5,1)],['After sending 125 hundredths',strip(325,100,5,1)]]
+ }[key];
+ if(!parts)return '';
+ return '<div class="sk-example-tray">'+parts.slice(0,finished?parts.length:1).map(([label,art])=>'<div><small>'+label+'</small>'+art+'</div>').join('')+'</div>';
+}
+
 function apparatus(kind, active){
  const props={
    trail:'<i class="sk-cloudlet"></i><b class="sk-glider"></b><i class="sk-windsock"></i>',
@@ -207,6 +260,32 @@ function apparatus(kind, active){
    entry:'<i class="sk-signal-post"></i><b class="sk-lantern-beam"></b><i class="sk-signal-window"></i>'
  };
  return `<div class="sk-apparatus sk-ap-${kind}${active?' sk-engaged':''}" aria-hidden="true">${props[kind]}</div>`;
+}
+function lampFractions(r) {
+ if(r.lesson==='unit-share'){
+   const shares=Number(r.prompt.match(/÷\s*(\d+)/)?.[1])||3;
+   return {pieces:[[1,2]],steps:unique([2,shares,2*shares]),labels:['Charge to share'],question:`How much does one lamp get if ${shares} lamps share this equally?`};
+ }
+ if(!['common-pieces','divide-fraction'].includes(r.lesson))return null;
+ const pieces=[...r.prompt.matchAll(/(?:(\d+) )?(\d+)\/(\d+)/g)].map(m=>[(Number(m[1])||0)*Number(m[3])+Number(m[2]),Number(m[3])]);
+ if(pieces.length!==2)return null;
+ const [a,b]=pieces.map(p=>p[1]);
+ const steps=unique([a,b,a*b/gcd(a,b)]).sort((a,b)=>a-b);
+ const kind=r.lesson==='divide-fraction'?'groups':/shares|uses|−/.test(r.prompt)?'take':'join';
+ const labels=kind==='take'?['Starting charge','Amount used']:kind==='groups'?['Charge available','One spark needs']:['Scroll on the shelf','Scroll just found'];
+ return {pieces,steps,labels,question:kind==='groups'?'Compare a spark’s share with the charge available.':kind==='take'?'Choose marks that fit both amounts. How much stays?':'Choose marks that fit both amounts. How much is there altogether?'};
+}
+function lampRuler(r,b) {
+ const ruler=lampFractions(r);
+ if(!ruler)return '';
+ const scale=ruler.steps.includes(b.ruler)?b.ruler:ruler.pieces[0][1];
+ const max=Math.max(1,...ruler.pieces.map(([n,d])=>Math.ceil(n/d)));
+ return '<div class="sk-lamp-ruler"><strong>Work it out on the strip</strong><p>'+escapeText(ruler.question)+'</p>'+
+   ruler.pieces.map(([n,d],i)=>{
+     const count=n*scale/d;
+     const units=Number.isInteger(count)?count+' pieces of 1/'+scale:'The end lies between marks.';
+     return '<div class="sk-working-strip"><span>'+ruler.labels[i]+'</span>'+strip(n,d,max,scale)+'<small>'+units+'</small></div>';
+   }).join('')+row(ruler.steps.map(n=>btn('ruler',n,n+' parts per whole',scale===n)).join(''))+'</div>';
 }
 function scene(r,b,engaged,operating) {
  if(r.kind==='trail'){
@@ -233,7 +312,7 @@ function scene(r,b,engaged,operating) {
  }
  return `<div class="sk-rows">${r.rows.map((rr,i)=>{
    const affected=[...rr.left,...rr.right].some(t=>b.changed.includes(String(t).slice(1))&&String(t).startsWith('@'));
-   return `<div class="${affected?'sk-changed ':''}${i===b.pinned?'sk-pinned':''}"><small>${i+1}</small><span>${[...rr.left,'=',...rr.right].map(t=>String(t).startsWith('@')?`<b class="sk-gear">${t[1].toUpperCase()}${b.bank[t[1]]===undefined?'':':'+b.bank[t[1]]}</b>`:escapeText(t)).join(' ')}</span><strong>${rowCorrect(rr,b.bank)?'✓':b.tested&&i===b.pinned?'↺':''}</strong></div>`;
+   return `<div class="${affected?'sk-changed ':''}${i===b.pinned?'sk-pinned ':''}${rowCorrect(rr,b.bank)?'sk-row-open':''}"><small>${i+1}</small><span>${[...rr.left,'=',...rr.right].map(t=>String(t).startsWith('@')?`<b class="sk-gear">${t[1].toUpperCase()}${b.bank[t[1]]===undefined?'':':'+b.bank[t[1]]}</b>`:escapeText(t)).join(' ')}</span><strong>${rowCorrect(rr,b.bank)?'✓ Open':b.tested?'Locked':''}</strong></div>`;
  }).join('')}</div>`;
 }
 function keys(r,b) {
@@ -245,7 +324,10 @@ function keys(r,b) {
  }
  if(r.kind==='sum'){
    if(r.fixed)return row(r.options.filter(n=>n!==r.fixed.anchor&&n!==r.fixed.target).map(n=>btn('stone',n,n,b.stones[1]===n)).join(''))+row(btn('gap','','Measure the missing jump'));
-   if(b.target===null)return row(r.options.map(n=>btn('target',n,'Target '+n)).join(''));
+   if(b.target===null){
+     const targets=r.options.filter(target=>r.options.some(a=>r.options.includes(target-a)&&checkAnswer(r,[a,target-a,target])));
+     return row(targets.map(n=>btn('target',n,'Load for '+n)).join(''));
+   }
    return row(r.options.filter(n=>n!==b.target).map(n=>btn('stone',n,n,b.stones.includes(n))).join(''))+
     row(btn('retarget','','Change target')+btn('gap','','Measure the gap'));
  }
@@ -270,9 +352,11 @@ function directions(r,b) {
  if(r.kind==='trail')return b.landing===null?'Slide a finger along the line to plant a flag, or tap a numbered flag below.':'Launch the glider to test your flag.';
  if(r.fixed)return 'The first stone is bolted down. Pick the missing stone that reaches the new target.';
  if(r.reference)return 'The left lens is cut from one whole tile; the right lenses span two. Pick equal lengths and check on the shared ruler.';
- if(r.kind==='sum')return b.target===null?'Reserve a target on the bridge. Find two other stones that add to it.':'Load two different stones. Tap a loaded stone to lift it back off.';
+ if(r.kind==='sum')return b.target===null?'Pick a delivery weight. Then load two stones that add up to that weight.':'Load two different stones. Tap a loaded stone to lift it back off.';
  if(r.kind==='match')return !b.left?'Tap a left lens to send the first beam.':!b.right?'Tap a right lens that you think sends the beam just as far.':!b.gauge?'Pick a ruler that divides both lenses into equal pieces.':'Join the beams to test your match.';
- return 'Pick a row to inspect. Select a letter gear and give it a digit. Every copy turns together. Make all rows balance.';
+ const next=b.slot||letters(r)[0];
+ return !Object.keys(b.bank).length?`Look at row 1. Tap a number for gear ${next.toUpperCase()}. Watch every copy of that letter change.`:
+   actionable(r,b)?'Try the gate. If a row stays locked, change one of its gears.':`Now set gear ${next.toUpperCase()}. Use the numbers already in the rows to choose its value.`;
 }
 function actionable(r,b){
  if(r.kind==='entry')return !!b.digits&&(!b.den&&b.part!=='den'||!!b.den)&&Number(b.den||1)!==0;
@@ -293,7 +377,7 @@ function missText(r,b){
  if(r.kind==='entry')return `Your dial reads ${dialText(b)}. ${r.hint||r.explanation} Adjust the tiles and test the lamp again.`;
  if(r.kind==='match'){const [a,c]=pickMatching(r,b);return a.n*c.d!==c.n*a.d?'The ends of the beams miss each other. Change one lens and compare the two lengths.':'The beams reach together. Choose a ruler whose marks fit both sets of divisions.';}
  if(r.kind==='sum'){const n=b.stones.reduce((a,x)=>a+x,0);return `Your stones reach ${n}; the bridge needs ${b.target}. Keep one stone and replace the other.`;}
- const i=r.rows.findIndex(rr=>!rowCorrect(rr,b.bank));b.pinned=Math.max(i,0);return `Row ${b.pinned+1} still needs a different gear. Inspect that row; the other gears stay in place.`;
+ const i=r.rows.findIndex(rr=>!rowCorrect(rr,b.bank));return `Row ${i+1} is still locked. Inspect that row and compare its two sides. Your gears stay in place.`;
 }
 function solvedMath(r,b){
  if(r.kind==='sum')return b.stones.join(' + ')+' = '+b.target+'.';
@@ -325,19 +409,19 @@ export function renderSkyTool(level,index,s) {
  let controls;
  if(s.won)controls='<button type="button" class="primary" id="next" data-action="next">'+(index+1===level.rounds.length?(level.isBoss?'Open the guardian gate':'Collect your sky star'):level.isBoss?'Face the next shield':'Travel to the next stop')+' →</button>';
  else if(s.branch)controls=btn('detour','',detourLabels[r.kind]);
- else if(model)controls=s.seen?btn('guide','','Try a small one'):btn('show','','Watch Kiwi use the '+toolNames[r.kind].toLowerCase());
+ else if(model)controls=s.seen?btn('guide','','Try a small one'):s.prepared?btn('show','',modelActions(r)[1]):btn('prepare','',modelActions(r)[0]);
  else if(s.trained&&guided)controls=btn('mission','','Take my mission');
  else controls=btn('check','',verbs[r.kind],false,!actionable(r,b));
- let helper=s.won||s.branch?'':s.phase==='mission'?btn('help','','Practice with Kiwi'):btn('mission','',s.help?'Return to my mission':'I’m ready for my mission');
- if(isExtension(orig)&&!s.won&&!s.branch)helper+=btn('path','',s.core?'Try the extra challenge':'Return to the grade-five flight');
+ let helper=s.won||s.branch?'':s.phase==='mission'?btn('help','','Practice with Kiwi'):s.help?btn('mission','','Return to my mission'):'';
+ if(isExtension(orig)&&!s.won&&!s.branch)helper+='<details class="sk-path-choice"><summary>Choose a difficulty</summary>'+btn('path','',s.core?'Try the extra challenge':'Return to the grade-five flight')+'</details>';
  const operating=!model&&!result;
  const demoTip=operating?directions(r,b):'';
  const steps=model&&s.seen&&r.kind==='entry'?lampModels[librarySample(s.core?coreAlternative(orig,index):orig)[0]==='Measure the fuel that stays'?'subtract':r.lesson] : null;
  const ref=r.kind==='entry' && s.phase==='mission' && !s.won ? librarySample(s.core?coreAlternative(orig,index):orig) : null;
  const engaged=s.won||s.branch||s.trained||(model&&s.seen);
- const benefit=model&&!s.seen?purpose+' '+skill:'';
+ const benefit=model&&!s.seen&&!s.prepared?purpose+' '+skill:'';
  return `<section class="sk-game sk-${r.kind}${s.won?' sk-won':''}" aria-labelledby="puzzle-title"><div class="sk-brief"><small>${isExtension(orig)?s.core?'Grade-five route · ':'Optional extension · ':''}${s.won?(level.isBoss?'Shield cleared':'Mission complete'):model?'Kiwi’s example':guided?'Guided practice':s.detour?detourTitles[r.kind]:index?'New challenge':'Your mission'}</small><h2 id="puzzle-title" tabindex="-1">${escapeText(title)}</h2>${benefit?'<p>'+escapeText(benefit)+'</p>':''}${prompt&&!s.won?'<p class="sk-order">'+escapeText(prompt)+'</p>':''}</div>
-  <div class="sk-playfield" data-motion="${s.won||s.trained?'success':b.tested&&s.phase==='mission'?'retry':'idle'}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div><div class="sk-device">${scene(r,b,engaged,operating)}${apparatus(r.kind,engaged)}${steps?'<ol class="sk-model-steps">'+steps.map(([name,math])=>'<li>'+escapeText(name)+'<strong>'+escapeText(math)+'</strong></li>').join('')+'</ol>':''}${operating?'<div class="sk-workbench"><p>'+escapeText(demoTip)+'</p>'+keys(r,b)+'</div>':''}</div></div>
+  <div class="sk-playfield" data-motion="${s.won||s.trained?'success':b.tested&&s.phase==='mission'?'retry':'idle'}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div><div class="sk-device">${scene(r,b,engaged,operating)}${apparatus(r.kind,engaged)}${operating&&r.kind==='entry'?lampRuler(r,b):''}${model&&r.kind==='entry'&&(s.prepared||s.seen)?modelLamp(s.core?coreAlternative(orig,index):orig,!!s.seen):''}${steps?'<ol class="sk-model-steps">'+steps.map(([name,math])=>'<li>'+escapeText(name)+'<strong>'+escapeText(math)+'</strong></li>').join('')+'</ol>':''}${operating?'<div class="sk-workbench"><p>'+escapeText(demoTip)+'</p>'+keys(r,b)+'</div>':''}</div></div>
   <div class="sk-desk">${ref?'<small class="sk-example-ref">Kiwi’s example · '+escapeText(ref[1])+' → '+escapeText(ref[3])+'</small>':''}${s.message?'<p class="sk-message" role="status">'+escapeText(s.message)+'</p>':''}${controls}</div>
   ${helper?'<div class="sk-help">'+helper+'</div>':''}</section>`;
 }
@@ -351,9 +435,10 @@ export function moveSkyTool(level,index,s,action,value=''){
    return;
  }
  const msg=t=>{s.message=t;};
- if(action==='help'&&s.phase==='mission'&&!s.branch){s.phase='model';s.help=true;s.seen=false;s.trained=false;s.training=blank();msg('');return;}
+ if(action==='help'&&s.phase==='mission'&&!s.branch){s.phase='model';s.help=true;s.seen=false;s.prepared=false;s.trained=false;s.training=blank();msg('');return;}
  if(action==='mission'&&s.phase!=='mission'){s.phase='mission';s.trained=false;msg('');return;}
- if(action==='show'&&s.phase==='model'){autoModel(r,b);s.seen=true;msg(r.explanation);return;}
+ if(action==='prepare'&&s.phase==='model'&&!s.seen){s.prepared=true;msg(prepareModel(r,b));return;}
+ if(action==='show'&&s.phase==='model'&&s.prepared){autoModel(r,b);s.seen=true;msg(r.explanation);return;}
  if(action==='guide'&&s.phase==='model'&&s.seen){s.phase='guided';s.training=blank();s.trained=false;msg('');return;}
  if(s.phase==='model'||(s.phase==='guided'&&s.trained))return;
  if(s.branch){
@@ -379,6 +464,7 @@ export function moveSkyTool(level,index,s,action,value=''){
  }
  msg('');b.tested=false;
  if(r.kind==='entry'){
+   if(action==='ruler'&&lampFractions(r)?.steps.includes(Number(value)))b.ruler=Number(value);
    if(action==='part'&&['digits','den'].includes(value))b.part=value;
    if(action==='digit'&&/^\d$/.test(value)&&b[b.part].length<7)b[b.part]=(b[b.part]==='0'?'':b[b.part])+value;
    if(action==='dot'&&b.part==='digits'&&!b.digits.includes('.'))b.digits=(b.digits||'0')+'.';

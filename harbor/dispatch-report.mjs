@@ -20,16 +20,22 @@ export function evidenceMove(id,s,a,v){
  if(a==='report-pin'&&s.active&&s.observed.includes(s.active)){s.site=s.active;s.message='Observation pinned. Check the pair against the new note.';}
  if(a==='report-send'&&s.phrase!=null&&s.site){
    if(s.phrase===c.key&&s.site===c.site){s.done=true;s.message='The new courier follows your evidence. The '+c.item+' is there!';}
-   else{s.wrong++;s.message=s.phrase!==c.key?'That phrase could describe both places. Clip the words about what happened.':'That observed view does not match the clipped phrase. Compare the other place.';}
+   else{s.wrong++;s.message=s.phrase!==c.key?'That phrase could describe both places. Clip the words about what happened.':'The '+c.labels[c.places.indexOf(s.site)].toLowerCase()+' does not match “'+c.phrases[s.phrase]+'”. '+c.view[s.site]+' Keep the phrase and compare the other view.';}
  }
+}
+function sighting(id,site,art){
+ const prop=file=>new URL('../field-guide/'+file,import.meta.url).href;
+ const detail=id==='mailbag'?'<i aria-hidden="true" class="dp-report-ink '+(site==='pier'?'wet':'')+'">≋ ≋</i>':
+   '<img class="dp-report-boat" alt="" src="'+prop('ferry.webp')+'"><img class="dp-report-tower" alt="" src="'+art('lighthouse')+'">';
+ return '<span class="dp-report-sighting" data-view="'+site+'"><img alt="" src="'+art(site)+'">'+detail+'</span>';
 }
 export function evidencePanel(id,s,art){
  const c=cases[id],button=(a,v,t,attrs='')=>'<button type="button" data-d-action="'+a+'" data-site="'+v+'" '+attrs+'>'+t+'</button>';
  return '<section class="dp-evidence" aria-label="New courier delivery"><h3 tabindex="-1">'+(s.done?'New delivery explained':'A new courier needs your eyes')+'</h3>'+
- '<blockquote>'+c.note+'</blockquote>'+(s.done?'<p>“'+c.phrases[s.phrase]+'” matched this view: '+c.view[s.site]+'</p><strong>The '+c.item+' reached its courier.</strong>':
+ '<blockquote>'+c.note+'</blockquote>'+(s.done?sighting(id,s.site,art)+'<p><b>'+c.labels[c.places.indexOf(s.site)]+'</b> · “'+c.phrases[s.phrase]+'”</p><p>'+c.view[s.site]+'</p><strong>The '+c.item+' reached its courier.</strong>':
  '<p>Clip the words that tell the places apart. Then inspect both places and pin the view that matches.</p><div class="dp-report-tools">'+c.phrases.map((p,i)=>button('report-phrase',i,p,'aria-pressed="'+(s.phrase===i)+'"')).join('')+'</div>'+
  '<div class="dp-report-tools">'+c.places.map((p,i)=>button('report-look',p,'Look at '+c.labels[i],'aria-pressed="'+(s.active===p)+'"')).join('')+'</div>'+
- (s.active?'<div class="dp-report-view"><img alt="" src="'+art(s.active)+'"><span>'+c.view[s.active]+'</span>'+button('report-pin','','Pin this view')+'</div>':'')+
+ (s.active?'<div class="dp-report-view">'+sighting(id,s.active,art)+'<span>'+c.view[s.active]+'</span>'+button('report-pin','','Pin this view')+'</div>':'')+
  (s.site?'<p><b>Pinned view</b> '+c.view[s.site]+'</p>':'')+
  button('report-send','','Send the courier',s.site&&s.phrase!=null?'':'disabled')+'<p role="status">'+s.message+'</p>')+'</section>';
 }

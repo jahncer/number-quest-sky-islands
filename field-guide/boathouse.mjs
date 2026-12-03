@@ -118,7 +118,8 @@ function river(b, chart, state) {
   const finalApproach = b.phase >= 3;
   const cargoNearBank = b.phase === 1 && b.site != null || b.job === "cargo" && finalApproach;
   const validApproach = finalApproach && b.approach === chart.sites[b.site]?.[3];
-  const locked = finalApproach ? " disabled" : "";
+  const beforeExample = b.phase===0 && b.site===null;
+  const locked = finalApproach || beforeExample ? " disabled" : "";
   const lesson = b.phase===0 && b.captainExample;
   const landmarks = chart.sites.map(([name,, ,path],i) =>
     '<span class="bh-chart-landmark" data-way="'+path+'" data-selected="'+(b.site===i)+'" style="--bh-bank:'+([15,50,85][i])+'%" '+
@@ -153,7 +154,7 @@ function river(b, chart, state) {
       .map((s, i) =>
         button(
           "land",
-          b.phase === 0 ? s[0] : "Dock " + letter(i),
+          b.phase === 0 ? s[0] : letter(i) + " · " + s[0],
           i,
           "pier",
           'aria-label="Sail to ' +
@@ -240,7 +241,7 @@ export function boatScreen(row, state, purpose = "") {
   }
   if (b.phase === 0) body += b.captainExample
     ? "<p><b>Kiwi’s example.</b> The neighbors live by the road. Follow their trail to Village Dock. The low bank lets them walk aboard.</p>"
-    : b.site === null ? "<p>People need a path to the boat. Sail Kiwi’s example to see one, or tap a landing to steer Viky’s ferry.</p>"
+    : b.site === null ? "<p>Neighbors need a ride from home. Sail Kiwi’s example to see how they reach the boat.</p>"
     : "<p>You landed! When you’re ready, take the wheel for an apple delivery.</p>";
   if (b.phase === 1)
     body +=
@@ -249,15 +250,15 @@ export function boatScreen(row, state, purpose = "") {
         : "<p>Find a path for the apple cart. Tap Community to see the paths, then tap the dock connected to the orchard.</p>");
   if (b.phase === 2)
     body +=
-      (b.chart===3?"<p>The river has risen. Hikers are waiting at the lookout. Can you get them down the steep bank? The mill also has a cart to ship.</p>":"")+
+      (b.chart===3?"<p>The river has risen. Hikers are waiting at the lookout. The mill has a cart ready. Which shore and path will work for your job?</p>":"")+
       '<fieldset><legend>Choose your ferry job</legend><div class="choices">' +
       ["people", "cargo"]
         .map((k) => button("job", "Carry " + chart[k], k, "chip", 'aria-pressed="' + (b.job === k) + '"'))
         .join("") +
       "</div></fieldset><p>" +
-      (b.site === null ? "Tap a dock where your crew could pick up " + esc(chart[b.job]) + "."
-        : !b.land ? "Look at your dock under Land. Tap the matching Land clue below the chart."
-        : !b.community ? "Switch the map to Community. Tap the matching Community clue below the chart."
+      (b.site === null ? "Compare the shores and paths. Choose a dock for " + esc(chart[b.job]) + "."
+        : !b.land ? "What is the bank like at your dock? Use the Land layer and pin the clue you see."
+        : !b.community ? "Where does the path at your dock go? Use the Community layer and pin your evidence."
         : "Both clues are pinned. Press Guide my crew to try your route.") + "</p>";
   body += river(b, chart, state) + msg;
   if (b.phase === 0)
@@ -322,8 +323,8 @@ export function moveBoat(row, action, value) {
             ? "The apple cart rolls down the gentle shore. The ferry is loaded!"
             : i === 0
               ? "The cart stopped at the steps. Find a path its wheels can follow."
-              : "The village road reaches homes. Look for a track from the orchard."
-          : "Ferry at " + s[0] + ". " + s[1] + ", " + s[2] + ".";
+              : "The village road reaches homes. Where do the apples grow? Trace a path from that place."
+          : b.phase===2 ? "Ferry at " + s[0] + ". The "+(b.layer==="land"?"land layer shows "+s[1]:"community layer shows "+s[2])+"." : "Ferry at " + s[0] + ". " + s[1] + ", " + s[2] + ".";
       break;
     }
     case "layer":

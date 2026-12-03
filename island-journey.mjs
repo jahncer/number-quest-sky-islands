@@ -40,7 +40,7 @@ export function openShore(id){
   window.addEventListener("storage",draw);
 }
 async function mountMail(m){
-  const mail=await import("./sky-mail.mjs?v=sky-stations-2");
+  const mail=await import("./sky-mail.mjs?v=atlas-firstplay-2");
   const legacy=oldMailCheckpoint(), prior=readMailJob(m.id);
   let state=prior?.state || (legacy?.index===m.mail && mail.migrateMail?.(m.mail,legacy)) || mail.newMail(m.mail,{standalone:true});
   const back=shoreUrl(m.shore);
@@ -105,13 +105,16 @@ export async function openMission(m,practice){
   if(m.mail>=0){await mountMail(m);return;}
   main.classList.add("island-cargo");
   const id=m.id==="fuel-run"?"copperwing":m.id;
-  const mount=id==="volume"?(await import("./field-guide/crane.mjs?v=sky-stations-2")).mountCrane:null;
+  const mount=id==="volume"?(await import("./field-guide/crane.mjs?v=atlas-firstplay-2")).mountCrane:null;
   let descriptor,host;
   if(!mount){
     if(["fraction","shares","copperwing"].includes(id))descriptor=(await import("./field-guide/workshop-fractions.mjs?v=sky-stations-2")).fractions[id];
     else if(["decimal","rules","orders"].includes(id))descriptor=(await import("./field-guide/workshop-machines.mjs?v=sky-stations-2")).machines[id];
     else descriptor=(await import("./field-guide/workshop-charts.mjs?v=sky-stations-2")).charts[id];
-    host=(await import("./field-guide/workshop-host.mjs?v=atlas-whole-1")).mountWorkshop;
+    descriptor={...descriptor,allowSkipExample:false,stops:descriptor.stops.map((stop,index)=>({
+      ...stop,nextLabel:descriptor.stops[index+1]?.title
+    }))};
+    host=(await import("./field-guide/workshop-host.mjs?v=first-play-3")).mountWorkshop;
   }
   let session;
   function enter(){

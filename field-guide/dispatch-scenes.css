@@ -1,0 +1,4 @@
+.ds-ticket,.ds-letter,.ds-bookmarks,.ds-story section{color:#293d38;background:#fffaf0;border:1px solid #aa8a51;border-radius:.45rem;margin:.45rem 0;padding:.5rem .7rem}
+.ds-ticket{border-inline:5px dotted #aa8a51}.ds-ticket dl{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0}.ds-ticket dl div{min-width:4rem;flex:1;border-top:1px solid #c4af87;padding:.2rem}.ds-ticket dt{font-size:.8rem}.ds-ticket dd{margin:0;font-weight:750}.ds-ticket img{width:3.6rem;vertical-align:middle}
+.ds-letter{border-left:.35rem solid #8c5153}.ds-letter p,.ds-bookmarks p,.ds-story p{margin:.22rem 0}.ds-signature{font-style:italic}
+.ds-compass{display:flex;justify-content:space-between;font-weight:bold}.ds-story section{border-left:.35rem solid #bca477}.ds-bookmarks{border-left:.35rem solid #3a7168}

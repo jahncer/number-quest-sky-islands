@@ -196,7 +196,7 @@ export function worldPage(key, subject, items, st, guardians) {
     (open
       ? link(
           isDock
-            ? ((st.missions.dock?.boat?.phase || 0) >= 2 ? "Return to the guardian chart" : "Practice for Brass Heron")
+            ? ((st.missions.dock?.boat?.phase || 0) >= 2 ? "Return to the guardian chart" : "Learn to sail before meeting Brass Heron")
             : st.missions[guardianKey(key)]?.finished
               ? "Revisit the guardian"
               : "Meet the guardian",

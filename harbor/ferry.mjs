@@ -131,7 +131,7 @@ export function mountFerry(root,api) {
       return ["incomplete","The crew is still waiting.", "The crate is "+where+". The crew needs it on the "+docks[goal(s.job)]+". Change a block or add another."];
     }
     if(s.phase==="running")return ["running","Sailing · step "+((active??0)+1)+" of "+s.program.length,note||"Watch the ferry follow the glowing block."];
-    if(freshCrewPlan())return ["ready","Test the crew’s plan or change it.","Sail to test it. Use × to take out a block, or drag to rearrange."];
+    if(freshCrewPlan())return ["ready","Test the crew’s plan or change it.","Follow the highlighted block and the crate. Then tap a block to move it, or use × to take it out."];
     if(!s.program.length && s.job==="outbound")return ["ready","Your turn at the command tray.","The crate starts on the supply dock. Which block gets it aboard? Tap a block or drag it into slot 1."];
     return ["ready",localMessage||(s.program.length?"Ready to test your plan?":"Build your first plan."),s.program.length?"Drag blocks to reorder, or tap a block for move buttons. Sail runs them from left to right.":"Drag a block into Your plan, or tap one to add it to the next empty space."];
   }
@@ -160,8 +160,8 @@ export function mountFerry(root,api) {
   }
 
   function demonstration(){
-    if(s.job!=="outbound"||s.program.length||s.results.outbound||s.phase!=="build")return "";
-    return '<div class="fy-command-demo"><b>Kiwi shows one move</b><div><span>Crate on deck</span>'+ferryCommandMarkup("Unload")+'<span>Crate on dock</span></div></div>';
+    if(helpOpen||s.job!=="outbound"||s.program.length||s.results.outbound||s.phase!=="build")return "";
+    return '<div class="fy-command-demo"><b>Kiwi’s practice parcel is on deck</b>'+controls("demo-watch","Try Kiwi’s unload block") +'</div>';
   }
   function help() {
     return '<details class="fy-example fy-help"'+(helpOpen?" open":"")+'><summary>See a one-block example</summary><div class="fy-example-body"><p>Viky and Kiwi’s practice ferry is already carrying a parcel. Try one block and watch what changes.</p><div class="fy-example-board" role="img" aria-label="Practice ferry. The parcel is '+(demo===2?"on the dock.":"on deck.")+'"><img class="fy-example-boat" src="'+asset("ferry")+'" alt=""><span class="fy-example-dock">Dock</span><img class="fy-example-crate" data-delivered="'+(demo===2)+'" src="'+asset("parcel")+'" alt=""></div><div class="fy-example-run">'+(demo===0?controls("demo-add","Add Put down crate"):demo===1?controls("demo-run","Run that block"):controls("demo-reset","Try it again"))+'<span>'+(demo===0?"Practice plan: empty":demo===1?"1 · Put down crate":"The parcel is on the dock.")+'</span>'+controls("demo-close","Back to my plan","quiet-link")+'</div></div></details>';
@@ -173,8 +173,8 @@ export function mountFerry(root,api) {
     const won=s.phase==="won"&&!replay;
     elem("job-label").textContent=(s.job==="return"?"Delivery 2 of 2 · Return the tools":"Delivery 1 of 2 · Repair the pier")+(won?" · Delivered":"");
     game.querySelector(".fy-brief h2").textContent=won?(s.job==="return"?"The tools are back!":"The crew fixed the pier!"):s.job==="return"?"Bring the tools back to the supply dock.":"Deliver the crate so the crew can fix the pier.";
-    const returnBrief=freshCrewPlan()?"Look at the deck. What is already aboard? Sail the crew’s plan to find the block they don’t need.":"Each test starts with the tools aboard at the repair dock. Which blocks will bring them home?";
-    elem("goal-copy").textContent=won?(s.job==="return"?"Your ferry brought the tools home. The supply crew has everything it needs.":"Your ferry delivered the crate. The crew fitted the new rail at the repair dock."):s.job==="return"?returnBrief:"Each block tells the ferry one move. Put the moves in order to carry the crate from the supply dock to the repair dock.";
+    const returnBrief=freshCrewPlan()?"The ship now starts at the repair dock. Inspect the deck, then test the crew’s plan. Where does it stop?":"Each test starts with the tools aboard at the repair dock. Which blocks will bring them home?";
+    elem("goal-copy").textContent=won?(s.job==="return"?"Your ferry brought the tools home. The supply crew has everything it needs.":"Your ferry delivered the crate. The crew fitted the new rail at the repair dock."):s.job==="return"?returnBrief:"The crate starts on the supply dock. Build a plan that leaves it on the repair dock. Tap blocks to add them, then sail your plan.";
     paintBoard(visible.board,won);
     const [kind,title,message]=feedback(visible.board,visible.note);
     const run=controls("run",sailing()?"Stop trip":"Sail my plan","primary",!s.program.length?"disabled":"");
@@ -186,6 +186,10 @@ export function mountFerry(root,api) {
     const exit=controls("finish",api.finishLabel || "Back to harbor map",pairComplete?"primary":"secondary");
     const completion=pairComplete?'<p class="fy-complete">'+escape(api.completedMessage || "Both deliveries complete! The pier is repaired and the tools are home.")+'</p>':"";
     const settled=completion+'<div class="fy-result-actions result-actions">'+(pairComplete?exit+next+rerun:next+rerun+exit)+'</div>';
+    if(s.job==="outbound" && !s.exampleViewed && !s.program.length && !s.firstEdit && !s.runs && !s.results.outbound){
+      desk.innerHTML=demonstration();
+      return;
+    }
     desk.innerHTML=demonstration()+'<div class="fy-feedback" data-kind="'+kind+'"><strong tabindex="-1">'+escape(title)+'</strong><span>'+escape(message)+'</span></div>'+(!sailing()&&!won?help():"")+builder(count)+(won?settled:actions);
     if(old?.fy)focusButton(old.fy,old.index,old.op);
   }
@@ -305,8 +309,8 @@ export function mountFerry(root,api) {
     if(action==="later"&&selected!==null)move(selected,selected+1);
     if(action==="clear"&&s.program.length){remember([],"clear",null);localMessage="Plan cleared. Undo brings it back.";fx("select");tell(localMessage);saveRender();focusButton("undo");}
     if(action==="undo"&&s.undo.length){s.program=s.undo.pop();s.phase="build";s.cursor=0;s.failedIndex=null;selected=null;localMessage="Your last change was undone.";fx("select");tell(localMessage);saveRender();}
-    if(action==="demo-add"||action==="demo-run"||action==="demo-reset"){
-      demo=action==="demo-add"?1:action==="demo-run"?2:0;helpOpen=true;s.exampleViewed=true;fx(demo===2?"move":"select");saveRender();focusButton(demo===0?"demo-add":demo===1?"demo-run":"demo-reset");
+    if(action==="demo-watch"||action==="demo-add"||action==="demo-run"||action==="demo-reset"){
+      demo=action==="demo-watch"?1:action==="demo-add"?1:action==="demo-run"?2:0;helpOpen=true;s.exampleViewed=true;fx(demo===2?"move":"select");saveRender();focusButton(demo===0?"demo-add":demo===1?"demo-run":"demo-reset");
       tell(demo===2?"The practice parcel moved from the deck to the dock.":demo===1?"One block added to the practice plan.":"Practice ready.");return;
     }
     if(action==="demo-close"){helpOpen=false;render();desk.querySelector(".fy-example summary")?.focus();return;}

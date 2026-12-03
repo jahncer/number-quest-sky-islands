@@ -18,6 +18,16 @@ const button=(move,value,label,pressed=false,disabled=false)=>`<button type="but
 const nums=(move,values,format=n=>String(n),selected)=>box(values.map(n=>button(move,n,format(n),n===selected)));
 const liters=n=>(n/100).toFixed(2)+' L';
 const arrivalNames=['Both bridges are open','Fuel aboard','The sky mail is safe','The return boat is off','The couriers have their pouches','The mail train is off','Beacon 4 is lit','The return flight is home'];
+const dispatchOrders=[
+ 'The mail cart crossed its first bridge. At the next dock there are two gaps, and they have different widths.',
+ 'The first ferry is fueled. The next starts two thirds full and needs another sixth. Which gauge can show both?',
+ 'Your practice flight landed. The mail glider starts a quarter of the way across. A new gust will carry it four eighths farther.',
+ 'The first boat has its fuel. At the return dock you must leave a label showing how much fuel stays behind.',
+ 'Your first pouch is packed. The next order has new strips and loose stamps to share between three couriers.',
+ 'The first letters are sorted. This time the depots send their shares on to three crates each.',
+ 'Your practice flare reached its tower. The new pilot is between towers 4 and 5. Which is closer?',
+ 'The first glider reached the dock. On the return flight the two winds are measured in different-size parts.'
+];
 const originalNames=['Mend the first crossing','Fuel the practice glider','Land on the marked dock','Fill the mail boat','Pack the first stamp pouch','Load the mail depots','Call the hilltop tower','Pilot the first tailwind'];
 const originalIntro=['There is one gap in a bridge with four equal spaces. Tap the gap to fit the last quarter plank.',
  'The tank is half full. Viky needs one more quarter. Turn the gauge, then pick the right fuel cell.',
@@ -69,7 +79,7 @@ function shell(i,s,k,head,goal,stage,tools,feedback=''){
 }
 export function renderMailOriginal(i,s,orig=s.rehearsal){
  const action=s.standalone?'mail':i<3?'crossing':'cargo';
- return shell(i,s,'original',originalNames[i],originalIntro[i],mailStage(i,s,'original',action,orig),originalControls(i,orig,action),orig?.message);
+ return shell(i,s,'original',originalNames[i],originalIntro[i],mailStage(i,s,'original',action,orig),originalControls(i,orig,action)+(s.standalone?button('help','','Watch Kiwi’s example'):''),orig?.message);
 }
 function fieldTools(i,b){
  const check=['Cross both bridges','Pour and check','Fly to my net','Seal the return boat','Send the pouches','Open one depot','Send the flare','Fly the route'];
@@ -100,10 +110,13 @@ function dispatchGoal(i,b){
 export function renderMail(i,s){
  if(s.phase==='original'||s.phase==='guided')return renderMailOriginal(i,s);
  const [title,intro,worked]=examples[i],model=s.phase==='model',old=s.phase==='dispatch-ready',done=s.phase==='done';
- const goal=model?(s.shown?worked:intro):old?'The harbor has a new delivery. Take what you practiced and try it on this order.':done?'':dispatchGoal(i,s.board);
+ const goal=model?(s.shown?worked:intro):old?dispatchOrders[i]:done?'':dispatchGoal(i,s.board);
  const stage=mailStage(i,s,model?'model':old?'received':'dispatch',model||old||done?'':'mail',s.rehearsal);
  let tools;
- if(model)tools=(s.shown?'':button('watch','','Watch the move'))+button('original','',s.returning?'Return to my delivery':s.shown?'Try the practice delivery':'I’m ready to practice');
+ if(model){
+   const action=['Fit the last half plank','Mark the tank in fourths','Fly Kiwi’s two-eighths gust','Pump the two amounts','Pack Kiwi’s sample pouch','Share the sample bundles','Check the distances','Fly both sample winds'][i];
+   tools=(s.shown?'':button('watch','',action))+(s.returning||s.shown?button('original','',s.returning?(s.returningPhase==='guided'?'Back to practice':'Return to my delivery'):'Try the practice delivery'):'');
+ }
  else if(old)tools=button('dispatch','','Open the new dispatch');
  else if(done)tools='<button type="button" data-action="next" class="im-primary" id="next">'+(s.standalone?'Return to the island':i===7?'Finish the mail route':'Next delivery')+' →</button>';
  else tools=fieldTools(i,s.board)+button('help','','See Kiwi’s example');
@@ -154,7 +167,12 @@ export function moveMail(i,s,a,v='') {
  if(s.phase==='done')return;
  s.stroke={move:a,value:v};
  if(a==='watch'&&s.phase==='model'){s.shown=true;return;}
- if(a==='original'&&s.phase==='model'){s.phase=s.returning?'dispatch':s.standalone?'guided':'original';s.returning=false;s.message='';return;}
+ if(a==='original'&&s.phase==='model'){s.phase=s.returning?(s.returningPhase==='guided'?'guided':'dispatch'):s.standalone?'guided':'original';s.returning=false;delete s.returningPhase;s.message='';return;}
+ if(a==='help'&&(s.phase==='dispatch'||s.phase==='guided'&&s.standalone)){
+   s.returningPhase=s.phase;
+   if(s.phase==='dispatch')s.usedExample=true;
+   s.phase='model';s.shown=false;s.returning=true;s.message='';return;
+ }
  if(s.phase==='guided'&&s.standalone){
    const c=getCrossing('clues',i),k=getCargo('clues',i);
    const result=c?moveCrossing(c,s.rehearsal,a):moveCargo(k,s.rehearsal,a);
@@ -165,7 +183,6 @@ export function moveMail(i,s,a,v='') {
  }
  if(a==='dispatch'&&s.phase==='dispatch-ready'){s.phase='dispatch';s.message='';return;}
  if(s.phase!=='dispatch')return;
- if(a==='help'){s.phase='model';s.shown=false;s.returning=true;s.usedExample=true;s.message='';return;}
  s.message='';s.failed=false;
  if(a==='relabel' && 'order' in b){b.order=null;return;}
  if(a==='order'){const options={3:[110,137,170],4:[14,23,29],5:[50,400,1200]};if(options[i]?.includes(q)){s.firstPrediction??={value:q,helped:!!s.usedExample};b.order=q;}return;}
@@ -233,6 +250,7 @@ export function migrateMail(index,checkpoint){
  const saved=prior.phase==='original'?(checkpoint.gear||checkpoint.cargo||prior.rehearsal):(prior.rehearsal||checkpoint.gear||checkpoint.cargo);
  if(saved && typeof saved==='object')Object.assign(state.rehearsal,structuredClone(saved));
  state.phase=prior.phase==='original'?'guided':prior.phase;
+ if(prior.returningPhase==='guided')state.returningPhase='guided';
  state.shown=!!prior.shown;state.returning=!!prior.returning;state.tried=!!prior.tried;
  if(prior.firstPrediction)state.firstPrediction=structuredClone(prior.firstPrediction);
  state.usedExample=!!prior.usedExample;state.failed=!!prior.failed;state.misses=Math.max(0,Number(prior.misses)||0);state.message=String(prior.message||'');

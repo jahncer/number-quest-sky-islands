@@ -1,5 +1,5 @@
-import { rehearse, rehearsalView, restoreRehearsal } from "./dispatch-rehearsal.mjs?v=atlas-whole-1";
-import {evidenceMove,evidencePanel,restoreEvidence} from './dispatch-report.mjs?v=atlas-whole-1';
+import { rehearse, rehearsalView, restoreRehearsal } from "./dispatch-rehearsal.mjs?v=atlas-reading-1";
+import {evidenceMove,evidencePanel,restoreEvidence} from './dispatch-report.mjs?v=atlas-reading-1';
 const siteArt = id => new URL("./art/dispatch-spyglass/"+id+".webp", import.meta.url).href;
 const prop = file => new URL("../field-guide/"+file, import.meta.url).href;
 const pip = new URL("../viky-and-kiwi.webp", import.meta.url).href;
@@ -223,7 +223,7 @@ export function mountDispatch(root,api) {
       const other=state.caseId==="mailbag"?"map":"mailbag",otherStatus=dispatchCaseStatus(state.cases[other]);
       const verb=otherStatus==="New"?"Start":otherStatus==="Found"?"View":"Continue";
       const pairComplete=d.report.done && state.cases[other].report.done;
-      const next=button(other==="map"?"next":"first",verb+" the "+other+" case",pairComplete?"secondary":"primary");
+      const next=button(other==="map"?"next":"first",verb+" the "+other+" case",d.report.done&&!pairComplete?"primary":"secondary");
       const replay=button("replay","Replay the "+state.caseId+" case");
       const exit=button("finish",api.finishLabel || "Back to harbor map",pairComplete?"primary":"secondary");
       const completion=pairComplete?'<p class="dp-complete">'+escape(api.completedMessage || "Both mysteries solved! The crew has its mailbag and its map.")+'</p>':"";
