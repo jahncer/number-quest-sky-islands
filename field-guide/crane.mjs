@@ -6,7 +6,6 @@ import { holds, manifests, initialCrane, newVoyage, capacity, cubesIn, openLayer
 import { craneScene } from "./crane-scene.mjs";
 
 const names = { harbor:"Harbor ferry", island:"Island ferry", redesign:"Longboat" };
-const map = url("subject","math");
 const button = (action, label, value="", cls="", extra="") =>
   '<button type="button" class="'+cls+'" data-cr="'+action+'" data-value="'+value+'" '+extra+'>'+label+'</button>';
 const countWord = (n, unit) => n+" "+unit+(n===1?"":"s");
@@ -23,6 +22,8 @@ function saved(who) {
 }
 
 export function mountCrane(main, who, announce) {
+  const map=main.dataset.islandBack||url("subject","math");
+  const islandName=main.dataset.islandName||"Sky Islands";
   let s=saved(who), message="", motion="idle", arriving=null, timer, mixTimer, drag, lastState;
   let practiceTray=s.practiceTray || "", practiceTop=s.practiceTop || false;
   let dragGhost;
@@ -74,10 +75,9 @@ export function mountCrane(main, who, announce) {
       return [fit?"One layer, six cubes!":"Which tray covers this floor?",
         sub(fit?"Two rows of three fill the floor with no gaps. Now the harbor crew needs a whole shipment.":
           s.practiceSize===4?"Four cubes landed. Two squares are still empty. Try a tray that covers all six.":
-          "The floor is 3 squares long and 2 wide. Tap a tray, then lower it onto the floor. You can also drag it there.")+
+          "The floor is 3 squares long and 2 wide. Choose a tray, then pull the crane lever or drag the tray onto the floor.")+
         actions(fit?button("start","Take the harbor order","","cr-primary"):
           trayButton(2,2,practiceTray)+trayButton(3,2,practiceTray)+
-          button("lower","Lower my tray","","cr-primary",practiceTray?"":"disabled")+
           (s.practiceSize?button("practice-undo","Lift practice tray"):""))];
     }
     if(s.phase==="choose")return ["Build another 18-cube hold",
@@ -87,7 +87,8 @@ export function mountCrane(main, who, announce) {
       sub((height===1?"One layer of "+stock+" unit cubes fills "+stock+" cubic units.":
         Array(height).fill(w*d).join(" + ")+" = "+stock+" unit cubes. Your cargo fills "+stock+" cubic units."))+
       actions((v.job==="harbor"?button("next","Take the island order","","cr-primary"):v.job==="island"?button("bonus","Try a different 18-cube hold","","cr-primary"):"")+
-        link("Back to Cargo Workshop",map,"cr-link")+
+        link("Return to "+islandName,map,"cr-link")+
+        (v.job!=="harbor"&&main.dataset.nextMission?link("Next: "+(main.dataset.nextTitle||"Island mission"),main.dataset.nextMission,"cr-link"):"")+
         (v.job!=="harbor"?button("again","Play the deliveries again"):""))];
     if(s.phase==="predict") return ["How many cubes should Viky order?",
       sub("The hold is <b>"+w+" cubes long</b> and <b>"+d+" wide</b>. Fill <b>"+countWord(height,"layer")+"</b>. Pick your order before loading.")+
@@ -99,10 +100,9 @@ export function mountCrane(main, who, announce) {
       sub(v.order===stock?"Every space has a cube. Send the supplies to the crew.":remaining+" spare cubes are waiting. Change your order to match your load.")+
       actions(v.order===stock?button("send","Send the ferry","","cr-primary"):button("reorder","Change my order","","cr-primary"))];
     const trays=[[w,d],[2,1],[1,1]];
-    return ["Load layer "+(v.viewed+1),sub("Choose a tray. Lower it at the first square, or tap a square to place its corner there.")+
+    return ["Load layer "+(v.viewed+1),sub("Choose a tray. Pull the crane lever at the first square, or tap a square to place the tray there.")+
       actions(trays.map(([tw,td])=>trayButton(tw,td,v.tray)).join("")+
-        button("rotate","Rotate tray","","cr-tool",v.tray?"":"disabled")+
-        button("lower","Lower tray","","cr-primary",v.tray?"":"disabled"))+
+        button("rotate","Rotate tray","","cr-tool",v.tray?"":"disabled"))+
       '<p class="cr-inventory">'+countWord(layerFilled,"cube")+" on this layer of "+area+" · "+countWord(remaining,"cube")+" on the dock</p>"];
   }
   function render(focus) {
@@ -119,8 +119,10 @@ export function mountCrane(main, who, announce) {
     const viewTools=(s.phase==="pack"||s.phase==="predict")?
       button("view",top?"Side view":"Inspect a layer","","cr-tool",'aria-pressed="'+top+'"')+
       (top?Array.from({length:shape[2]},(_,i)=>button("layer","Layer "+(i+1),i,"cr-layer",'aria-pressed="'+(layer===i)+'"')).join(""):""):"";
-    main.innerHTML='<div class="cr-game" data-phase="'+s.phase+'"><div class="cr-header"><div><small>COASTAL SUPPLY CREW</small><h1>Viky’s Cargo Crane</h1></div>'+link("← Workshop map",map,"cr-map")+'</div>'+
-      '<section class="cr-cabinet" aria-label="'+phases[s.phase]+'">'+craneScene({shape,placements:placed,layer,top,motion,last:arriving,badge,label:caption,sailing:receipt,interactive:s.phase==="pack"||isPractice})+
+    const lever=isPractice?s.practiceSize!==6&&!!practiceTray:
+      s.phase==="pack"&&!!v.tray&&cubesIn(v.placements)<Math.min(v.order,capacity(shape));
+    main.innerHTML='<div class="cr-game iq-crane" data-phase="'+s.phase+'"><div class="cr-header iq-heading"><div><small>'+esc(islandName)+'</small><h1>Viky’s Cargo Crane</h1></div>'+link("← "+islandName,map,"cr-map")+'</div>'+
+      '<section class="cr-cabinet" aria-label="'+phases[s.phase]+'">'+craneScene({shape,placements:placed,layer,top,motion,last:arriving,badge,label:caption,sailing:receipt,interactive:s.phase==="pack"||isPractice,lever})+
       '<div class="cr-desk"><p class="cr-phase">'+phases[s.phase]+(s.phase==="predict"||s.phase==="pack"?' · '+names[v.job]:'')+'</p><h2 tabindex="-1">'+title+'</h2>'+content+
       (message?'<p class="cr-message" role="status">'+esc(message)+'</p>':"")+'</div></section><div class="cr-tools">'+viewTools+
       (s.phase==="pack" && v.placements.length?button("undo","Undo last tray"):"")+
@@ -131,7 +133,7 @@ export function mountCrane(main, who, announce) {
       const target=main.querySelector(focus) || main.querySelector(".cr-desk h2");
       target?.focus({preventScroll:true});
     }
-    document.title="Viky’s Cargo Crane · Adventure Atlas";
+    document.title="Viky’s Cargo Crane · "+islandName;
   }
   function lower(cell) {
     if(s.phase==="practice"){

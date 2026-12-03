@@ -4,6 +4,10 @@
 .world-region .guardian-art,.guardian-play .guardian-art{background-image:var(--guardian-art);background-size:cover;background-position:50% 38%}
 .world-region .boss-gate,.guardian-play .boss-arena{background:linear-gradient(120deg,#162f39,#354a4e)}
 .expedition.world-sunrise .sk-playfield{background-image:url(sky-art/sunrise-playfield.webp)}
+.expedition.world-sunrise.trail .sk-playfield{background-image:url(sky-art/missions/trail-shore.webp)}
+.expedition.world-sunrise.fractions .sk-playfield{background-image:url(sky-art/missions/fractions-shore.webp)}
+.expedition.world-sunrise.sums .sk-playfield{background-image:url(sky-art/missions/sums-shore.webp)}
+.expedition.world-sunrise.equations .sk-playfield{background-image:url(sky-art/missions/equations-shore.webp)}
 .expedition.world-crystal .sk-playfield{background-image:url(sky-art/crystal-playfield.webp)}
 .expedition.world-storm .sk-playfield{background-image:url(sky-art/storm-playfield.webp)}
 .world-sunrise{--guardian-art:url(sky-art/copperwing.webp)}

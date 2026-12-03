@@ -10,7 +10,9 @@ function fresh(game) {
 }
 
 export function mountWorkshop(main, who, game, id, practice, announce, subject="math") {
-  const key=id==="copperwing"?"guardian-math":id, map=url("subject",subject);
+  const island=subject==="math";
+  const key=id==="copperwing"?"guardian-math":id, map=island&&main.dataset.islandBack||url("subject",subject);
+  const islandName=main.dataset.islandName;
   const read=()=>progress(load(who),key).workshop;
   function restore(value) {
     return value?.version===1 && Number.isInteger(value.index) && game.stops[value.index] && value.board && typeof value.records==="object"
@@ -48,13 +50,18 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     const reward=done?(typeof stop.reward==="function"?stop.reward(v.board):stop.reward):"";
     let action;
     if(example && done)action=navBtn("return","Back to my move","ws-primary");
-    else if(done)action=lastStop?link(subject==="math"?"Return to the workshop":"Return to the map",map,"ws-primary")+" "+navBtn("again","Play again"):
+    else if(done)action=lastStop?(island&&!practice&&main.dataset.nextMission?
+      link("Next: "+(main.dataset.nextTitle||"Island mission"),main.dataset.nextMission,"ws-primary")+" ":"")+
+      link(island&&islandName?"Return to "+islandName:"Return to the map",map,"ws-primary")+" "+navBtn("again","Play again"):
       navBtn("next",game.stops[v.index+1].kind==="guided"?"Try it together":game.stops[v.index+1].kind===stop.kind?"Next job":({model:"Watch Kiwi’s next example",mission:"Start your mission",transfer:"Try the new challenge"}[game.stops[v.index+1].kind]),"ws-primary");
     else action=stop.controls?.(v.board)??"";
     if(done && stop.reviewActions)action=stop.reviewActions(v.board)+action;
     const extra=example&&!done?navBtn("return","Back to my move"):!example&&!done&&v.index>0?navBtn("help","Watch Kiwi’s example"):!example&&!done&&v.index===0?navBtn("skip","I’m ready to try"):"";
-    main.innerHTML='<div class="ws-game ws-'+id+'" data-subject="'+subject+'" data-index="'+v.index+'" data-won="'+done+'" data-mode="'+(example?"help":stop.kind)+'">'+
-      '<header class="ws-heading"><h1>'+esc(game.title)+'</h1>'+link(subject==="math"?"← Workshop map":"← World map",map,"ws-back")+'</header>'+
+    const heading=island?'<header class="ws-heading iq-heading"><div><small>'+esc(islandName||"Sky Islands")+'</small><h1>'+esc(game.title)+'</h1></div>'+link("← "+(islandName||"Island map"),map,"ws-back")+'</header>':
+      '<header class="ws-heading"><h1>'+esc(game.title)+'</h1>'+link("← World map",map,"ws-back")+'</header>';
+    const held=done?"success":v.feedback==="retry"?"retry":"idle";
+    main.innerHTML='<div class="ws-game ws-'+id+(island?' iq-island':'')+'" data-subject="'+subject+'" data-index="'+v.index+'" data-won="'+done+'" data-mode="'+(example?"help":stop.kind)+'"'+(island?' data-held="'+held+'"':'')+'>'+
+      heading+
       '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((practice?"Guardian practice · ":"")+labels[stop.kind])+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
       '<h2 tabindex="-1">'+esc(stop.title)+'</h2>'+(done?'':'<p>'+esc(goal)+'</p>')+'</div>'+
       '<div class="ws-scene" data-motion="'+motion+'"><div class="ws-crew" aria-hidden="true"><i class="ws-platform"></i><span class="ws-viky"><span class="actor viky-actor"></span></span><span class="ws-kiwi"><span class="actor kiwi-actor"></span></span></div>'+
@@ -62,19 +69,21 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       '<div class="ws-desk">'+(v.message&&!done?'<p class="ws-response">'+esc(v.message)+'</p>':"")+
       (done?'<p class="ws-reward" tabindex="-1">'+esc(reward||v.message||"Delivery complete!")+'</p>':"")+
       '<div class="ws-controls">'+action+'</div></div></section><div class="ws-tools">'+extra+'</div></div>';
-    if(done){for(const b of main.querySelectorAll('[data-move]'))b.disabled=true;}
+    if(done){for(const b of main.querySelectorAll('[data-move],[data-dial-move]'))b.disabled=true;}
     if(focus){
       const nodes=[...main.querySelectorAll('button:not(:disabled)')];
-      const el=focus.nav?nodes.find(n=>n.dataset.nav===focus.nav):focus.move?nodes.find(n=>n.dataset.move===focus.move&&n.dataset.value===focus.value):null;
+      const el=focus.nav?nodes.find(n=>n.dataset.nav===focus.nav):focus.dial?main.querySelector('input[data-dial-move]'):
+        focus.move?nodes.find(n=>n.dataset.move===focus.move&&n.dataset.value===focus.value):null;
       (el||main.querySelector(done?".ws-reward":".ws-brief h2")).focus({preventScroll:true});
     }
     if(motion!=="idle")motionTimer=setTimeout(()=>{const scene=main.querySelector(".ws-scene");if(scene)scene.dataset.motion="idle"},1100);
   }
-  function go(move,value) {
+  function go(move,value,dial=false) {
     const v=example||state, stop=game.stops[v.index];
     if(v.won)return;
     const result=stop.act(v.board,move,value)||{};
     v.message=result.message||"";
+    if(island)v.feedback=result.wrong?"retry":"";
     if(result.wrong)v.mistakes++;
     if(result.won){
       v.won=true;
@@ -90,10 +99,15 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     }
     if(!example)save();
     if(id!=="memory" && (result.won || result.wrong))sound(result.won?"win":"retry");
-    render(id==="memory"?"idle":result.won?"success":result.wrong?"retry":"idle",{move,value});
+    const activity=island&&(result.motion||stop.work?.includes(move)&&"work");
+    render(id==="memory"?"idle":result.won?"success":result.wrong?"retry":activity||"idle",{move,value,dial});
     disposeEffect=stop.effect?.(main,v.board,result);
     announce((example||state).message || main.querySelector(".ws-reward")?.textContent || "");
   }
+  if(island)main.addEventListener("change",e=>{
+    const dial=e.target.closest("input[data-dial-move]");
+    if(dial)go(dial.dataset.dialMove,dial.value,true);
+  },{signal:events.signal});
   main.addEventListener("click",e=>{
     const b=e.target.closest("button");
     if(!b)return;
@@ -110,7 +124,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     switch(b.dataset.nav){
       case "skip":case "next":
         if(example || (!state.won&&state.index!==0) || state.index+1>=game.stops.length)return;
-        state.index++;state.board=game.stops[state.index].initial();state.won=false;state.mistakes=0;state.help=false;state.message="";save();break;
+        state.index++;state.board=game.stops[state.index].initial();state.won=false;state.mistakes=0;state.help=false;state.message="";if(island)state.feedback="";save();break;
       case "again":{const records=state.records;state=fresh(game);state.records=records;save();break;}
       case "help":{
         state.help=true;save();example=fresh(game);

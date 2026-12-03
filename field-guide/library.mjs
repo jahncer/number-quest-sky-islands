@@ -9,8 +9,8 @@ export const subjects = {
   },
   math: {
     name: "Math",
-    place: "Cargo Workshop",
-    cover: "studio.webp",
+    place: "Sky Islands",
+    cover: "../viky-and-kiwi-dock.jpg",
     intro: "Build cargo holds, share supplies, and chart a flight.",
   },
   reading: {

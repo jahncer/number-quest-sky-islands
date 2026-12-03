@@ -42,13 +42,7 @@
     <script type="module">
       import { isWorkshopRoute } from "./field-guide/workshop-navigation.mjs";
       if (isWorkshopRoute(new URLSearchParams(location.search))) {
-        for (const file of ["cloudwing-rescue/characters.css", "field-guide/crane.css", "field-guide/workshop.css", "field-guide/workshop-machines.css", "field-guide/workshop-fractions.css"]) {
-          const sheet = document.createElement("link");
-          sheet.rel = "stylesheet";
-          sheet.href = "./" + file + "?v=atlas-games-2";
-          document.head.append(sheet);
-        }
-        await import("./field-guide/workshop-entry.mjs?v=atlas-games-2");
+        await import("./field-guide/workshop-entry.mjs?v=island-journeys-1");
       } else {
         if(route.has("play")||route.has("guardian")){
           for(const file of ["cloudwing-rescue/characters.css","field-guide/workshop.css","field-guide/field-studios.css","field-guide/coastal-games.css"]){

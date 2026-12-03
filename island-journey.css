@@ -1,0 +1,15 @@
+.shore-bar,.shore-list-title{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#fff4d8}
+.shore-bar{margin:4px 0 12px}.shore-bar a,.shore-replay{display:inline-flex;align-items:center;min-height:44px;padding:7px 13px;background:#193e42;border:1px solid #618281;border-radius:9px;color:#fff5da;font-weight:750;text-decoration:none}
+.shore-bar h1,.shore-bar span{margin:0;font-size:1.02rem}.shore-cover{overflow:hidden;border-radius:17px;border:2px solid #e2c080;min-height:190px;display:flex;align-items:flex-end;background:var(--shore-image) center/cover}
+.shore-cover>div{width:100%;padding:28px 20px 14px;color:#fff4d3;background:linear-gradient(transparent,#102b35d9 33%,#102b35f5)}
+.shore-cover h1{margin:0;font-size:clamp(1.8rem,4vw,2.65rem);line-height:1}.shore-cover p{margin:8px 0 0;max-width:65ch}
+.shore-list-title{margin:19px 0 12px}.shore-list-title h2{margin:0;font-size:1.45rem}.shore-list-title span{font-size:.94rem}
+.shore-stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:15px}
+.shore-stop{display:flex;flex-direction:column;overflow:hidden;border:2px solid #cdb994;border-radius:14px;background:#fff3d6;color:#183c40;text-decoration:none;box-shadow:0 4px #0a252d}
+.shore-stop:hover,.shore-stop:focus-visible{border-color:#ebac45}.shore-stop img{width:100%;aspect-ratio:2.04;object-fit:cover;display:block}
+.shore-stop-copy{display:flex;flex-direction:column;flex:1;padding:13px 15px;gap:6px}.shore-stop strong{font-size:1.18rem;line-height:1.15}.shore-stop-copy>span{line-height:1.35}.shore-stop small{margin-top:auto;padding-top:5px;color:#175852;font-weight:800}
+.shore-stop[data-status=done] small{color:#346b31}.shore-next{border-color:#e4ab5e}
+.shore-replay{margin-top:10px;cursor:pointer}.map .island-card[href]{text-decoration:none}
+@media(max-width:580px){.shore-stops{grid-template-columns:1fr;gap:10px}.shore-stop{display:grid;grid-template-columns:31% 1fr}.shore-stop img{height:100%;min-height:103px;aspect-ratio:auto}.shore-stop-copy{padding:10px 12px;gap:3px}.shore-bar{gap:9px}.shore-cover{min-height:160px}}
+
+.tile-art .shore-thumb{display:block;width:100%;height:100%;object-fit:cover}

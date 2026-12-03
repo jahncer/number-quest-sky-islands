@@ -1,3 +1,6 @@
+import {getCrossing,createCrossingState,moveCrossing} from './crossings.mjs?v=plank-count-1';
+import {getCargo,createCargoState,moveCargo} from './cargo.mjs?v=math-guide-1';
+import {mailStage,mailButton} from './mail-instruments.mjs';
 // The original mail jobs teach their tools. A new dispatch tests each tool
 // against changed quantities before marking that stop complete.
 const examples=[
@@ -13,77 +16,128 @@ const examples=[
 const box=(items)=>'<div class="sm-tools">'+items.join('')+'</div>';
 const button=(move,value,label,pressed=false,disabled=false)=>`<button type="button" data-action="mail" data-move="${move}" data-value="${value}"${pressed?' aria-pressed="true"':''}${disabled?' disabled':''}>${label}</button>`;
 const nums=(move,values,format=n=>String(n),selected)=>box(values.map(n=>button(move,n,format(n),n===selected)));
-function bar(n,d,label) {
- return `<div class="sm-meter"><b>${label}</b><span role="img" aria-label="${n} of ${d} equal parts"><i style="width:${100*n/d}%"></i>${Array.from({length:d-1},(_,i)=>`<em style="left:${(i+1)*100/d}%"></em>`).join('')}</span></div>`;
-}
-const tokens=(n,cls='')=>Array.from({length:n},()=>'<i class="sm-token '+cls+'"></i>').join('');
 const liters=n=>(n/100).toFixed(2)+' L';
-function groups(values,names) {return '<div class="sm-groups">'+values.map((n,i)=>'<div><b>'+names[i]+'</b><strong>'+n+'</strong></div>').join('')+'</div>';}
-const sampleScene=[
- s=>bar(s?2:1,2,'Training bridge'),
- s=>bar(s?2:1,s?4:2,'Same half-tank'),
- s=>bar(s?3:1,8,'Flight from 1/8'),
- s=>groups(s?['0.35 L','0.15 L']:['0.50 L','0.00 L'],['Dock','Boat']),
- s=>`<div class="sm-strips"><span>${tokens(3)}</span><span>${tokens(3)}</span></div>${groups(s?[2,2]:[0,0],['Viky’s loose stamps','Other courier'])}`,
- s=>groups(s?[2,2,2]:[0,0,0],['Bin 1','Bin 2','Bin 3'])+`<small>${s?'Six bundles in this depot':'12 bundles → two depots'}</small>`,
- s=>bar(7,10,s?'2 ← flare at 2.7 → 3 · closer to 3':'One unit from tower 2 to tower 3'),
- s=>bar(s?2:1,s?4:2,'First wind')+bar(1,4,'Second wind')
-];
-const arrivals=[
- ['bridge','Two routes reopen','⛵'],['fuel','Ferry fueled','⛴'],['net','Sky mail caught','✉'],
- ['fuel','Return boat launches','⛵'],['pouch','Three couriers depart','✉'],['pouch','Mail crates shipped','▦'],
- ['flare','Tower lit','✦'],['net','Tailwind carries the mail','✉']
-];
-function arrival(i){
- const [kind,label,icon]=arrivals[i];
- return `<div class="sm-arrival sm-arrival-${kind}" aria-label="${label}"><i aria-hidden="true">${icon}</i><b>${label}</b></div>`;
-}
+const arrivalNames=['Both bridges are open','Fuel aboard','The sky mail is safe','The return boat is off','The couriers have their pouches','The mail train is off','Beacon 4 is lit','The return flight is home'];
+const originalNames=['Mend the first crossing','Fuel the practice glider','Land on the marked dock','Fill the mail boat','Pack the first stamp pouch','Load the mail depots','Call the hilltop tower','Pilot the first tailwind'];
+const originalIntro=['There is one gap in a bridge with four equal spaces. Tap the gap to fit the last quarter plank.',
+ 'The tank is half full. Viky needs one more quarter. Turn the gauge, then pick the right fuel cell.',
+ 'Launch from halfway. Travel one eighth to the right. Tap the pad where your flight should end.',
+ 'Your dock has 1.25 L. Use the pumps to send 0.30 L into the boat. Then seal its tank.',
+ 'Viky keeps six packs with four stamps each. Share 12 loose stamps equally among three couriers. Build the order one step at a time.',
+ 'Share 5,000 letters among 10 depots. Each depot has 10 crates. Set both loads.',
+ 'The flare is at 4.67. Tap the tower closest to it.',
+ 'Ride the farther-reaching wind. Both wind lanes have the same whole length. Tap a lane.'];
 const names=['Repair the split docks','Change the tank gauge','Catch the mail glider','Fuel the return boat','Pack the new stamp order','Split the island mail','Find the nearest tower','Read the return wind'];
 const goals=[
  'Both bridges have four equal spaces. Select a bridge, then fit planks to its empty spaces.',
  'Start with 2/3 tank. Another 1/6 is coming. Fit a gauge, mark the ending level, then pour.',
  'The glider starts at 1/4. A wind pushes it forward by 4/8 of the whole route. Set the net before it flies.',
  'Pump 0.30 L out of a 1.40 L dock tank. Predict what stays in the dock. Use both pump sizes to fill this order.',
- 'Four strips carry five stamps each. Viky keeps the strips. Share nine loose stamps equally among three couriers, then label Viky’s pouch.',
+ 'Viky keeps four strips of five stamps. She also gets an equal share of nine loose stamps among three couriers. Predict her total, then pack the pouches.',
  '4,800 letters must go equally to four depots. Split one depot’s share among three crates. Predict one crate’s load.',
  'A flare appears at 4.48. Call the nearest whole-number tower, then check its range.',
  'Both wind lanes have the same full length. North reaches 3/5. South reaches 2/3. Pick the stronger wind and fly.'
 ];
-export function newMail(index) {
+export function newMail(index,{standalone=false}={}) {
  const boards=[
-  {pieces:[3,2],bridge:0},{gauge:0,mark:null},{mark:null},
+  {pieces:[3,2],bridge:0},{gauge:0,mark:null,poured:false},{mark:null},
   {order:null,pumps:[]},{strips:0,pouches:[0,0,0],history:[],order:null},
   {order:null,stage:0,loads:[0,0,0,0],bins:[0,0,0],history:[]},
   {tower:null},{lane:null,guide:false}
  ];
- return {phase:'model',shown:false,message:'',board:boards[index],tried:false,misses:0};
+ const crossing=getCrossing('clues',index),cargo=getCargo('clues',index);
+ return {phase:'model',standalone,shown:false,message:'',board:boards[index],tried:false,misses:0,
+    rehearsal:crossing?createCrossingState(crossing):createCargoState(cargo)};
+
 }
-function props(i,b,s){
- if(i===0)return bar(b.pieces[0],4,'North bridge')+bar(b.pieces[1],4,'South bridge');
- if(i===1){const d=b.gauge||3;return bar(s.phase==='done'?d*5/6:d*2/3,d,'Fuel tank')+(b.mark===null?'':`<b>Prediction · ${b.mark}/${d} tank</b>`);}
- if(i===2)return bar(s.tried||s.phase==='done'?6:2,8,s.tried||s.phase==='done'?'Glider after the wind':'Launch position')+(b.mark===null?'':bar(b.mark,8,'Your rescue net'));
- if(i===3){const moved=b.pumps.reduce((a,n)=>a+n,0);return groups([liters(140-moved),liters(moved)],['Dock tank','Return boat'])+bar(moved,40,'Boat capacity · 0.40 L · order 0.30 L');}
- if(i===4)return `<div class="sm-strips">${Array.from({length:4},(_,k)=>'<span class="'+(k<b.strips?'sm-loaded':'')+'">'+tokens(5)+'</span>').join('')}</div><small>${b.strips} strips in Viky’s pouch · ${9-b.history.length} loose stamps to share</small><div class="sm-bags">${b.pouches.map((n,j)=>'<div><b>'+['Viky','Sol','Ari'][j]+'</b><span>'+tokens(n)+'</span><small>'+n+' loose</small></div>').join('')}</div>`;
- if(i===5){const a=b.stage?b.bins:b.loads;return groups(a.map(v=>v*100),a.map((_,j)=>(b.stage?'Crate ':'Depot ')+(j+1)))+`<small>${((b.stage?12:48)-a.reduce((p,q)=>p+q,0))*100} letters waiting · Each bundle holds 100</small>`;}
- if(i===6)return `<div class="sm-range" role="img" aria-label="4.48 is just left of halfway between 4 and 5"><i style="left:48%"></i><span>4</span><b>Flare · 4.48</b><span>5</span></div>${s.tried||s.phase==='done'?'<small>Tower 4 is 0.48 away · Tower 5 is 0.52 away</small>':''}`;
- return bar(b.guide?9:3,b.guide?15:5,'North wind')+bar(b.guide?10:2,b.guide?15:3,'South wind');
+const amounts={
+ 4:[[[10,24,6],'How many stamps are in the six packs?'],[[9,36,4],'How many loose stamps go to each courier?'],[[28,20,96],'Which label belongs on Viky’s pouch?']],
+ 5:[[[50,500,4990],'How many letters belong in each depot?'],[[5,500,50],'How many letters go in each crate?']]
+};
+function originalControls(i,orig,action){
+ if(i===3)return box([mailButton('undo','','Undo pump',{action,disabled:!orig?.pumps?.length}),mailButton('seal','','Seal the tank',{action,cls:'im-primary'})]);
+ if(amounts[i]){
+   const [values,prompt]=amounts[i][Math.min(orig?.stage||0,amounts[i].length-1)];
+   return '<p>'+prompt+'</p>'+box(values.map(n=>mailButton('load-'+n,'',String(n),{action})));
+ }
+ return '';
 }
-function controls(i,b){
- if(i===0)return nums('bridge',[0,1],q=>q?'South bridge':'North bridge',b.bridge)+nums('plank',[1,2],q=>q===1?'Fit 1/4 plank':'Fit 1/2 plank')+button('check','','Cross both bridges');
- if(i===1)return !b.gauge?nums('gauge',[3,6,12],q=>q+' equal parts'):nums('mark',[b.gauge/2,b.gauge*2/3,b.gauge*5/6,b.gauge],q=>q+'/'+b.gauge,b.mark)+button('check','','Pour and check');
- if(i===2)return nums('mark',[3,4,5,6,7],q=>q+'/8',b.mark)+button('check','','Fly to my net');
- if(i===3)return b.order===null?nums('order',[110,137,170],liters):box([button('pump',10,'Pump 0.10 L'),button('pump',1,'Pump 0.01 L'),button('pump',-10,'Pump ten × 0.01 L'),button('undo','','Undo pump'),button('relabel','','Change prediction'),button('check','','Seal the return boat')]);
- if(i===4)return b.order===null?nums('order',[14,23,29],n=>n+' stamps in Viky’s pouch'):box([button('strip','','Move strip of 5',false,b.strips===4),...['Viky','Sol','Ari'].map((name,j)=>button('stamp',j,'Stamp → '+name,false,b.history.length===9)),button('undo','','Undo loose stamp'),button('relabel','','Change pouch label'),button('check','','Send the pouches')]);
- if(i===5){if(b.order===null)return nums('order',[50,400,1200],n=>n+' letters per crate');
-   const a=b.stage?b.bins:b.loads,groups=b.stage?'crate':'depot';
-   return box([button('all','','Send 100 to every '+groups),...a.map((_,j)=>button('group',j,'100 → '+groups+' '+(j+1))),button('undo','','Undo last delivery'),button('relabel','','Change prediction'),button('check','',b.stage?'Send the crates':'Open one depot')]);}
- return i===6?nums('tower',[4,5],q=>'Call tower '+q,b.tower)+button('check','','Send the flare'):nums('lane',['North','South'],q=>q+' wind',b.lane)+button('guide','','Fit equal marks')+button('check','','Fly the route');
+function shell(i,s,k,head,goal,stage,tools,feedback=''){
+ const isModel=k==='model', complete=k==='done'||k==='received';
+ const chapter=isModel?'Watch Kiwi':k==='original'?'Your practice delivery':k==='received'?'Practice delivery complete':complete?'Delivery complete':'Your delivery';
+ return `<section class="sk-game sm-job island-mail im-shell-${i}" data-stop="${i}" data-mail-phase="${k}"><header class="im-brief"><small>${chapter}</small><h2 id="puzzle-title" tabindex="-1">${head}</h2>${goal?'<p>'+goal+'</p>':''}</header>${stage}<div class="im-desk">${feedback?'<p class="sk-message im-feedback" role="status">'+feedback+'</p>':''}${tools}</div></section>`;
+}
+export function renderMailOriginal(i,s,orig=s.rehearsal){
+ const action=s.standalone?'mail':i<3?'crossing':'cargo';
+ return shell(i,s,'original',originalNames[i],originalIntro[i],mailStage(i,s,'original',action,orig),originalControls(i,orig,action),orig?.message);
+}
+function fieldTools(i,b){
+ const check=['Cross both bridges','Pour and check','Fly to my net','Seal the return boat','Send the pouches','Open one depot','Send the flare','Fly the route'];
+ if([3,4,5].includes(i)&&b.order===null){
+   return '<p class="im-order-prompt">'+['Predict the amount left in the dock.','Predict the total stamps in Viky’s pouch.','Predict the number of letters in one crate.'][i-3]+'</p>'+
+     nums('order',[[110,137,170],[14,23,29],[50,400,1200]][i-3],v=>i===3?liters(v):v+(i===4?' stamps':' letters'));
+ }
+ let extra='';
+ if(i===0)extra=box([mailButton('plank',1,'<i class="im-spare"></i>Fit ¼ plank',{name:'Fit quarter plank',attr:'data-mail-drag="plank"'}),mailButton('plank',2,'<i class="im-spare double"></i>Fit ½ plank',{name:'Fit half plank',attr:'data-mail-drag="plank"'})]);
+ if(i===2)extra='<span class="im-net-source" tabindex="-1" data-mail-drag="net" aria-hidden="true"><i class="im-net"></i>Drag net</span>';
+ if(i===4)extra='<span class="im-loose-source" data-mail-drag="loose" aria-hidden="true">✦ Drag a loose stamp</span>';
+ if(i===5)extra='<span class="im-loose-source" data-mail-drag="bundle" aria-hidden="true">▦ Drag one bundle</span>';
+ if([3,4,5].includes(i))extra+=box([button('undo','','Undo last move'),button('relabel','','Change prediction')]);
+ if(i===7)extra=button('guide','','Fit equal marks');
+ return extra+mailButton('check','',i===5&&b.stage?'Send the crates':check[i],{cls:'im-primary',disabled:i===1&&(!b.gauge||b.mark==null)||i===2&&b.mark==null||i===6&&b.tower==null||i===7&&!b.lane});
+}
+function dispatchGoal(i,b){
+ if(i===0)return 'North and South each need four quarters. Tap a bridge, then tap or drag a plank to cover its gap.';
+ if(i===1&&b.gauge)return 'The ferry has 2/3 tank. One sixth more is coming. Tap your predicted fuel mark, then pour.';
+ if(i===2)return 'Start at 1/4. The wind adds 4/8 of this route. Tap a pad or drag your net there. Then launch the glider.';
+ if(i===3&&b.order!==null)return 'Tap both pump sizes to move exactly 0.30 L into the boat. Compare the dock tank with your label, then seal the boat.';
+ if(i===4&&b.order!==null)return 'Tap the stamp roll to pack a strip of five for Viky. Tap a pouch to give one loose stamp. Share all nine equally.';
+ if(i===5&&b.order!==null)return b.stage?'One depot has 1,200 letters. Tap crates to split its bundles equally, then send them.':'Tap a depot for one bundle, or send the same number to every depot. Share all 48 bundles, then open one depot.';
+ if(i===6)return 'The flare is at 4.48. Tap its nearest whole-number tower. Then send the flare to test your call.';
+ if(i===7)return 'Both lanes have the same whole length. Tap the lane whose wind reaches farther. Then fly your mail along it.';
+ return goals[i];
 }
 export function renderMail(i,s){
+ if(s.phase==='original'||s.phase==='guided')return renderMailOriginal(i,s);
  const [title,intro,worked]=examples[i],model=s.phase==='model',old=s.phase==='dispatch-ready',done=s.phase==='done';
- const text=model?(s.shown?worked:intro):old?'Your first delivery arrived. The harbor has a new order for the same tool.':done?'':goals[i];
- return `<section class="sk-game sm-job${done?' sk-won':''}"><div class="sk-brief"><small>${model?'Kiwi’s example':old?'Delivery received':done?'Dispatch complete':'New dispatch'}</small><h2 id="puzzle-title" tabindex="-1">${model?title:names[i]}</h2>${text?'<p>'+text+'</p>':''}</div><div class="sk-playfield" data-motion="${done||old?'success':'idle'}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div><div class="sk-device">${model?sampleScene[i](s.shown):old?'<strong>✓ First delivery received</strong>':props(i,s.board,s)}${done?arrival(i):''}</div></div><div class="sk-desk">${s.message?'<p class="sk-message">'+s.message+'</p>':''}
-  ${model?(s.shown?'':button('watch','','Watch the move'))+button('original','',s.returning?'Return to my dispatch':'Take the first delivery'):old?button('dispatch','','Open the new dispatch'):done?'<button data-action="next" class="primary" id="next">'+(i===7?'Finish the mail route':'Next delivery')+' →</button>':controls(i,s.board)+button('help','','See Kiwi’s example')}</div></section>`;
+ const goal=model?(s.shown?worked:intro):old?'The harbor has a new delivery. Take what you practiced and try it on this order.':done?'':dispatchGoal(i,s.board);
+ const stage=mailStage(i,s,model?'model':old?'received':'dispatch',model||old||done?'':'mail',s.rehearsal);
+ let tools;
+ if(model)tools=(s.shown?'':button('watch','','Watch the move'))+button('original','',s.returning?'Return to my delivery':s.shown?'Try the practice delivery':'I’m ready to practice');
+ else if(old)tools=button('dispatch','','Open the new dispatch');
+ else if(done)tools='<button type="button" data-action="next" class="im-primary" id="next">'+(s.standalone?'Return to the island':i===7?'Finish the mail route':'Next delivery')+' →</button>';
+ else tools=fieldTools(i,s.board)+button('help','','See Kiwi’s example');
+ return shell(i,s,model?'model':old?'received':done?'done':'dispatch',model?title:done?arrivalNames[i]:names[i],goal,stage,tools,s.message);
+}
+export function bindMailScene(main){
+ const job=main.querySelector('.island-mail[data-mail-phase=dispatch]');
+ if(!job||job.dataset.dragReady)return;
+ job.dataset.dragReady='yes';let held;
+ job.addEventListener('pointerdown',e=>{
+   const source=e.target.closest('[data-mail-drag]');if(!source||!e.isPrimary)return;
+   held={id:e.pointerId,source,drag:false,x:e.clientX,y:e.clientY};source.setPointerCapture(e.pointerId);
+ });
+ job.addEventListener('pointermove',e=>{
+   if(!held||held.id!==e.pointerId)return;
+   if(Math.hypot(e.clientX-held.x,e.clientY-held.y)>6&&!held.drag){
+     held.drag=true;job.classList.add('im-dragging');
+     const ghost=document.createElement('span');ghost.className='im-carry-item';
+     const visual=held.source.querySelector('.im-spare,.im-net');
+     if(visual)ghost.append(visual.cloneNode());else ghost.textContent=held.source.dataset.mailDrag==='bundle'?'▦':'✦';
+     ghost.setAttribute('aria-hidden','true');job.append(ghost);held.ghost=ghost;
+   }
+   if(held.ghost){held.ghost.style.left=e.clientX+'px';held.ghost.style.top=e.clientY+'px';}
+ });
+ job.addEventListener('pointercancel',()=>{held?.ghost?.remove();held=null;job.classList.remove('im-dragging');});
+ job.addEventListener('pointerup',e=>{
+   if(!held||held.id!==e.pointerId)return;const {source,drag}=held;held.ghost?.remove();held=null;job.classList.remove('im-dragging');if(!drag)return;
+   job.addEventListener('click',z=>{if(z.detail){z.preventDefault();z.stopImmediatePropagation();}},{once:true,capture:true});
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-mail-target]');
+   const from=source.dataset.mailDrag,expected={net:'mark',plank:'bridge',loose:'stamp',bundle:'group'}[from];
+   if(!expected||target?.dataset.mailTarget!==expected)return;
+   target.click();
+   if(from==='plank'){const tool=main.querySelector('[data-mail-drag=plank][data-value="'+source.dataset.value+'"]');tool?.click();}
+ });
 }
 const wonText=[
  'Both bridges meet the dock. The north gap took 1/4 and the south gap took 2/4, or 1/2.',
@@ -96,16 +150,25 @@ const wonText=[
  'The south wind wins. Its ten fifteenths reaches beyond the north lane’s nine fifteenths.'
 ];
 export function moveMail(i,s,a,v='') {
- const b=s.board,q=Number(v);const wrong=t=>{s.tried=true;s.misses++;s.message=t;};
+ const b=s.board,q=Number(v);const wrong=t=>{s.tried=true;s.failed=true;s.misses++;s.message=t;};
  if(s.phase==='done')return;
+ s.stroke={move:a,value:v};
  if(a==='watch'&&s.phase==='model'){s.shown=true;return;}
- if(a==='original'&&s.phase==='model'){s.phase=s.returning?'dispatch':'original';s.returning=false;s.message='';return;}
+ if(a==='original'&&s.phase==='model'){s.phase=s.returning?'dispatch':s.standalone?'guided':'original';s.returning=false;s.message='';return;}
+ if(s.phase==='guided'&&s.standalone){
+   const c=getCrossing('clues',i),k=getCargo('clues',i);
+   const result=c?moveCrossing(c,s.rehearsal,a):moveCargo(k,s.rehearsal,a);
+   s.rehearsal=result.state;s.message=result.message;
+   if(i===6&&a.startsWith('tower-'))s.rehearsal.tower=Number(a.slice(6));
+   if(result.solved){s.phase='dispatch-ready';s.failed=false;}
+   return;
+ }
  if(a==='dispatch'&&s.phase==='dispatch-ready'){s.phase='dispatch';s.message='';return;}
  if(s.phase!=='dispatch')return;
- if(a==='help'){s.phase='model';s.shown=false;s.returning=true;s.message='';return;}
- s.message='';
+ if(a==='help'){s.phase='model';s.shown=false;s.returning=true;s.usedExample=true;s.message='';return;}
+ s.message='';s.failed=false;
  if(a==='relabel' && 'order' in b){b.order=null;return;}
- if(a==='order'){const options={3:[110,137,170],4:[14,23,29],5:[50,400,1200]};if(options[i]?.includes(q))b.order=q;return;}
+ if(a==='order'){const options={3:[110,137,170],4:[14,23,29],5:[50,400,1200]};if(options[i]?.includes(q)){s.firstPrediction??={value:q,helped:!!s.usedExample};b.order=q;}return;}
  if(i===0){
    if(a==='bridge'&&[0,1].includes(q))b.bridge=q;
    if(a==='plank'&&[1,2].includes(q)){if(b.pieces[b.bridge]+q>4)return wrong('That plank extends past the dock. Try a shorter plank or the other bridge.');b.pieces[b.bridge]+=q;}
@@ -122,8 +185,8 @@ export function moveMail(i,s,a,v='') {
    if(a==='undo'&&b.history.length)b.pouches[b.history.pop()]--;
  }else if(i===5&&b.order!==null){
    const ary=b.stage?b.bins:b.loads,limit=b.stage?12:48,remain=limit-ary.reduce((x,y)=>x+y,0);
-   if(a==='all'||a==='group'){
-    const dest=a==='all'?ary.map((_,j)=>j):Number.isInteger(q)&&q>=0&&q<ary.length?[q]:[];
+   if(a==='all'||a==='convoy'||a==='group'){
+    const dest=a==='convoy'?ary.flatMap((_,j)=>[j,j,j]):a==='all'?ary.map((_,j)=>j):Number.isInteger(q)&&q>=0&&q<ary.length?[q]:[];
     if(dest.length>remain)return wrong('There are too few bundles left for that delivery. Undo or send a single bundle.');
     dest.forEach(j=>ary[j]++);b.history.push(dest);
    }
@@ -133,6 +196,7 @@ export function moveMail(i,s,a,v='') {
  if(a!=='check')return;
  let issue='';
  if(i===0&&!b.pieces.every(n=>n===4))issue='A gap remains. Fill each bridge to four quarters.';
+ if(i===1&&b.gauge&&b.mark!=null)b.poured=true;
  if(i===1&&(!b.gauge||b.mark!==b.gauge*5/6))issue='Start at two thirds. Move one sixth more on the same tank.';
  if(i===2&&b.mark!==6)issue='Your net stays where you placed it. Compare it with the glider after the wind.';
  if(i===3){
@@ -148,4 +212,29 @@ export function moveMail(i,s,a,v='') {
  if(i===7&&b.lane!=='South'){b.guide=true;issue='The ruler now shows fifteenths. Track which edge reaches farther from the same start.';}
  if(issue){wrong(issue);return;}
  s.phase='done';s.message=wonText[i];
+}
+
+// Carry a prior sequential delivery into its matching island. Existing boards
+// used the same integer hundredths, pouch counts, gauge marks and undo lists.
+export function migrateMail(index,checkpoint){
+ const state=newMail(index,{standalone:true});
+ if(!checkpoint || checkpoint.index!==index || !checkpoint.mail)return state;
+ const prior=checkpoint.mail;
+ if(!['model','original','guided','dispatch-ready','dispatch','done'].includes(prior.phase))return state;
+ if(prior.board && typeof prior.board==='object'){
+   const next={...state.board};
+   for(const [key,initial] of Object.entries(next)){
+     const v=prior.board[key];
+     if(Array.isArray(initial)){if(Array.isArray(v)&&(!initial.length||v.length===initial.length))next[key]=structuredClone(v);}
+     else if(initial===null || typeof v===typeof initial){if(v!==undefined)next[key]=v;}
+   }
+   state.board=next;
+ }
+ const saved=prior.phase==='original'?(checkpoint.gear||checkpoint.cargo||prior.rehearsal):(prior.rehearsal||checkpoint.gear||checkpoint.cargo);
+ if(saved && typeof saved==='object')Object.assign(state.rehearsal,structuredClone(saved));
+ state.phase=prior.phase==='original'?'guided':prior.phase;
+ state.shown=!!prior.shown;state.returning=!!prior.returning;state.tried=!!prior.tried;
+ if(prior.firstPrediction)state.firstPrediction=structuredClone(prior.firstPrediction);
+ state.usedExample=!!prior.usedExample;state.failed=!!prior.failed;state.misses=Math.max(0,Number(prior.misses)||0);state.message=String(prior.message||'');
+ return state;
 }

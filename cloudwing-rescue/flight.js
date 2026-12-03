@@ -10,6 +10,9 @@
   const dawn = {place:"Dawn cove", goal:3, pads:{0:.70,3:.57}, intro:"A cloudwing needs a lift!", move:"Pipkin is three wind spaces away. Drag Viky right and release, or tap a sail to reach her."};
   const roost = {place:"Home roost", goal:8, pads:{8:.59}};
   const params = new URLSearchParams(location.search);
+  const islandReturn = params.get("from")==="cloudwing" ? "../math.html?shore=cloudwing" : "../math.html";
+  const mapLink=document.querySelector(".atlas-back");
+  if(mapLink && params.get("from")==="cloudwing"){mapLink.href=islandReturn;mapLink.textContent="← Island missions";}
   const entry = params.get("view");
   const previewEntry = new Map([["adventure","sample"],["dock","dock"],["clover","clover"]]).get(entry);
   const previewSlot = previewEntry ?? params.get("run");
@@ -218,7 +221,7 @@
     $("flightbar").hidden=phase!=="flying"||calm;
     $("eventbar").hidden=!(phase==="rescued"||phase==="finale"||phase==="ready"&&calmChime);
     $("advance").hidden=phase==="ready";
-    $("advance").textContent=phase==="finale"?"Return to the island map":"Visit the practice dock";
+    $("advance").textContent=phase==="finale"?(params.get("from")==="cloudwing"?"Return to Cloudwing missions":"Return to the island map"):"Visit the practice dock";
     $("quiet-bell").hidden=!calmChime;
     $("spin").disabled=!active?.safe||!!active?.looped||!!active?.missedRing||!!active?.queued;
     $("spin").textContent=active?.looped?"Chime caught!":active?.queued?"Loop lined up!":active?.missedRing?"Looped!":"Loop through ring";
@@ -374,7 +377,7 @@
     else if(e.key==="Escape"&&gesture){gesture=null;setAim(null);}
     else if(e.target===sky&&phase==="ready"&&["1","2","3"].includes(e.key)){e.preventDefault();launch(winds[Number(e.key)-1]);}
   });
-  $("advance").onclick=()=>{music();if(phase==="finale")location.assign("../math.html");else if(chapter==="dawn"&&phase==="rescued")goDock();};
+  $("advance").onclick=()=>{music();if(phase==="finale")location.assign(islandReturn);else if(chapter==="dawn"&&phase==="rescued")goDock();};
   $("quiet-bell").onclick=()=>{if(!calmChime)return;music();caught.add(calmChime);calmChime=null;song([784,1047,1319],.07);crewView();controls();announce("Wind chime collected.");save();};
   $("restart").onclick=()=>{if(!active&&confirm("Start a new rescue run from Dawn cove?"))freshAdventure();};
   $("replay").onclick=()=>{if(chapter==="dawn"&&phase==="rescued")freshAdventure(true);};

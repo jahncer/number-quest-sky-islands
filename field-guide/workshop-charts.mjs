@@ -4,17 +4,27 @@ const lengths=["0","¼","½","¾","1"];
 const ok=()=>({won:true});
 const wrong=message=>({wrong:true,message});
 const note=message=>({message});
-function riggingBoard(s) {
+function ropePegs(marks, action, selected=[]) {
+  return '<div class="rope-pegs" aria-label="Rope lengths on the rack">'+[1,2,3,4].map(n=>{
+    const knots=marks.filter(x=>x===n).map(()=>'<i aria-hidden="true">×</i>').join("");
+    const face='<span>'+knots+'</span><b>'+lengths[n]+' m</b>';
+    return action?btn(action,n,face,'class="iq-rope-peg" aria-label="'+
+      (action==="clip"?"Clip ":action==="return"?"Take ":"Peg ")+lengths[n]+(action==="clip"?' meters" aria-pressed="'+selected.includes(n):' meters')+'"'):'<div>'+face+'</div>';
+  }).join("")+'</div>';
+}
+function riggingBoard(s,model=false) {
   const q=s.lengths[s.active], matched=s.marks.filter(n=>n!==null).length;
   return '<div class="rope-bench"><b>Rigging ruler · meters</b><div class="rope-scale">'+
      '<span class="sr">'+(s.aligned?'Left tip at zero. The right tip is '+q+' quarter-meter '+(q===1?'interval':'intervals')+' to the right.':'The left tip is past zero.')+'</span><span class="coil" style="--offset:'+(s.aligned?0:11)+'%;--length:'+(25*q)+'%"></span><div class="rope-ticks">'+lengths.map(t=>'<span>'+t+'</span>').join("")+'</div></div>'+
-    '<div class="rope-pegs" aria-label="Rope lengths on the rack">'+[1,2,3,4].map(n=>'<div><span>'+s.marks.filter(x=>x===n).map(()=>'<i>×</i>').join("")+'</span><b>'+lengths[n]+' m</b></div>').join("")+'</div><small>'+matched+' of '+s.lengths.length+' ropes on the rack</small></div>';
+    (s.aligned?"":btn("align",0,model?"Line up the rope":"Slide rope to zero",'data-tool="handle"'))+
+    ropePegs(s.marks,s.aligned&&matched<s.lengths.length?(model?"pin":"hang"):"")+
+    '<small>'+matched+' of '+s.lengths.length+' ropes on the rack</small></div>';
 }
 function hangRopes(kind,title,lengthList) {
   return {kind,title, instruction:"Slide the rope’s left tip to zero. Read its other tip, then hang a knot above that length.",
+    work:["align","hang"],
     initial:()=>({lengths:[...lengthList],active:0,marks:lengthList.map(()=>null),aligned:false}),
     view:riggingBoard,
-    controls:s=>!s.aligned?btn("align",0,"Slide rope to zero"): [1,2,3,4].map(n=>btn("hang",n,"Peg "+lengths[n]+" m")).join(""),
     act(s,move,value){
       if(move==="align"){s.aligned=true;return note("The left tip is at zero. Which mark is under the right tip?");}
       if(move!=="hang"||!s.aligned)return {};
@@ -24,22 +34,21 @@ function hangRopes(kind,title,lengthList) {
       s.active++;s.aligned=false;return note("That knot stays on the rack. Measure the next rope.");
     },reward:s=>"The rack holds "+s.lengths.length+" measured ropes. Knots stacked on one peg have equal lengths."};
 }
-function rack(s) {
-  return '<div class="rope-bench"><b>Ship’s rope rack</b><div class="rope-pegs">'+[1,2,3,4].map(n=>
-    '<div><span>'+s.marks.filter(x=>x===n).map(()=>'<i>×</i>').join("")+'</span><b>'+lengths[n]+' m</b></div>').join("")+'</div>'+
+function rack(s,action) {
+  return '<div class="rope-bench"><b>Ship’s rope rack</b>'+ropePegs(s.marks,action,s.clips)+
     '<small>'+ (s.removed?"One rope is now on the ferry.":"Every knot stands for one rope.")+'</small></div>';
 }
 const ropeExample={kind:"model",title:"Fit a line to the ferry",instruction:"Viky needs to know how long each rope is. Move the loose tip to the ruler’s zero mark.",
-  initial:()=>({active:0,lengths:[2],marks:[null],aligned:false}), view:riggingBoard,
-  controls:s=>s.aligned?btn("pin",2,"Hang a knot at ½ m"):btn("align",0,"Line up the rope"),
-  act(s,a){if(a==="align"){s.aligned=true;return note("The far end touches ½. This rope is half a meter long.");}
-    if(a==="pin"&&s.aligned){s.marks[0]=2;return ok();}return {};},reward:"A knot above ½ means one half-meter rope. Another half-meter rope would stack on that same peg."};
+  work:["align","pin"],
+  initial:()=>({active:0,lengths:[2],marks:[null],aligned:false}), view:s=>riggingBoard(s,true),
+  act(s,a,v){if(a==="align"){s.aligned=true;return note("The far end touches ½. This rope is half a meter long.");}
+    if(a==="pin"&&s.aligned){if(+v!==2)return wrong("Read the far rope tip at ½ meter.");s.marks[0]=2;return ok();}return {};},reward:"A knot above ½ means one half-meter rope. Another half-meter rope would stack on that same peg."};
 const difference={kind:"mission",title:"Size a spare line",instruction:"The rigger needs the difference between the shortest and longest ropes. Put one clip on each end of that gap.",
-  initial:()=>({marks:[1,2,2,3],clips:[],answer:null}),view:s=>rack(s)+'<div class="rope-caliper" aria-label="Distance between clips">'+
+  work:["span"],
+  initial:()=>({marks:[1,2,2,3],clips:[],answer:null}),view:s=>rack(s,"clip")+'<div class="rope-caliper" aria-label="Distance between clips">'+
     '<span class="caliper-line" style="left:'+((Math.min(...s.clips,4)-1)*25+12.5)+'%;width:'+(s.clips.length===2?Math.abs(s.clips[0]-s.clips[1])*25:0)+'%"></span>'+
     s.clips.map(q=>'<i style="left:'+((q-1)*25+12.5)+'%">▼</i>').join("")+'</div><div class="ws-mini">Clips · '+(s.clips.map(q=>lengths[q]+" m").join(" ↔ ")||"none placed")+'</div>' ,
-  controls:s=>[1,2,3,4].map(n=>btn("clip",n,lengths[n]+" m",'aria-pressed="'+s.clips.includes(n)+'"')).join("")+
-    (s.clips.length===2?[1,2,3].map(n=>btn("span",n,"Cut "+lengths[n]+" m")).join(""):""),
+  controls:s=>s.clips.length===2?[1,2,3].map(n=>btn("span",n,"Cut "+lengths[n]+" m")).join(""):"",
   act(s,a,v){const q=Number(v);if(a==="clip"){
     if(s.clips.includes(q))s.clips=s.clips.filter(x=>x!==q);else s.clips=[...s.clips.slice(-1),q];return note(s.clips.length===2?"Now cut a line as long as the gap.":"Clip the other end of the gap.");}
     if(a==="span"){if(!s.clips.includes(1)||!s.clips.includes(3))return wrong("Find the first peg with a knot and the last peg with a knot. Put a clip on each.");
@@ -50,8 +59,11 @@ const convert={kind:"model",title:"Trade meters for centimeters",instruction:"On
   controls:()=>btn("unroll",0,"Unroll the meter tape"),act(s,a){if(a==="unroll"){s.unrolled=true;return ok();}return {};},
   reward:"Four pieces of 25 cm make 100 cm. Each quarter-meter of rope is 25 cm."};
 const takeRope={kind:"transfer",title:"Send one rope back",instruction:"Return one half-meter rope. Then use the knots still on the rack to order the same total length in centimeters.",
-  initial:()=>({marks:[1,2,2,3],removed:false,cm:0}),view:s=>rack(s)+(s.removed?'<div class="ws-mini">Replacement line · '+s.cm+' cm</div>':""),
-  controls:s=>s.removed?btn("less",0,"−25 cm")+btn("more",0,"+25 cm")+btn("ship",0,"Cut replacement line"):[1,2,3].map(q=>btn("return",q,"Take "+lengths[q]+" m")).join(""),
+  work:["return","less","more","ship"],
+  initial:()=>({marks:[1,2,2,3],removed:false,cm:0}),view:s=>rack(s,s.removed?"":"return")+
+    (s.removed?'<div class="iq-cut-line" role="img" aria-label="Replacement line '+s.cm+' centimeters"><span style="--rope-length:'+s.cm/250*100+'%"></span></div>'+
+      '<div class="ws-mini">Replacement line · '+s.cm+' cm</div>':""),
+  controls:s=>s.removed?btn("less",0,"−25 cm")+btn("more",0,"+25 cm")+btn("ship",0,"Cut replacement line"):"",
   act(s,a,v){if(a==="return"&&!s.removed){if(+v!==2)return wrong("The ferry asked for a half-meter rope. Find its peg.");
     s.marks.splice(s.marks.indexOf(2),1);s.removed=true;return note("Three ropes remain. Each quarter-meter counts as 25 centimeters.");}
     if(!s.removed)return {};if(a==="more")s.cm=Math.min(250,s.cm+25);if(a==="less")s.cm=Math.max(0,s.cm-25);
@@ -64,7 +76,7 @@ function skyGrid(s,readOnly=false){
   let dots="";
   for(let y=4;y>=0;y--)for(let x=0;x<columns;x++){
     const landed=s.flown && x===s.flown[0] && y===s.flown[1], here=tx===x&&ty===y&&s.marker, buoy=fixed.some(([bx,by])=>bx===x&&by===y);
-    dots+=btn("point",xy(x,y),'<span aria-hidden="true">'+(landed?"✦":here?"◎":buoy?"◆":x===0&&y===0?"⌂":"·")+'</span>','class="sky-point" '+(readOnly?'disabled ':'')+'data-mark="'+(landed?"landed":here?"marker":buoy?"buoy":"empty")+'" aria-label="Chart point '+x+' east, '+y+' north'+(buoy?', buoy':'')+'"');
+    dots+=btn("point",xy(x,y),landed?'<img class="iq-landing-glider" src="./cloudwing-rescue/art/glider.webp" alt="">':'<span aria-hidden="true">'+(here?"◎":buoy?"◆":x===0&&y===0?"⌂":"·")+'</span>','class="sky-point" '+(readOnly?'disabled ':'')+'data-mark="'+(landed?"landed":here?"marker":buoy?"buoy":"empty")+'" aria-pressed="'+!!here+'" aria-label="Chart point '+x+' east, '+y+' north'+(landed?', glider landed':buoy?', buoy':'')+'"');
   }
   const flown=s.flown||[0,0];
   return '<div class="sky-chart"><div class="sky-y" aria-hidden="true">'+[4,3,2,1,0].map(y=>'<b>'+y+'</b>').join("")+'</div><div class="sky-board">'+
@@ -74,14 +86,16 @@ function skyGrid(s,readOnly=false){
 function route(kind,title,goal,buoys=[]){
   const [x,y]=goal;
   return {kind,title,instruction:buoys.length?"Three lit buoys trace part of a rectangle. Tap the missing corner, then fly there to close the route.":"Start at (0, 0). The flight order is ("+x+", "+y+"). Tap your landing point, then launch the glider.",
-    initial:()=>({marker:null,flown:null,buoys}),view:skyGrid,controls:s=>btn("launch",0,"Launch Viky",s.marker?"":"disabled"),
+    work:["launch"],
+    initial:()=>({marker:null,flown:null,buoys}),view:s=>skyGrid(s)+btn("launch",0,"Launch Viky",'data-tool="handle" '+(s.marker?"":"disabled")),
     act(s,a,v){if(a==="point"){const [east,north]=v.split(",").map(Number);s.marker=[east,north];return note("Marker set. Launch when you’re ready.");}
       if(a==="launch"&&s.marker){s.flown=[...s.marker];if(x===s.marker[0]&&y===s.marker[1]){if(buoys.length)s.buoys=[...buoys,goal,buoys[0]];return ok();}
         return wrong(buoys.length?"The beacon needs opposite sides that line up. Trace the missing horizontal and vertical sides.":"Your trail shows "+s.marker[0]+" east and "+s.marker[1]+" north. Compare those moves to the flight order.");}return {};},
     reward:buoys.length?"The fourth buoy lights up. Opposite sides line up and the rescue route closes.":"Viky lands at ("+x+", "+y+"). The trail shows the east leg followed by the north leg."};
 }
 const flightLesson={kind:"model",title:"Read a pilot’s chart",instruction:"Kiwi’s flight order is (2, 1). The first number tells Viky how far east to fly. The second tells her how far north.",
-  initial:()=>({leg:0,marker:null,flown:null}),view:s=>skyGrid(s,true),controls:s=>s.leg===0?btn("east",0,"Fly 2 spaces east"):btn("north",0,"Turn 1 space north"),
+  work:["east","north"],
+  initial:()=>({leg:0,marker:null,flown:null}),view:s=>skyGrid(s,true)+(s.leg===0?btn("east",0,"Fly 2 spaces east",'data-tool="handle"'):btn("north",0,"Turn 1 space north",'data-tool="handle"')),
   act(s,a){if(a==="east"&&s.leg===0){s.leg=1;s.marker=s.flown=[2,0];return note("Now turn north. Keep the two spaces you already flew.");}
     if(a==="north"&&s.leg===1){s.marker=s.flown=[2,1];return ok();}return {};},
   reward:"Two east, then one north. The glider reached (2, 1)."};
@@ -93,7 +107,7 @@ const sailEdges=[
   "Two pairs of parallel sides, with sloping corners."
 ];
 const sailColors=["#ebad50","#60b7aa","#a99ac8","#d48c78"];
-function silhouettes(s){return '<div class="shape-tray">'+shapes.map((sh,i)=>'<button data-move="shape" data-value="'+i+'" aria-label="'+sh+' sail. '+sailEdges[i]+'" aria-pressed="'+s.selected.includes(i)+'"><svg viewBox="0 0 72 48" aria-hidden="true"><polygon style="fill:'+sailColors[i]+'" points="'+["19,5 53,5 53,39 19,39","5,10 67,10 67,36 5,36","35,4 65,40 5,40","21,6 66,6 51,40 6,40"][i]+'"/></svg>'+sh+' sail</button>').join("")+'</div>';}
+function silhouettes(s){return '<div class="iq-sail-gate" aria-hidden="true"></div><div class="shape-tray">'+shapes.map((sh,i)=>'<button data-move="shape" data-value="'+i+'" aria-label="'+sh+' sail. '+sailEdges[i]+'" aria-pressed="'+s.selected.includes(i)+'"><svg viewBox="0 0 72 48" aria-hidden="true"><polygon style="fill:'+sailColors[i]+'" points="'+["19,5 53,5 53,39 19,39","5,10 67,10 67,36 5,36","35,4 65,40 5,40","21,6 66,6 51,40 6,40"][i]+'"/></svg>'+sh+' sail</button>').join("")+'</div>';}
 const shapeModel={kind:"model",title:"Open the shape gate",instruction:"A rectangle has four right-angle corners. Use Kiwi’s square corner tool on this square sail.",initial:()=>({checked:false}),
   view:s=>'<div class="gate-demo"><i class="'+(s.checked?"corners-lit":"")+'"></i><b>'+(s.checked?"4 right angles":"Square sail")+'</b></div>',controls:()=>btn("inspect",0,"Check the four corners"),
   act(s,a){if(a==="inspect"){s.checked=true;return ok();}return {};},reward:"All four corners fit. A square is also a rectangle."};

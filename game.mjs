@@ -1,3 +1,4 @@
+import { shores, shoreUrl } from "./island-missions.mjs";
 import { newMail, renderMail, moveMail } from "./sky-mail.mjs";
 import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool } from "./sky-tools.mjs";
 import { mountSiteMenu } from "./site-menu.mjs";
@@ -25,6 +26,11 @@ function unfinishedIsland() {
   return campaignLevels.find((level) => level.id === lastIsland && isLevelOpen(level, progress) && !isComplete(level, progress));
 }
 let mapWorld = worlds[unfinishedIsland()?.world] ?? worlds.filter((world) => isWorldOpen(world.index, progress)).at(-1);
+if (new URLSearchParams(location.search).get("world")==="sunrise") mapWorld=worlds[0];
+const originShore = new URLSearchParams(location.search).get("from");
+function parentShore(level){
+  return originShore===level?.id && Object.hasOwn(shores,originShore) ? originShore : null;
+}
 let game = null;
 
 function saveProgress() {
@@ -86,6 +92,7 @@ function showMap() {
 
 function backToMap() {
   if (!game) return;
+  if(parentShore(game.level)){location.assign(shoreUrl(game.level.id));return;}
   if (history.state?.numberQuestMapBehind) history.back();
   else {
     history.replaceState(null, "", islandUrl());
@@ -179,7 +186,7 @@ function renderMap() {
     <section class="map world-region world-${mapWorld.id}" aria-labelledby="map-title">
       <div class="map-title">
         <h2 id="map-title" tabindex="-1">Sky Islands world map</h2>
-        <p>Five island stars open each guardian gate.</p>
+        <p>${mapWorld.index===0?"Choose an island. Its star mission lights one star for Copperwing’s gate.":"Five island stars open each guardian gate."}</p>
       </div>
       <nav class="worlds" aria-label="Adventure worlds">${worlds.map(renderWorldChoice).join("")}</nav>
       <div class="world-heading">
@@ -190,17 +197,7 @@ function renderMap() {
       ${renderBossGate(mapWorld)}
       <p class="map-note">Progress saves on this device.</p>
     </section>
-    <section class="math-destinations" aria-label="More math adventures">
-        <a class="math-game-card" href="./expeditions.html?subject=math">
-          <img src="./sky-art/cargo-workshop.webp" alt="">
-          <span><strong>Cargo Workshop</strong><small>Choose from eight harbor jobs and unlock Copperwing’s rescue mission.</small></span>
-          <b aria-hidden="true">→</b>
-        </a>
-      <details class="mail-deliveries"><summary>Optional sky mail deliveries</summary>
-        <p>Repair the bridge, fuel the glider and land on the pad. Then deliver stamps, sort the mail, signal a tower and compare tailwinds.</p>
-        <a href="./math.html?island=clues">${progress.clues && progress.clues < legacyDelivery.rounds.length ? "Continue" : "Play"} Sky Mail Deliveries →</a>
-      </details>
-    </section>`;
+`;
 }
 
 function renderWorldChoice(world) {
@@ -231,11 +228,12 @@ function renderBossGate(world) {
 }
 
 function renderIsland(level) {
-  if (level.url) {
-    const earned = isComplete(level, progress);
-    return `<a class="island-card rescue-island" href="${level.url}">
-      <span class="tile-art"><img src="./viky-and-kiwi-dock.jpg" alt="">${earned ? '<span class="tile-star" aria-label="Island star earned">★</span>' : ""}</span>
-      <span class="tile-copy"><strong>${level.name}</strong><small>${level.skill}</small></span></a>`;
+  if (Object.hasOwn(shores,level.id)) {
+    const shore=shores[level.id], earned=isComplete(level,progress);
+    const art=level.url?'./viky-and-kiwi-dock.jpg':'./sky-art/missions/'+level.id+'-shore.webp';
+    return `<a class="island-card ${level.url?'rescue-island':safe(level.theme)}" data-shore="${level.id}" href="${shoreUrl(level.id)}">
+      <span class="tile-art"><img class="shore-thumb" src="${art}" alt="">${earned ? '<span class="tile-star" aria-label="Island star earned">★</span>' : ""}</span>
+      <span class="tile-copy"><strong>${shore.name}</strong><small>${shore.missions.length} missions · Explore island →</small></span></a>`;
   }
   const count = progress[level.id];
   const complete = count === level.rounds.length;
@@ -319,7 +317,7 @@ function renderPlay() {
   const chapter = game.mail ? "Mail delivery" : game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
   const count = flight && !game.mail ? `${index + 1} / 3` : `${index + 1} / ${level.rounds.length}`;
   return `<div class="play expedition ${safe(level.theme)} world-${world.id}${level.isBoss ? " guardian-play" : ""}">
-    <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> Map</button>
+    <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> ${parentShore(level)?safe(shores[level.id].name):"Map"}</button>
       <span class="expedition-location">${safe(world.name)} <span aria-hidden="true">/</span> <strong>${safe(level.name)}</strong></span>
       <span class="expedition-counter">${reward ? (game.practiceBattle ? "Practice complete" : "Quest complete") : `${chapter} · ${count}`}</span>
       ${!reward && !game.sky && !game.mail && !level.isBoss && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" ? '<button class="read-mission" type="button" data-action="read-mission">Read aloud</button>' : ""}</div>
@@ -370,6 +368,9 @@ function renderReward() {
     <div class="actions"><button class="primary" type="button" data-action="map">Back to map</button>
     <button class="secondary" type="button" data-action="practice-boss">Practice again</button></div></section>`;
   if (level.id === legacyDelivery.id) return `<section class="puzzle-card reward"><h2 id="puzzle-title" tabindex="-1">The sky mail is delivered!</h2><p>You finished all eight delivery jobs.</p><button class="primary" type="button" data-action="map">Return to the world map</button></section>`;
+  if(parentShore(level)){
+    return `<section class="puzzle-card reward"><div class="reward-icon" aria-hidden="true">★</div><h2 id="puzzle-title" tabindex="-1">${safe(level.name)} star earned!</h2><p>The island star is lit. Choose another mission on ${safe(level.name)}.</p><a class="primary" href="${shoreUrl(level.id)}">Return to ${safe(level.name)} →</a></section>`;
+  }
   const ready = nextQuest(progress, level.world);
   const unlocked = level.isBoss ? worlds[level.world + 1] : null;
   const lastBattle = level.isBoss && !unlocked;
@@ -840,7 +841,7 @@ const initialIsland = islandFromUrl();
 if (initialIsland) {
   const fromBridge = wantsFirstFlight(initialIsland);
   const practice = wantsBossPractice();
-  if (!history.state?.numberQuestMapBehind) {
+  if (!parentShore(initialIsland) && !history.state?.numberQuestMapBehind) {
     history.replaceState(null, "", islandUrl());
     openIsland(initialIsland, fromBridge, practice);
   } else start(initialIsland, fromBridge, practice);

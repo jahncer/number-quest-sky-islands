@@ -49,11 +49,13 @@ function topDeck(shape,placements,layer,interactive) {
   }
   return '<div class="cr-topdeck" style="--cols:'+w+'"><b>Layer '+(layer+1)+' · top view</b><div>'+html+'</div></div>';
 }
-export function craneScene({shape,placements,layer=0,top=false,motion="idle",last=null,badge,label,sailing=false,interactive=false}) {
+export function craneScene({shape,placements,layer=0,top=false,motion="idle",last=null,badge,label,sailing=false,interactive=false,lever=false}) {
   return '<div class="cr-scene'+(sailing?' cr-sailing':'')+'" data-motion="'+motion+'">'+
     '<span class="cr-location">'+badge+'</span><div class="cr-water"></div><div class="cr-pier"></div>'+
     '<div class="cr-gantry" aria-hidden="true"><i></i><b></b><span></span></div>'+
-    '<div class="cr-operator" aria-hidden="true"><span class="actor viky-actor"></span><span class="cr-console"><i></i></span></div>'+
+    '<div class="cr-operator"><span class="actor viky-actor" aria-hidden="true"></span>'+
+    (lever?'<button type="button" class="cr-console cr-operate" data-cr="lower" data-value="" aria-label="Pull the crane lever to lower my tray"><i aria-hidden="true"></i><span class="cr-handle-tag">Lower tray</span></button>':
+      '<span class="cr-console" aria-hidden="true"><i></i></span>')+'</div>'+
     '<div class="cr-kitten" aria-hidden="true"><span class="actor kiwi-actor"></span></div>'+
     '<div class="cr-vessel"><span class="cr-wake"></span><div class="cr-tug"></div><div class="cr-barge"><i></i></div>'+
     (top?'':diagram(shape,placements,layer,last))+'</div>'+
