@@ -9,7 +9,7 @@ import {
   controlsBar,
   fieldSource,
   guardianPortrait,
-} from "./worlds.mjs?v=atlas-games-2";
+} from "./worlds.mjs?v=atlas-whole-1";
 import { guardianInfo, guardianView, guardianMove } from "./guardians.mjs?v=mission-purpose-1";
 import { clueSceneView, clueSceneMove, museumResultView } from "./clue-scenes.mjs?v=learning-1";
 import { makerSceneView, makerSceneMove, rhythmScene, notesFor, transferView, transferMove, jarResultView } from "./maker-scenes.mjs?v=learning-1";
@@ -21,7 +21,7 @@ import { trailView, trailMove } from "./trail-games.mjs?v=mission-purpose-1";
 import { savedSketch, sketchPad, bindSketch } from "./sketch.mjs";
 import { readProgress } from "../campaign-store.mjs";
 import { worlds, isComplete } from "../campaign.mjs";
-import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=atlas-games-2";
+import { missions, missionById, subjects, terms, sources, fieldNoteFor } from "./library.mjs?v=atlas-whole-1";
 import { esc, button, link, panel, url } from "./ui.mjs";
 import {
   explorer,
@@ -36,15 +36,14 @@ import {
   visit,
   storagePrefix,
 } from "./state.mjs?v=panel-1";
-import { speakOverMusic, stopSpeaking } from "../audio-mix.mjs";
 import { playNotes, stopNotes } from "./beat-audio.mjs";
 import { instrumentView, instrumentMove } from "./instruments.mjs?v=panel-1";
-import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=atlas-games-2";
+import { boatScreen, moveBoat, boatState } from "./boathouse.mjs?v=atlas-whole-1";
 
 const main = document.querySelector("#main");
 const params = new URLSearchParams(location.search);
 const mission = missionById(params.get("play"));
-const harbor = mission?.harbor ? await import("./harbor-missions.mjs") : null;
+const harbor = mission?.harbor ? await import("./harbor-missions.mjs?v=atlas-whole-1") : null;
 let harborSession;
 const crane = mission?.id === "volume" ? await import("./crane.mjs") : null;
 let craneSession;
@@ -55,11 +54,11 @@ const worldKey = mission?.subject ?? guardian ?? (Object.hasOwn(locations, subje
 const studioKey=mission?.id || (guardian && guardianKey(guardian));
 let fieldGame, fieldHost, fieldSession;
 if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
-  const catalog=worldKey==="studio" ? (await import("./studio-games.mjs")).studioGames :
-    worldKey==="geography" ? (await import("./geography-games.mjs")).geographyGames :
-    (await import("./field-studios.mjs")).humanitiesScience;
+  const catalog=worldKey==="studio" ? (await import("./studio-games.mjs?v=atlas-whole-1")).studioGames :
+    worldKey==="geography" ? (await import("./geography-games.mjs?v=atlas-whole-1")).geographyGames :
+    (await import("./field-studios.mjs?v=atlas-whole-1")).humanitiesScience;
   fieldGame=catalog[studioKey];
-  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=atlas-games-2");
+  if(fieldGame)fieldHost=await import("./workshop-host.mjs?v=atlas-whole-1");
 }
 let rehearsal = {},
   demo = {},
@@ -641,25 +640,6 @@ function render(focus = false) {
   musicScene(boss ? "boss" : "adventure");
   if (focus) main.querySelector("#step-title,h2,h1")?.focus({ preventScroll: true });
 }
-function speak() {
-  if (!window.speechSynthesis) return;
-  const stage = main.querySelector(".stage");
-  const pieces = stage?.querySelectorAll(
-    "#step-title, .mission-purpose, .outcome-caption, .quote, .response, .success, .stage > p, .stage > label, .stage legend, .field-action, .sketch-box > p, .pg-note, [data-trail-feedback], .maker-goal, .harbor-console li, .ig-brief, .ig-traces, .ig-dispatch, .ig-sample > span, .ig-record .ig-count, .ig-map-key, .ig-measure, .ig-scale, .cs-prompt, .cs-finding blockquote, .cs-museum-tag p, .maker-direct, .trail-command, .trail-lens-paper p, .gg-goal, .gg-feedback, .pg-instruction, .pg-scale-reading, .pg-feedback, .note-tools b",
-  );
-  const text = [
-    ...new Set(
-      Array.from(pieces || [])
-        .filter((part) => part.getClientRects().length && !part.closest("details:not([open])"))
-        .map((part) => part.innerText.replace(/\s+/g, " ").trim())
-        .filter(Boolean),
-    ),
-  ].join(". ");
-  const narration = new SpeechSynthesisUtterance(text);
-  narration.lang = "en-US";
-  narration.rate = 0.92;
-  speakOverMusic(narration);
-}
 function lessonAction(act, val) {
   const r = row(),
     i = r.index,
@@ -854,11 +834,6 @@ function lessonAction(act, val) {
 }
 function activate(act, val = "") {
   stopNotes();
-  if (act === "read") {
-    speak();
-    return;
-  }
-  stopSpeaking();
   if (act === "replay-outcome") {
     const scene = main.querySelector("[data-outcome]");
     if (mission?.id === "rhythm" && scene) {
@@ -1049,7 +1024,6 @@ main.addEventListener("dragstart", (e) => {
 });
 window.addEventListener("pagehide", () => {
   stopNotes();
-  stopSpeaking();
   fieldSession?.destroy();
   fieldSession=undefined;
   harborSession?.destroy();
@@ -1057,10 +1031,14 @@ window.addEventListener("pagehide", () => {
   craneSession?.destroy();
   craneSession = undefined;
 });
-window.addEventListener("pageshow", () => {
+function rememberArrival() {
   who = explorer();
   if (mission) rememberCheckpoint(who, worldKey, mission.id);
   else if (guardian && !practiceBattle && canMeet()) rememberCheckpoint(who, worldKey, guardianKey(guardian));
+}
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  rememberArrival();
   render();
 });
 window.addEventListener("storage", (e) => {
@@ -1069,6 +1047,7 @@ window.addEventListener("storage", (e) => {
     render();
   }
 });
+rememberArrival();
 render();
 
 mountSiteMenu({ mission, references: [sources[worldKey], mission?.source].filter(Boolean) });

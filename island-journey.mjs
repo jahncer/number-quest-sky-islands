@@ -4,7 +4,7 @@ import { readProgress } from "./campaign-store.mjs?v=first-island-2";
 import { campaignLevels, isComplete } from "./campaign.mjs?v=first-island-2";
 import { explorer, load, rememberCheckpoint } from "./field-guide/state.mjs?v=panel-1";
 import { mountSiteMenu } from "./site-menu.mjs";
-import { missionById, sources } from "./field-guide/library.mjs";
+import { missionById, sources } from "./field-guide/library.mjs?v=atlas-whole-1";
 import { cue } from "./harbor/cue.mjs";
 import { softenMusic } from "./audio-mix.mjs";
 const main=document.querySelector("main"), live=document.querySelector("#announcement");
@@ -40,7 +40,7 @@ export function openShore(id){
   window.addEventListener("storage",draw);
 }
 async function mountMail(m){
-  const mail=await import("./sky-mail.mjs?v=island-journeys-1");
+  const mail=await import("./sky-mail.mjs?v=sky-stations-2");
   const legacy=oldMailCheckpoint(), prior=readMailJob(m.id);
   let state=prior?.state || (legacy?.index===m.mail && mail.migrateMail?.(m.mail,legacy)) || mail.newMail(m.mail,{standalone:true});
   const back=shoreUrl(m.shore);
@@ -56,6 +56,15 @@ async function mountMail(m){
   window.addEventListener("pagehide",finishCue);
   function draw(){
     main.innerHTML=`<div class="play expedition world-sunrise island-mail-play"><div class="shore-bar"><a href="${back}">← ${shores[m.shore].name}</a><h1>${m.title}</h1></div>${mail.renderMail(m.mail,state)}${state.phase==="done"?'<button class="shore-replay" data-island-repeat type="button">Play this mission again</button>':""}</div>`;
+    if(state.phase==="done"){
+      main.querySelector("#next").textContent="Return to "+shores[m.shore].name;
+      if(main.dataset.nextMission){
+        const onward=document.createElement("a");
+        onward.href=main.dataset.nextMission;onward.className="shore-replay";
+        onward.textContent="Next mission · "+main.dataset.nextTitle;
+        main.querySelector("#next").after(onward);
+      }
+    }
     mail.bindMailScene(main);
   }
   main.addEventListener("click",event=>{
@@ -87,18 +96,22 @@ export async function openMission(m,practice){
   header(back,missionById(m.id));
   document.title=m.title+" · "+shore.name;
   main.dataset.islandName=shore.name;main.dataset.islandBack=back;
+  const i=shore.missions.indexOf(m.id), progress=readProgress(), journal=load();
+  const candidates=[...shore.missions.slice(i+1),...shore.missions.slice(0,i)];
+  const next=candidates.map(id=>islandMissions[id]).find(job=>missionStatus(job,progress,journal)!=="done");
+  if(next && !practice){main.dataset.nextMission=next.href;main.dataset.nextTitle=next.title;}
   main.style.setProperty("--island-scene","url('"+new URL(shoreScene(m.shore),location.href).href+"')");
   main.style.setProperty("--mission-art","url('"+new URL(m.art,location.href).href+"')");
   if(m.mail>=0){await mountMail(m);return;}
   main.classList.add("island-cargo");
   const id=m.id==="fuel-run"?"copperwing":m.id;
-  const mount=id==="volume"?(await import("./field-guide/crane.mjs?v=island-journeys-1")).mountCrane:null;
+  const mount=id==="volume"?(await import("./field-guide/crane.mjs?v=sky-stations-2")).mountCrane:null;
   let descriptor,host;
   if(!mount){
-    if(["fraction","shares","copperwing"].includes(id))descriptor=(await import("./field-guide/workshop-fractions.mjs?v=island-journeys-1")).fractions[id];
-    else if(["decimal","rules","orders"].includes(id))descriptor=(await import("./field-guide/workshop-machines.mjs?v=island-journeys-1")).machines[id];
-    else descriptor=(await import("./field-guide/workshop-charts.mjs?v=island-journeys-1")).charts[id];
-    host=(await import("./field-guide/workshop-host.mjs?v=island-journeys-1")).mountWorkshop;
+    if(["fraction","shares","copperwing"].includes(id))descriptor=(await import("./field-guide/workshop-fractions.mjs?v=sky-stations-2")).fractions[id];
+    else if(["decimal","rules","orders"].includes(id))descriptor=(await import("./field-guide/workshop-machines.mjs?v=sky-stations-2")).machines[id];
+    else descriptor=(await import("./field-guide/workshop-charts.mjs?v=sky-stations-2")).charts[id];
+    host=(await import("./field-guide/workshop-host.mjs?v=atlas-whole-1")).mountWorkshop;
   }
   let session;
   function enter(){

@@ -148,7 +148,7 @@ export const missions = [
     "dock",
     "geography",
     3,
-    "The brass heron",
+    "Captain the river ferry",
     "5.4a, 5.4c",
     "Find a landing where the shore and the road work for your ferry’s passengers or cargo.",
     "Read a map legend. Try a dock and watch the ferry.",

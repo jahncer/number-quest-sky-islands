@@ -106,7 +106,7 @@ function savedStep(mission, state) {
   }
   if (mission.harbor) return harborUnit(mission, row).prompt;
   if (mission.id === "dock") {
-    return ["Free sailing", "Orchard delivery", "Guardian chart", "Explain your route"][row?.boat?.phase || 0] || "Ferry job";
+    return ["Practice cove", "Orchard delivery", "Guardian chart", "Board the ferry", "Route delivered"][row?.boat?.phase || 0] || "Ferry job";
   }
   const count = mission.steps.length;
   const index = Number.isInteger(row?.index) ? Math.max(0, Math.min(count - 1, row.index)) : 0;
@@ -130,7 +130,7 @@ export function worldPage(key, subject, items, st, guardians) {
   const nextRow = st.missions[next.id];
   const unit = next.harbor ? harborUnit(next, nextRow) : null;
   const held = unit && (next.harbor === "dispatch"
-    ? nextRow?.harbor?.cases?.[unit.id]?.phase === "found"
+    ? Boolean(nextRow?.answers?.[next.steps.indexOf(unit)] || nextRow?.harbor?.cases?.[unit.id]?.report?.done)
     : nextRow?.harbor?.phase === "won");
   let action = "Start · " + (unit?.prompt ?? next.title);
   let intro = next.goal;
@@ -151,7 +151,7 @@ export function worldPage(key, subject, items, st, guardians) {
         done = row.finished,
         total = row.workshopStopCount || m.steps.length || 4;
       const n = done ? total : m.id === "dock" ? row.boat?.phase || 0 : row.workshop ? row.workshop.index + Number(row.workshop.won) : m.steps.filter((_, index) => row.answers[index]).length;
-      const units = m.harbor === "dispatch" ? "items found" : m.harbor === "ferry" ? "deliveries made" : "moves";
+      const units = m.harbor === "dispatch" ? "cases solved" : m.harbor === "ferry" ? "deliveries made" : "moves";
       const countText = n + " of " + total + " " + units;
       const artwork = activityArt[m.id] ?? {prop:place.object, pan:"50% 55%", zoom:125};
       const prop = artwork.prop ? '<img src="' + asset(artwork.prop) + '" alt="">' : "";
@@ -215,7 +215,7 @@ export function worldPage(key, subject, items, st, guardians) {
     (open
       ? link(
           isDock
-            ? "Visit the boathouse"
+            ? ((st.missions.dock?.boat?.phase || 0) >= 2 ? "Return to the guardian chart" : "Practice for Brass Heron")
             : st.missions[guardianKey(key)]?.finished
               ? "Revisit the guardian"
               : "Meet the guardian",
@@ -246,7 +246,6 @@ export function controlsBar(key, subject, title, counter) {
     '</strong></span><span class="expedition-counter">' +
     esc(counter) +
     "</span>" +
-    ("speechSynthesis" in window ? button("read", "Read aloud", "", "read-mission") : "") +
     "</div>"
   );
 }

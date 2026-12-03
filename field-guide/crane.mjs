@@ -12,7 +12,7 @@ const countWord = (n, unit) => n+" "+unit+(n===1?"":"s");
 const trayButton = (w,d,selected) => button("tray",w+" × "+d,w+","+d,"cr-tray", 'aria-label="Select '+w+' by '+d+' tray" aria-pressed="'+(selected===w+","+d)+'"');
 const phases = {example:"Kiwi’s example",practice:"Crane practice",predict:"Your delivery",pack:"Load the ferry",receipt:"Delivery complete",choose:"Bonus delivery"};
 const exampleCopy = [
-  ["How many cubes fit aboard?","This ferry needs a full hold. Each square on its floor fits the bottom of one cube. Watch Viky fill the first layer.","Lower the first layer"],
+  ["How many cubes fit aboard?","Viky needs to fill the ferry. Lower the first layer and count how many cubes cover the floor.","Lower the first layer"],
   ["Four cubes cover the floor.","Two rows of two make four cubes. There’s room for one more layer just like it.","Stack the next four"],
   ["Two layers carry eight cubes.","4 + 4 = 8. The floor covers 4 square units. The space filled by all eight cubes is 8 cubic units.","Try the crane"],
 ];
@@ -88,7 +88,7 @@ export function mountCrane(main, who, announce) {
         Array(height).fill(w*d).join(" + ")+" = "+stock+" unit cubes. Your cargo fills "+stock+" cubic units."))+
       actions((v.job==="harbor"?button("next","Take the island order","","cr-primary"):v.job==="island"?button("bonus","Try a different 18-cube hold","","cr-primary"):"")+
         link("Return to "+islandName,map,"cr-link")+
-        (v.job!=="harbor"&&main.dataset.nextMission?link("Next: "+(main.dataset.nextTitle||"Island mission"),main.dataset.nextMission,"cr-link"):"")+
+        (v.job!=="harbor"&&main.dataset.nextMission?link(main.dataset.nextTitle?"Next mission · "+main.dataset.nextTitle:"Next island mission",main.dataset.nextMission,"cr-link"):"")+
         (v.job!=="harbor"?button("again","Play the deliveries again"):""))];
     if(s.phase==="predict") return ["How many cubes should Viky order?",
       sub("The hold is <b>"+w+" cubes long</b> and <b>"+d+" wide</b>. Fill <b>"+countWord(height,"layer")+"</b>. Pick your order before loading.")+

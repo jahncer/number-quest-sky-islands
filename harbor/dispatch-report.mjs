@@ -25,9 +25,9 @@ export function evidenceMove(id,s,a,v){
 }
 export function evidencePanel(id,s,art){
  const c=cases[id],button=(a,v,t,attrs='')=>'<button type="button" data-d-action="'+a+'" data-site="'+v+'" '+attrs+'>'+t+'</button>';
- return '<section class="dp-evidence" aria-label="New courier delivery"><h3>'+(s.done?'New delivery explained':'A new courier needs your eyes')+'</h3>'+
+ return '<section class="dp-evidence" aria-label="New courier delivery"><h3 tabindex="-1">'+(s.done?'New delivery explained':'A new courier needs your eyes')+'</h3>'+
  '<blockquote>'+c.note+'</blockquote>'+(s.done?'<p>“'+c.phrases[s.phrase]+'” matched this view: '+c.view[s.site]+'</p><strong>The '+c.item+' reached its courier.</strong>':
- '<p>Clip the words that tell the places apart. Then look through a window onto the new delivery and pin what matches.</p><div class="dp-report-tools">'+c.phrases.map((p,i)=>button('report-phrase',i,p,'aria-pressed="'+(s.phrase===i)+'"')).join('')+'</div>'+
+ '<p>Clip the words that tell the places apart. Then inspect both places and pin the view that matches.</p><div class="dp-report-tools">'+c.phrases.map((p,i)=>button('report-phrase',i,p,'aria-pressed="'+(s.phrase===i)+'"')).join('')+'</div>'+
  '<div class="dp-report-tools">'+c.places.map((p,i)=>button('report-look',p,'Look at '+c.labels[i],'aria-pressed="'+(s.active===p)+'"')).join('')+'</div>'+
  (s.active?'<div class="dp-report-view"><img alt="" src="'+art(s.active)+'"><span>'+c.view[s.active]+'</span>'+button('report-pin','','Pin this view')+'</div>':'')+
  (s.site?'<p><b>Pinned view</b> '+c.view[s.site]+'</p>':'')+

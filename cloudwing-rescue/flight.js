@@ -7,7 +7,7 @@
   const glyph = {0:"0", 1:"1/12", 2:"⅙", 3:"¼", 4:"⅓", 5:"5/12", 6:"½", 7:"7/12", 8:"⅔", 9:"¾", 10:"⅚", 11:"11/12", 12:"1"};
   const colors = {3:"#d9ffbc",4:"#c6f6ff",6:"#ffe19b"};
   // Positions are twelfths of the same fixed start-to-lighthouse course.
-  const dawn = {place:"Dawn cove", goal:3, pads:{0:.70,3:.57}, intro:"A cloudwing needs a lift!", move:"Pipkin is three wind spaces away. Drag Viky right and release, or tap a sail to reach her."};
+  const dawn = {place:"Dawn cove", goal:3, pads:{0:.70,3:.57}, intro:"Give Pipkin a lift!", move:"Pipkin waits three spaces along the flight line. Drag Viky right and release, or tap the quarter sail to practice your first flight."};
   const roost = {place:"Home roost", goal:8, pads:{8:.59}};
   const params = new URLSearchParams(location.search);
   const islandReturn = params.get("from")==="cloudwing" ? "../math.html?shore=cloudwing" : "../math.html";
@@ -238,7 +238,7 @@
       text("First rescue complete!","Pipkin is safe. Fly to the practice dock. Kiwi will show you how two gusts add together.",say);
     }else if(phase==="finale"){
       sign("The cloudwings are home!","Pipkin, Clover and Echo are safe.");
-      text("You brought the whole flock home.","Your island star is earned. Return to the map to choose your next island.",say);
+      text("You brought the whole flock home.","Your island star is earned. You used two gusts to bring the birds home.",say);
     }else if(dawnMiss){
       sign();text("Back on your perch","That gust flew past the bird. Try a shorter sail.",say);
     }else{sign();text(course().intro,course().move,say);}

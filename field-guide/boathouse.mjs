@@ -31,6 +31,14 @@ const charts = [
       ["School Bend", "gentle shore", "level school road", "road"],
     ],
   },
+  {
+    name:"Highwater Narrows", cargo:"mill supplies", people:"lookout hikers",
+    sites:[
+      ["Timber Dock","gentle shore","cart track from the mill","track"],
+      ["Quarry Steps","steep shore","stone stairs from the lookout","steps"],
+      ["Village Green","gentle shore","level road from homes","road"],
+    ],
+  },
 ];
 export function boatState(row) {
   return {
@@ -50,7 +58,7 @@ export function boatState(row) {
 const letter = (i) => String.fromCharCode(65 + i);
 function approachMoves(b) {
   const carry = b.job === "cargo";
-  const source = b.chart === 2 ? "mill" : "orchard";
+  const source = b.chart >= 2 ? "mill" : "orchard";
   return {
     road: (carry ? "Bring the cart" : "Walk") + (b.chart === 2 ? " from the school" : " from the homes"),
     track: (carry ? "Bring the cart" : "Walk") + " from the " + source,
@@ -111,6 +119,7 @@ function river(b, chart, state) {
   const cargoNearBank = b.phase === 1 && b.site != null || b.job === "cargo" && finalApproach;
   const validApproach = finalApproach && b.approach === chart.sites[b.site]?.[3];
   const locked = finalApproach ? " disabled" : "";
+  const lesson = b.phase===0 && b.captainExample;
   const landmarks = chart.sites.map(([name,, ,path],i) =>
     '<span class="bh-chart-landmark" data-way="'+path+'" data-selected="'+(b.site===i)+'" style="--bh-bank:'+([15,50,85][i])+'%" '+
     'aria-label="'+esc(name+(path==="steps"?" · stairs":path==="track"?" · orchard or mill track":" · community road"))+'"><i></i></span>').join("");
@@ -126,10 +135,12 @@ function river(b, chart, state) {
     (state.quiet ? " quiet-water" : "") +
     '" aria-label="Fictional river chart, ' +
     esc(chart.name) +
-    '">'+(!finalApproach?'<span class="bh-perch" aria-hidden="true"><img class="river-pip" alt="" src="./viky-and-kiwi.webp"></span>':"")+'<img class="ferry" draggable="'+(!finalApproach)+'" alt="'+(finalApproach?"Ferry at the selected landing":"Model ferry. Tap a landing to sail there.")+'" src="./field-guide/ferry.webp" style="left:' +
+    '" data-layer="'+esc(b.layer)+'">'+(!finalApproach?'<span class="bh-perch" aria-hidden="true" data-motion="'+(b.phase===1&&b.site!==null?(b.site===1?"success":"retry"):"idle")+'"><i class="actor viky-actor"></i><i class="actor kiwi-actor"></i></span>':"")+'<img class="ferry" draggable="'+(!finalApproach)+'" alt="'+(finalApproach?"Ferry at the selected landing":"Model ferry. Tap a landing to sail there.")+'" src="./field-guide/ferry.webp" style="left:' +
     position +
     '%">' +
-    landmarks + group +
+    landmarks + group + (lesson?'<span class="bh-example-path" aria-hidden="true"><b>Homes</b><i></i></span>':"") +
+    (b.phase>=1 && b.phase<=2?'<div class="bh-map-labels" aria-hidden="true">'+chart.sites.map(site=>'<span>'+esc(b.layer==="land"?site[1]:site[2])+'</span>').join("")+'</div>':"")+
+    (b.phase===4 && b.approach?'<div class="bh-arrival"><strong>'+esc(b.job==="cargo"?chart.cargo+" delivered":"Passengers aboard!")+'</strong><span>'+esc(chart.sites[b.site][0])+'</span></div>':"")+
     (state.days.length >= 3
       ? '<span aria-label="Earned pennant" class="boat-flag flag ' +
         esc(state.sail) +
@@ -192,12 +203,13 @@ export function boatScreen(row, state, purpose = "") {
       (evidenceLabels[row.portfolio?.evidence?.mode] ? "<p><strong>"+evidenceLabels[row.portfolio.evidence.mode]+"</strong></p>" : "") +
       (row.portfolio?.demonstration ? "<p>" + esc(row.portfolio.demonstration) + "</p>" : "") +
       button("boat-next", "Try a new river", "", "primary") +
+      (b.chart!==3?" "+button("boat-high-water","Take the high-water challenge"):"") +
       " " +
       button("free", "Back to the toy ferry") + " · <a href='./expeditions.html?play=regions'>Open the South America map room</a>"+
       "</div>"
     );
   const headings = [
-    "Move the little ferry",
+    "Captain the river ferry",
     "Deliver the orchard cart",
     "The brass heron’s chart",
     "Get your crew aboard",
@@ -207,7 +219,7 @@ export function boatScreen(row, state, purpose = "") {
       ? '<img class="guardian-portrait" src="./field-guide/heron.webp" alt="The brass heron guardian">'
       : "") +
     '<div class="step-label">' +
-    (b.phase < 2 ? "Hudson boathouse · explore" : "Guardian · " + esc(chart.name)) +
+    (b.phase === 0 ? "Practice cove · learn to sail" : b.phase === 1 ? "Practice delivery · your turn" : "Brass Heron’s challenge · " + esc(chart.name)) +
     '</div><h2 id="step-title" tabindex="-1">' +
     headings[b.phase] +
     "</h2>" + purpose;
@@ -226,9 +238,10 @@ export function boatScreen(row, state, purpose = "") {
       "</div></details>";
     return body;
   }
-  if (b.phase === 0) body += b.site === null
-    ? "<p>Where should Viky tie up? Tap a landing on the river, or drag the ferry to it.</p>"
-    : "<p>You landed! Try another dock, or press Try an apple delivery for your first job.</p>";
+  if (b.phase === 0) body += b.captainExample
+    ? "<p><b>Kiwi’s example.</b> The neighbors live by the road. Follow their trail to Village Dock. The low bank lets them walk aboard.</p>"
+    : b.site === null ? "<p>People need a path to the boat. Sail Kiwi’s example to see one, or tap a landing to steer Viky’s ferry.</p>"
+    : "<p>You landed! When you’re ready, take the wheel for an apple delivery.</p>";
   if (b.phase === 1)
     body +=
       (b.site === 1
@@ -236,6 +249,7 @@ export function boatScreen(row, state, purpose = "") {
         : "<p>Find a path for the apple cart. Tap Community to see the paths, then tap the dock connected to the orchard.</p>");
   if (b.phase === 2)
     body +=
+      (b.chart===3?"<p>The river has risen. Hikers are waiting at the lookout. Can you get them down the steep bank? The mill also has a cart to ship.</p>":"")+
       '<fieldset><legend>Choose your ferry job</legend><div class="choices">' +
       ["people", "cargo"]
         .map((k) => button("job", "Carry " + chart[k], k, "chip", 'aria-pressed="' + (b.job === k) + '"'))
@@ -249,8 +263,9 @@ export function boatScreen(row, state, purpose = "") {
   if (b.phase === 0)
     body +=
       '<div class="controls">' +
-      button("guide", "Try an apple delivery", "", "primary", b.site === null ? "disabled" : "") +
-      button("ring", "Ring the ferry bell") +
+      (b.site===null?button("boat-model","Sail Kiwi’s example","","primary"):
+        button("guide", "Try an apple delivery", "", "primary")+button("boat-model","Replay Kiwi’s example")) +
+      (b.site===null||b.captainExample?"":button("ring", "Ring the ferry bell")) +
       "</div>";
   if (b.phase === 1)
     body +=
@@ -283,11 +298,18 @@ export function moveBoat(row, action, value) {
   const chart = charts[b.phase >= 2 ? b.chart : 0];
   let counts = false;
   switch (action) {
+    case "boat-model":
+      if(b.phase!==0)break;
+      b.site=2;
+      b.captainExample=true;
+      b.message="Home → village road → low bank → ferry.";
+      break;
     case "land": {
       const i = Number(value);
       if (!Number.isInteger(i) || !chart.sites[i] || b.phase > 2) break;
       if (b.phase === 2 && b.site === i) break;
       b.site = i;
+      b.captainExample=false;
       b.land = "";
       b.community = "";
       b.approach = null;
@@ -314,6 +336,7 @@ export function moveBoat(row, action, value) {
     case "guide":
       if (b.site !== null) {
         b.phase = 1;
+        b.captainExample=false;
         b.site = null;
         b.message = "Tap Community to see where each path leads.";
       }
@@ -366,10 +389,10 @@ export function moveBoat(row, action, value) {
           (b.chart === 1 ? "orchard." : "mill.");
         break;
       }
-      if (b.job === "people" && s[3] !== "road") {
+      if (b.job === "people" && s[3] !== (b.chart===3?"steps":"road")) {
         b.hinted = true;
         b.message = "Those clues describe this dock. The passengers start " +
-          (b.chart === 2 ? "at the school. Find the landing reached by the school road." : "at home. Find the landing reached by the road from the homes.");
+          (b.chart===3?"at the lookout. Find the stairs that lead from there to the ferry.":b.chart === 2 ? "at the school. Find the landing reached by the school road." : "at home. Find the landing reached by the road from the homes.");
         break;
       }
       b.phase = 3;
@@ -435,10 +458,12 @@ export function moveBoat(row, action, value) {
       counts = true;
       break;
     }
+    case "boat-high-water":
     case "boat-next":
+      if(b.phase!==4)break;
       Object.assign(b, {
         phase: 2,
-        chart: b.chart === 1 ? 2 : 1,
+        chart: action==="boat-high-water"?3:b.chart === 1 ? 2 : 1,
         site: null,
         land: "",
         community: "",
@@ -446,11 +471,11 @@ export function moveBoat(row, action, value) {
         explanation: "",
         message: "",
         hinted: false,
-        job: b.job === "people" ? "cargo" : "people",
+        job: action==="boat-high-water"?"people":b.job === "people" ? "cargo" : "people",
       });
       break;
     case "free":
-      Object.assign(b, { phase: 0, site: null, land: "", community: "", approach: null, explanation: "", message: "" });
+      Object.assign(b, { phase: 0, site: null, captainExample:false, land: "", community: "", approach: null, explanation: "", message: "" });
       break;
   }
   row.boat = b;

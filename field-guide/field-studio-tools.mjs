@@ -5,7 +5,7 @@ export const win=()=>({won:true}), miss=message=>({wrong:true,message}), say=mes
 export const prop=(name,inner,style='')=>'<section class="fs-prop '+style+'" aria-label="'+esc(name)+'"><b class="fs-caption">'+esc(name)+'</b>'+inner+'</section>';
 export function source(name,body,url) {return '<article class="fs-source"><b>'+esc(name)+'</b><p>'+esc(body)+'</p>'+(url?'<details><summary>Source</summary><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></details>':'')+'</article>';}
 export const art=(file)=>'<img class="fs-art" src="./field-guide/'+esc(file)+'" alt="">';
-export const choices=(name,options,selected)=>'<div class="fs-tray">'+options.map(([key,label])=>btn(name,key,label,'aria-pressed="'+(selected===key)+'"')).join('')+'</div>';
+export const choices=(name,options,selected)=>'<div class="fs-tray">'+options.map(([key,label])=>btn(name,key,label,'aria-pressed="'+(selected!=null&&String(selected)===String(key))+'"')).join('')+'</div>';
 export function stage(kind,title,instruction,initial,view,controls,act,reward){return {kind,title,instruction,initial,view,controls,act,reward};}
 export function model(title,instruction,visual,frames,reward){
  return stage('model',title,instruction,()=>({frame:0}),s=>prop(title,visual(s.frame)+'<p class="fs-callout">'+esc(frames[Math.min(s.frame,frames.length-1)][1])+'</p>'),

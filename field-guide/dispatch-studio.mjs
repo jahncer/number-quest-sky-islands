@@ -1,5 +1,7 @@
-import {art,assembly,btn,choices,esc,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs';
+import { evidenceBench as assembly, onInstrument } from "./humanities-bench.mjs?v=atlas-whole-1";
+import {art,btn,choices,esc,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs?v=atlas-whole-1';
 const slip=(name,text)=>source(name,text);
+const sourceFolder=(s,records)=>s.delivered?'<details class="mi-records"><summary>Read the source again</summary>'+records+'</details>':records;
 const cards=(items)=>'<div class="fs-strip">'+items.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
 function harborCard(label,detail,artFile){
  return '<div class="fs-harbor-card"><img src="./field-guide/'+esc(artFile)+'" alt=""><small>'+esc(label)+'</small><b>'+esc(detail)+'</b></div>';
@@ -10,17 +12,17 @@ function tracker(s,begin,end){
 }
 function harborMap(s,sites){
  return '<div class="fs-quill-map" aria-label="Four possible sites">'+sites.map((site,i)=>{
-   const action=s.step===2&&!s.delivered,choosing=s.candidate===i||s.pins[2]===i;
+   const choosing=s.candidate===i||s.pins[2]===i;
    const marked=s.step>0&&site.split(' ')[0]===sites[2].split(' ')[0];
    const extra=s.step>1&&site.split(' ')[1]===sites[2].split(' ')[1];
    return '<div class="fs-chart-site '+(marked?'on-path ':'')+(extra?'at-landmark ':'')+(choosing?'chosen':'')+'">'+
-     (action?btn('pick',i,site,'aria-pressed="'+(s.candidate===i)+'"'):'<span>'+esc(site)+'</span>')+
+     (s.step===2&&!s.delivered?btn('place-slip',i,site,'aria-label="Send Quill to '+esc(site)+'"'):'<span>'+esc(site)+'</span>')+
      (s.delivered&&i===s.pins[2]?'<img alt="Quill delivered the parcel here" src="./field-guide/guardian-reading.webp">':'')+'</div>';}).join('')+'</div>';
 }
 function trail(kind,object,begin,end,notes,viewpoint){
  const sites=[begin,end,'Bell tower'];
  return assembly({kind,title:'Track the '+object,instruction:'Read the scene. Stamp the start and finish of the trail, then choose a line the person who walked it could tell.',
-  board:'Tracker’s board',visual:s=>slip('Scene from the dock',notes)+tracker(s,begin,end),
+  board:'Tracker’s board',visual:s=>tracker(s,begin,end)+sourceFolder(s,slip('Scene from the dock',notes)),
   steps:[slot('Before','Where did the trail start?',[end,'Bell tower',begin],2,'Follow the first marks in the passage.'),
     slot('After','Where was the '+object+' found?',[end,begin,'Bell tower'],0,'The marks show the journey; the object shows its endpoint.'),
     slot('Witness line','Which line could the walker report from their own experience?',viewpoint,1,'A witness can describe what they saw or did. A hidden thought in someone else’s head needs other evidence.')],
@@ -31,15 +33,26 @@ const dispatch={title:'Wet Footprints at the Dock',stops:[model('Follow one wet 
  [['Trace the boot marks','Start at the steps. Follow the marks toward the door.'],['Pin the glove','The glove helps confirm the endpoint. The boot marks show how the person got there.']],'The trace connects two places. A single glove by itself cannot show the journey.'),
  trail('guided','mailbag','Rainy dock','Little roof','Prints led from the rainy dock to the little roof. A dry mailbag and a dripping glove lay together there.',['The pilot secretly wished for sun.','I carried the bag from the dock to the little roof.','Nobody else ever stood on the dock.']),
  trail('transfer','parcel','Ferry steps','Lamp shed','Sand from the ferry steps made a trail across the planks. The last sandy print lay by a ribbon-wrapped parcel in the lamp shed.',['The keeper thought the parcel was heavy.','I left a sandy print beside the parcel in the shed.','I knew what every passenger was thinking.'])]};
+// The cargo, pennants and signal line visibly carry out the meaning the player ran.
+function signalRig(base,s){
+ const preview=s.tested;
+ const state=preview==null?'idle':String(preview);
+ const action=base==='pack'?'<i class="hs-crate"></i><img src="./field-guide/parcel.webp" alt="">':
+  base==='tie'?'<i class="hs-rope"></i><i class="hs-knot"></i>':'<i class="hs-flag hs-red"></i><i class="hs-flag hs-green"></i>';
+ return '<div class="hs-signal-rig hs-'+base+'" data-signal="'+state+'" aria-hidden="true">'+action+'</div>';
+}
 function wordMachine(kind,base,options,pre,meaning,scenes,answer){
  return stage(kind,'Restore the '+base+' signal','Fit a prefix to the signal word. Then direct the crew to act out its meaning.',()=>({prefix:null,joined:false,scene:null}),
-  s=>prop('Signal lantern','<div class="fs-signal-lamp '+(s.joined?'lit':'')+'"><i></i></div>'+slip('Crew order',meaning)+cards([s.prefix??'Choose a prefix',base])+(s.joined?tags(['Signal sent: '+s.prefix.replace('-','')+base]):'')+(s.scene===null?'':tags([scenes[s.scene]]))),
+  s=>prop('Signal lantern',signalRig(base,s)+'<div class="fs-signal-lamp '+(s.joined?'lit':'')+'"><i></i></div>'+slip('Crew order',meaning)+cards([s.prefix??'Choose a prefix',base])+(s.joined?tags(['Signal sent: '+s.prefix.replace('-','')+base]):'')+(s.scene===null?'':tags([scenes[s.scene]]))),
   s=>s.joined?choices('scene',scenes.map((n,i)=>[String(i),n]),s.scene)+btn('signal','','Run this signal',s.scene==null?'disabled':''):
    choices('prefix',options.map(x=>[x,x]),s.prefix)+btn('join','','Join the word pieces',s.prefix==null?'disabled':''),
   (s,a,v)=>{if(a==='prefix'&&options.includes(v)&&!s.joined){s.prefix=v;return {};}
    if(a==='join'&&s.prefix){if(s.prefix!==pre)return miss('Read the crew order again. Which prefix changes the action in that way?');s.joined=true;return say('The lamp spelled the signal. Choose the action it calls for.');}
    if(a==='scene'&&s.joined&&scenes[+v]){s.scene=+v;return {};}
-   if(a==='signal'&&s.joined&&s.scene!=null)return s.scene===answer?win():miss('Check what the prefix adds to the base word. Try a different action.');return {};},
+   if(a==='signal'&&s.joined&&s.scene!=null){
+    s.tested=s.scene;
+    return s.scene===answer?win():miss('The crew tried “'+scenes[s.scene]+'.” Read the order above the word. Which action would carry it out?');
+   }return {};},
   'The lamp flashes '+pre.replace('-','')+base+'. '+scenes[answer]+'.');}
 const word={title:'Signals in the Fog',stops:[model('Light a word twice','Watch how adding re- changes what the crew does.',
  n=>cards(n?['re-','appear','reappear']:['appear'])+tags(n?['Lamp on','Lamp off','Lamp on again']:['Lamp on']),
@@ -49,7 +62,7 @@ const word={title:'Signals in the Fog',stops:[model('Light a word twice','Watch 
  wordMachine('transfer','read',['re-','mis-','un-'],'mis-','The keeper reads the red signal as green by mistake.',['Read a second time','Read the signal incorrectly','Close the note'],1)]};
 function letterJob(kind,receiver,need,facts,good,requests,req,actions,action){
  return assembly({kind,title:'Write to '+receiver,instruction:'Build a letter from a request, a log detail and an action the reader can take.',board:'Viky’s letterpress',
-  visual:s=>art('envelope.webp')+slip('Dock notice',need)+slip('Logbook',facts.join(' '))+(s.delivered?slip(receiver+' replies',actions[action]):''),
+  visual:s=>art('envelope.webp')+(s.delivered?slip('Reply from '+receiver,actions[action]):'')+sourceFolder(s,slip('Dock notice',need)+slip('Logbook',facts.join(' '))),
   steps:[slot('Request','What change would help?',requests,req,'The request needs to answer the problem in the dock notice.'),
    slot('Evidence','Attach the relevant entry from the log.',facts,good,'Choose the observation that explains why this change matters.'),
    slot('Action for '+receiver,'Which next step can this reader take?',actions,action,'Think about this reader’s job. Send them one action they can do.')],
@@ -61,7 +74,7 @@ const letter={title:'Letters from the Lock',stops:[model('Make a request someone
  letterJob('transfer','the ferry carpenter','The roof is approved. Help the carpenter choose where to put it.',['The bell rang at noon.','Rain reached both seats on the river side.','The painted sign was blue.'],1,['Fit a louder bell','Fit the cover over the river-side seats'],1,['Send a weather forecast','Measure both river-side seats for the cover'],1)]};
 function researchJob(kind,day,day2,n,m,location,other){
  return assembly({kind,title:'Dispatch the '+day+' ferry',instruction:'The skipper needs a day, a rider count and a meeting place. Use the log for numbers and the dock sketch for places.',board:'Dispatch satchel',
- visual:s=>slip('Ferry log',day+': '+n+' cyclists. '+day2+': '+m+' cyclists.')+'<div class="fs-dock-sketch" aria-label="Dated ramp sketch"><b>Waiting-area sketch</b><div>'+[location,other].map((loc,i)=>'<span><i aria-hidden="true">⚑</i>'+esc(loc)+'<small>'+esc(i?day2:day)+' bikes</small></span>').join('')+'</div></div>'+ (s.delivered?tags(['Crew delivered to '+location]):''),
+ visual:s=>sourceFolder(s,slip('Ferry log',day+': '+n+' cyclists. '+day2+': '+m+' cyclists.'))+'<div class="fs-dock-sketch" aria-label="Dated ramp sketch"><b>Waiting-area sketch</b><div>'+[location,other].map((loc,i)=>'<span><i aria-hidden="true">⚑</i>'+esc(loc)+'<small>'+esc(i?day2:day)+' bikes</small></span>').join('')+'</div></div>'+ (s.delivered?tags(['Crew delivered to '+location]):''),
  steps:[slot('Date stamp','Stamp the requested day.',[day2,day],1,'Check the day on the dispatch title.'),
  slot('Log count','Lift the count from the matching log entry.',[String(m),String(n+2),String(n)],2,'Use the row with the date you stamped.'),
  slot('Sketch pin','Pin the meeting place shown on that day’s sketch.',[location,other,'Lantern tower'],0,'The dock sketch links each date to its waiting place.')],
@@ -70,9 +83,13 @@ const research={title:'The Source Satchel',stops:[model('Read two field records'
  n=>art('satchel.webp')+slip('Monday log','8 bikes crossed.')+slip('Monday sketch','Bikes → apple shed.')+cards(n?['8 bikes',n>1?'Apple shed':'?']:['?','?']),
  [['Stamp the count','The log gives a count of eight.'],['Pin the apple shed','The sketch shows the apple shed beside the bike sign.']],'Eight bikes at the apple shed. Neither record holds the entire answer.'),
  researchJob('guided','Tuesday','Wednesday',12,9,'Ramp','Arch'),researchJob('transfer','Friday','Thursday',7,14,'Shed','Ramp')]};
+function puppetScene(place,s){
+ return '<div aria-hidden="true" class="hs-puppet-scene hs-'+place+'" data-play="'+(s.finished?'resolved':s.playing?'playing':'ready')+'"><i class="hs-wings"></i>'+
+  '<img class="hs-actors" alt="" src="./viky-and-kiwi.webp"><i class="hs-bell-string"><i class="hs-bell"></i></i></div>';
+}
 function theatre(kind,place,clue,endings,questions,edits){
  return stage(kind,'Stage the '+place+' story','Choose an ending and play it for the puppet. Then change a panel to answer what the puppet asks.',()=>({end:null,playing:false,edit:null,finished:false}),
- s=>prop('Puppet theater · story reel','<div class="fs-curtain '+(s.playing?'playing':'')+'">'+cards(['A bell went missing',clue,s.end==null?'Your ending':endings[s.end]])+'</div>'+
+ s=>prop('Puppet theater · story reel','<div class="fs-curtain '+(s.playing?'playing':'')+'">'+puppetScene(place,s)+cards(['A bell went missing',clue,s.end==null?'Your ending':endings[s.end]])+'</div>'+
  (s.playing?slip('Puppet asks',questions[s.end]):'')+(s.edit!=null?slip('Revised scene',edits[s.end][s.edit]):'')),
  s=>!s.playing?choices('ending',endings.map((n,i)=>[String(i),n]),s.end)+btn('play','','Play the reel',s.end==null?'disabled':''):
  choices('edit',edits[s.end].map((n,i)=>[String(i),n]),s.edit)+btn('replay','','Replay the revised scene',s.edit==null?'disabled':''),
@@ -80,14 +97,14 @@ function theatre(kind,place,clue,endings,questions,edits){
  if(a==='edit'&&s.playing&&edits[s.end][+v]){s.edit=+v;return {};}
  if(a==='replay'&&s.edit!=null){if(s.edit!==s.end)return miss('The puppet is still wondering about that particular clue. Choose a panel that answers the question.');s.finished=true;return win();}return {};},
  s=>'The puppet follows the revised scene. '+edits[s.end][s.edit]);}
-const council={title:'The Storytellers’ Council',stops:[model('Rehearse a question','A puppet watches Viky find a key. Listen with your eyes to the question and revise the missing scene.',
+const council={title:'The Storytellers’ Council',stops:[model('Rehearse a question','A puppet watches Viky find a key. Read the puppet’s question. Give the puppet the missing part of the story.',
  n=>cards(['Key gone','There it is!',n?'A silver edge under the rug':'?'])+slip('Puppet','What helped Viky spot it?'),
  [['Show the missing scene','Show the clue that helped her find the key.']],'The silver edge answered the puppet’s question. A detail can make an ending easier to follow.'),
  theatre('guided','stream','A ripple spread across the stream.',['Lift the bell by its ribbon','Bring the bell back in a net'],['How did you spot the ribbon?','How did the net reach the bell?'],[['Red ribbon floated in the ripple.','The bell used to ring at noon.'],['The courier likes red caps.','The crew slid a net beneath the moving water.']]),
  theatre('transfer','garden','Leaves rustled near the path.',['Follow the sound to the hedge','Ask a gardener to lift a basket'],['What made the leaves rustle?','Why did the gardener lift that basket?'],[['The bell cord brushed the leaves in the breeze.','The sky was full of clouds.'],['The courier had a green coat.','A metal rim glinted through the basket weave.']])]};
 const nia=['Every dawn Nia polished the harbor bell. “One day,” she told the gulls, “they will hear me ring it.”','The bell rope slipped through the floor. Nia hung three tin cups from the rail and struck them with a spoon. The pilot’s horn answered.','Instead of taking the big bell, Nia showed a young deckhand where to tap the smallest cup. The next morning, two sets of hands made music on the rail.'];
 function niaBoard(kind,title,ask,steps){
- return assembly({kind,title,instruction:ask,board:'Nia’s storybook',visual:()=>nia.map((t,i)=>slip(['First morning','Foggy crossing','Next morning'][i],t)).join(''),
+ return assembly({kind,title,instruction:ask,board:'Nia’s storybook',visual:s=>sourceFolder(s,nia.map((t,i)=>slip(['First morning','Foggy crossing','Next morning'][i],t)).join('')),
  steps,submit:'Turn the story page',reward:'Your two bookmarks stay on the page. Read them together to see how Nia changed.'});}
 const book={title:'The Bell Under the Floor',stops:[model('Follow a character across pages','Try two bookmarks in Kiwi’s short story. Compare what the character wants early and what she does later.',
  n=>slip('Early','Mara kept the only lantern.')+slip('Later','When the bridge went dark, Mara passed the lantern to her friend.')+tags(n?['Keeps it → shares it']:['Early','Later']),
@@ -103,8 +120,8 @@ function parcel(kind,dir,landmark,detail,color){
  const sites=[other+' '+landmark,dir+' '+second,dir+' '+landmark,other+' '+second];
  const clues=['The clock struck six.',detail,'The courier wore a hat.',color+' wrapping caught on the '+landmark+'.'];
  return assembly({kind,title:'Fly Quill’s '+color.toLowerCase()+' parcel route',instruction:'Pin the path clue and the landmark clue from the note. Send Quill to the place where both fit.',board:'Quill’s search chart',
- visual:s=>slip('Courier’s note',clues.join(' '))+harborMap(s,sites),
- steps:[slot('Path clue','Pin the words that place the parcel on a path.',clues,1,'Time and clothing do not specify which way the parcel went.'),slot('Landmark clue','Pin the words that narrow the search to one landmark.',clues,3,'Which detail names a feature you can find on the map?'),slot('Search site','Tap the chart label that matches both pins.',sites,2,'Trace the named path and landmark together. Use the place where they meet.')],
+ directStep:2,visual:s=>sourceFolder(s,slip('Courier’s note',clues.join(' ')))+(s.step===2?'<p class="fs-prompt">Tap the site on the map where both clues fit. Quill will fly there.</p>':'')+harborMap(s,sites),
+ steps:[slot('Path clue','Pin the words that place the parcel on a path.',clues,1,'Time and clothing do not specify which way the parcel went.'),slot('Landmark clue','Pin the words that narrow the search to one landmark.',clues,3,'Which detail names a feature you can find on the map?'),slot('Search site','Which map site matches both clues?',sites,2,'Trace the named path and landmark together. Use the place where they meet.')],
  submit:'Send Quill',reward:'Quill lands at the '+dir+' '+landmark+'. The parcel hangs beside your two pinned lines.'});}
 const quill={title:'Quill’s Parcel Flight',stops:[model('Trace two clues','Kiwi’s note says “north path” and “beside the gate.” Follow both clues to the same place.',
  n=>cards(n?['North path','North gate','Parcel']:['North path','South path','Two gates']),[['Trace to the north gate','The path leaves two places. The gate clue narrows it to one.']],'The parcel is at the intersection of the two clues.'),
@@ -117,6 +134,9 @@ function withWriting(stop,label){
  controls:s=>baseControls(s)+'<details class="fs-write"><summary>Make my own '+esc(label)+'</summary><label>My '+esc(label)+'<textarea maxlength="600" rows="3">'+esc(s.authored||'')+'</textarea></label>'+btn('save-writing','','Keep my words')+'</details>',
  read:(main,b)=>b.dataset.move==='save-writing'?main.querySelector('.fs-write textarea')?.value:b.dataset.value,
  act(s,a,v){if(a==='save-writing'){const words=String(v??'').trim().slice(0,600);if(words)s.authored=words;else delete s.authored;return say(words?'Your own words are saved. Complete the evidence board to deliver it.':'Your optional draft is clear.');}return baseAct(s,a,v);}};
+}
+for (const game of [word,council]){
+  game.stops=game.stops.map(stop=>stop.kind==="model"?stop:onInstrument(stop));
 }
 letter.stops[2]=withWriting(letter.stops[2],'letter');
 book.stops[2]=withWriting(book.stops[2],'speech bubble');

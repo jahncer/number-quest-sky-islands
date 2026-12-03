@@ -38,7 +38,7 @@ function compareStop(kind, weights) {
   return {
     kind, title:model?'Watch the dock scale':kind==='guided'?'Reserve a berth for the heavier crate':'Which crate gets the heavy berth?',
     work:['weigh'],
-    instruction:model?'Open the place-value shutters. Then release the scale to see what a zero at the end does.': 'Choose the heavier crate, or Balance if they match. Then release the scale to test your prediction.',
+    instruction:model?s=>s.aligned?'The labels now line up. Release the scale to see whether the extra zero makes a heavier load.':'Do these crates weigh the same? Open the shutters to line up their decimal places.': 'Choose the heavier crate, or Balance if they match. Then release the scale to test your prediction.',
     initial:()=>({aligned:false, prediction:null, tested:false, marked:false}),
     view:s=>balance(weights,s.tested?gram[1]-gram[0]:0,s.aligned,
       model||(kind==='mission'&&s.tested&&s.prediction===winner)?null:(s.prediction??-1),
@@ -118,7 +118,7 @@ function towerStop(kind, east, west, bell) {
   return {
     kind,title:model?'Ring the two lighthouses':guided?'Light the next crossing':kind==='mission'?'Bring the night ferry home':'Open the new sea lane',
     work:['bell','east','west','un-east','un-west','send'],
-    instruction:model?`One bell lights both shores. East adds ${east} lamps and West adds ${west}. Ring twice and watch each pair grow.`:
+    instruction:model?s=>s.bell?`Ring again. Watch both towers add the same-sized bundles again, ${east} east and ${west} west.`:`Guide the night ferry with two lights. Ring once to add ${east} East lamps and ${west} West lamps.`:
       guided?`The ferry heard bell ${bell-1}. Advance each shore by one bundle, then send bell ${bell}.`:
       `The ferry needs the signal for East ${east*bell}. Both towers start at zero. Build the matching pair and send one signal.`,
     initial:()=>({east:start*east,west:start*west,bell:start,checked:false}),
@@ -158,7 +158,7 @@ function splitStack(kind,rows,across,a,b) {
   return {
     kind,title:model?'Watch the orchard belts':'Fill the apple crates',
     work:['belt','undo','seal'],
-    instruction:model?`Each row is one crate with room for ${across} apples. Roll ${a} apples into every crate, then fill the empty spaces.`:
+    instruction:model?s=>s.batches.length?`Each crate holds ${a} apples so far. Use the second belt to fill the remaining ${b} spaces in each row.`:`Load the orchard ferry. Each row is a crate with room for ${across} apples. Roll ${a} apples into each one.`:
       `Each of the ${rows} crates needs ${across} apples. Connect belts to add apples to every crate. Seal the crates when each row is full.`,
     initial:()=>({batches:[]}),
     view:s=>dockArray(rows,across,s.batches,model?

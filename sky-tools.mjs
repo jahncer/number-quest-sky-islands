@@ -1,6 +1,7 @@
 // A turn belongs to its instrument. Practice and a real expedition keep separate boards.
 import { checkAnswer, evaluateEquation, gradeNumberAnswer } from './engine.mjs?v=flight-1';
 import { landingsFor, placeRune } from './field-tools.mjs?v=flight-1';
+import { stations, learningMove, lampModels } from './sky-lessons.mjs';
 
 const toolNames={entry:'Lantern calibrator',trail:'Wind glider',match:'Mirror beacon',sum:'Stone bridge',bank:'Rune gate'};
 const verbs={entry:'Light the lantern',trail:'Launch the glider',match:'Join the beams',sum:'Raise the bridge',bank:'Turn the gate'};
@@ -23,8 +24,10 @@ const gcd=(a,b)=>b?gcd(b,a%b):a;
 const amount=c=>c.n+'/'+c.d;
 const label=c=>c.label||(c.style==='pie'?'Circle ':c.style==='bar'?'Strip ':'')+amount(c);
 const samples={
-  'unit-share':['Share a fraction of one whole','1/3 ÷ 2','Cut the third into two equal pieces. Each piece is one sixth of the whole.','1/6','1/2 ÷ 2','1/4','Halve the half. Measure against the original whole.'],
+  'unit-share':['Share a fraction of one whole','1/4 ÷ 2','Cut the quarter into two equal pieces. Each piece is one eighth of the whole.','1/8','1/2 ÷ 2','1/4','Halve the half. Measure against the original whole.'],
+  'part-to-whole':['Rebuild the whole from one share','1/4 of a rack holds 3','Four equal groups fit the whole rack. Three in each group makes twelve.','12','1/3 holds 5','15','Three thirds fill the rack. Make three groups of five.'],
   'part-whole':['Find one equal share','1/4 of 12','Split 12 lights into four equal groups. One group has 3 lights.','3','1/3 of 18','6','Divide the 18 lights into three equal groups.'],
+  'run-engines':['Multiply bundles before adding','5 + 2 × 3 − 1','Run two coils of three first. Add their six sparks to five, then send one away.','10','4 + 3 × 2 − 2','8','Build the three coils before adding and subtracting.'],
   'grade-order':['Run grouped engines','(2 + 3) × 4','The parentheses make five, then the multiplier makes four groups of five.','20','(3 + 5) × 2','16','Join the group in parentheses before multiplying.'],
   'common-pieces': ['Join the same-size pieces','1/2 + 1/3','3 sixths + 2 sixths = 5 sixths.','5/6','1/4 + 1/2','3/4','Use quarters. A half fills two.'],
   'decimal-columns':['Align decimal places','4.50 − 1.25','The hundredths columns line up. Subtract 125 hundredths from 450.','3.25','2.50 − 0.75','1.75','Count back 75 hundredths from 250.'],
@@ -35,25 +38,6 @@ const samples={
   'divide-fraction':['Count groups in a charge','3/4 ÷ 1/2','Count half-size groups. One full half plus half of another fits in three quarters.','3/2','1/2 ÷ 1/4','2','Count quarters in the available half.'],
   'decimal-product':['Multiply charges by time','1.5 × 2','Two groups of 1.5 fill 3 units.','3','1.2 × 3','3.6','Three groups of one and two tenths.']
 };
-const calibrations={
-  'unit-share':['Share the available piece','Multiply both amounts','Keep the original piece'],
-  'part-whole':['Split the whole into equal groups','Add the labels','Multiply by the denominator'],
-  'grade-order':['Run the parentheses first','Ignore the parentheses','Add at the end'],
-  'common-pieces':['Match piece sizes','Add denominators','Double both amounts'],
-  'decimal-columns':['Align place values','Count the digits','Ignore decimal points'],
-  order:['Powers and products first','Add first','Go left to right'],
-  percent:['Find a share of 100','Add 100','Use 100 groups of the collection'],
-  signed:['Multiply before moving','Ignore the minus signs','Add before multiplying'],
-  'inverse-percent':['Build back to a whole','Find an even smaller part','Add the percent'],
-  'divide-fraction':['Count equal-size groups','Count the pieces of the divisor','Add the charges'],
-  'decimal-product':['Scale by the time','Add the two labels','Divide by the time']
-};
-function trailGroup(r){
-  if(r.operation.includes('×')&&r.operation.startsWith('+'))return ['Multiply before moving','Add before multiplying','Move left first'];
-  if(r.operation.startsWith('×'))return ['Scale the starting value','Add both labels','Subtract both labels'];
-  if(r.operation.startsWith('÷'))return ['Split into equal shares','Multiply the values','Reverse the sign'];
-  return r.operation.startsWith('−')?['Travel left','Travel right','Double the starting value']:['Travel right','Travel left','Split into halves'];
-}
 function librarySample(r) {
   let source=samples[r.lesson]||samples['common-pieces'];
   if(r.lesson==='common-pieces' && /shares|uses/i.test(r.prompt))
@@ -89,19 +73,31 @@ function isExtension(r) {
   r.kind==='match' && [...r.left,...r.right].some(c=>String(c.label).includes('%')) ||
   r.kind==='sum' && r.options.some(n=>n<0) || r.kind==='trail'&&(numeric(r.current)<0||numeric(r.answer)<0);
 }
-const blank=()=>({strategy:null,landing:null,tested:false,left:null,right:null,gauge:null,target:null,stones:[],bank:{},slot:null,pinned:0,history:[],changed:[],digits:'',den:'',part:'digits',negative:false});
+const blank=()=>({landing:null,tested:false,left:null,right:null,gauge:null,target:null,stones:[],bank:{},slot:null,pinned:0,history:[],changed:[],digits:'',den:'',part:'digits',negative:false});
 export function newSkyTool(level,index){
  const r=level.rounds[index], prev=level.rounds[index-1];
- const teach=!prev||prev.kind!==r.kind||r.kind==='entry'&&prev.lesson!==r.lesson;
- return {phase:teach?'model':'mission',seen:false,help:false,board:blank(),training:blank(),message:'',misses:0,trained:false,detour:false,branch:false,won:false};
+ const changedWind=r.kind==='trail' && prev?.kind==='trail' &&
+   (prev.operation[0]!==r.operation[0] || prev.lesson!==r.lesson ||
+    r.operation.startsWith('×') && (numeric(prev.operation.slice(1).trim())<1)!==(numeric(r.operation.slice(1).trim())<1));
+ const teach=!prev || prev.kind!==r.kind || r.kind==='entry' && prev.lesson!==r.lesson || changedWind;
+ return {core:isExtension(r),phase:teach?'model':'mission',seen:false,help:false,board:blank(),training:blank(),message:'',misses:0,trained:false,detour:false,branch:false,won:false};
 }
 function coreAlternative(round,index){
  if(round.kind==='entry'){
    if(round.lesson==='divide-fraction')return {kind:'entry',lesson:'unit-share',prompt:'Viky divides half a charge equally among three lamps. What part of a whole charge does one lamp get?',answer:'1/6',hint:'Split half the full strip into three equal pieces.',explanation:'Half divided into three equal shares makes one sixth of a whole charge.'};
-   if(['percent','inverse-percent'].includes(round.lesson))return {kind:'entry',lesson:'part-whole',prompt:'The lantern needs one quarter of 28 crystals. How many crystals go inside?',answer:7,hint:'Make four equal piles from 28.',explanation:'28 ÷ 4 = 7 crystals in each quarter.'};
+   if(round.lesson==='inverse-percent')return {kind:'entry',lesson:'part-to-whole',prompt:'One fifth of the signal rack holds 9 sparks. How many sparks fill the whole rack?',answer:45,hint:'Five equal groups of nine fill the entire rack.',explanation:'Five fifths fill one whole. Five groups of 9 hold 45 sparks.'};
+   if(round.lesson==='signed')return {kind:'entry',lesson:'run-engines',prompt:'Viky has 9 sparks. Add four coils of 3 sparks, then send 5 sparks to the tower. How many stay?',answer:16,hint:'Build the four coils first. Then add their power and take away five sparks.',explanation:'4 × 3 gives 12. The lamp has 9 + 12 − 5 = 16 sparks.'};
+   if(round.lesson==='percent')return {kind:'entry',lesson:'part-whole',prompt:'The lantern needs one quarter of 28 crystals. How many crystals go inside?',answer:7,hint:'Make four equal piles from 28.',explanation:'28 ÷ 4 = 7 crystals in each quarter.'};
    return {kind:'entry',lesson:'grade-order',prompt:'Set the gate code. Three engines each use (8 + 4) sparks. How many sparks do they need?',answer:36,hint:'Combine the two spark bundles before making three groups.',explanation:'(8 + 4) × 3 = 12 × 3 = 36 sparks.'};
  }
- if(round.kind==='trail')return {kind:'trail',current:7.5,operation:index%2?'− 2.25':'+ 1.25',answer:index%2?5.25:8.75,explanation:index%2?'7.50 − 2.25 = 5.25.':'7.50 + 1.25 = 8.75.'};
+ if(round.kind==='trail'){
+   const route=round.operation.includes('×')&&round.operation.startsWith('+')
+     ? [6,'+ 3 × 4',18,'Three groups of four carry the glider 12 spaces from 6 to 18.']
+     : ({1:[1,'+ 2.75',3.75,'Start at 1. A gust of 2.75 carries the glider to 3.75.'],
+         2:[3.75,'× 4',15,'Four groups of 3.75 make 15.'],
+         3:[15,'− 4.5',10.5,'From 15, fly back 4 and then half a space to reach 10.5.']})[index];
+   return {kind:'trail',current:route[0],operation:route[1],answer:route[2],explanation:route[3]};
+ }
  if(round.kind==='sum')return {kind:'sum',options:index%2?[15,23,38,8,42,50]:[14,16,30,22,12,34],explanation:'Both stones make the reserved bridge weight.'};
  if(round.kind==='match'){
    const fix=c=>String(c.label||'').includes('%')?{...c,style:'bar',label:undefined}:c;
@@ -149,12 +145,41 @@ function strip(n,d,max=1,scale=d){
  const marks=Math.max(1,Math.min(48,scale*max));
  return `<span class="sk-strip" style="--parts:${marks};--fill:${metre(n/d,max)}%"><i></i>${Array.from({length:marks-1},(_,k)=>`<span class="sk-division${(k+1)%scale===0?' sk-whole':''}" style="left:${100*(k+1)/marks}%"></span>`).join('')}</span>`;
 }
-function line(values,points){
+function line(values,points,flagChoices=[]){
  const lo=Math.min(...values),hi=Math.max(...values);
  const pos=n=>7+86*(n-lo)/(hi-lo||1);
  const from=points.find(p=>p.type==='start'),to=points.find(p=>p.type==='actual');
  const arc=from&&to?`<span class="sk-trajectory" style="left:${Math.min(pos(from.v),pos(to.v))}%;width:${Math.abs(pos(to.v)-pos(from.v))}%"></span>`:'';
- return `<div class="sk-line" role="img" aria-label="${escapeText(points.map(p=>p.name+' '+p.label).join(', '))}"><span class="sk-rail"></span>${arc}${points.map(p=>`<b class="sk-pin sk-${p.type}" style="left:${pos(p.v)}%"><i></i><small>${escapeText(p.name)} ${escapeText(p.label)}</small></b>`).join('')}</div>`;
+ const ticks=flagChoices.map(v=>`<i class="sk-flag-tick" data-stop="${escapeText(v)}" style="left:${pos(numeric(v))}%"></i>`).join('');
+ return `<div class="sk-line" ${ticks?'data-flag-track':''} role="img" aria-label="${escapeText(points.map(p=>p.name+' '+p.label).join(', '))}"><span class="sk-rail"></span>${ticks}${ticks?'<span class="sk-aim" hidden></span>':''}${arc}${points.map(p=>`<b class="sk-pin sk-${p.type}" style="left:${pos(p.v)}%"><i></i><small>${escapeText(p.name)} ${escapeText(p.label)}</small></b>`).join('')}</div>`;
+}
+export function bindSkyFlag(main) {
+ const track=main.querySelector('[data-flag-track]');
+ if(!track)return;
+ const stops=[...track.querySelectorAll('[data-stop]')];
+ const aim=track.querySelector('.sk-aim');
+ let dragging=null;
+ function pick(x){
+   const box=track.getBoundingClientRect();
+   const pct=100*(x-box.left)/box.width;
+   const closest=stops.reduce((a,b)=>Math.abs(parseFloat(a.style.left)-pct)<=Math.abs(parseFloat(b.style.left)-pct)?a:b);
+   aim.style.left=closest.style.left;
+   aim.textContent='⚑ '+closest.dataset.stop;
+   aim.hidden=false;
+   return closest.dataset.stop;
+ }
+ track.addEventListener('pointerdown',event=>{
+   if(dragging!==null||event.button!==0)return;
+   dragging=event.pointerId;track.setPointerCapture(dragging);pick(event.clientX);
+ });
+ track.addEventListener('pointermove',event=>{if(event.pointerId===dragging)pick(event.clientX);});
+ track.addEventListener('pointercancel',()=>{dragging=null;aim.hidden=true;});
+ track.addEventListener('pointerup',event=>{
+   if(event.pointerId!==dragging)return;
+   const value=pick(event.clientX);
+   dragging=null;aim.hidden=true;
+   [...main.querySelectorAll('[data-move="flag"]')].find(button=>button.dataset.value===value)?.click();
+ });
 }
 function solutionPair(r) {
  for(const target of r.options)for(const a of r.options){const b=target-a;if(r.options.includes(b)&&checkAnswer(r,[a,b,target]))return [a,b,target];}
@@ -165,20 +190,14 @@ function pickMatching(r,b) {
 function completeRow(row,bank){return [...row.left,...row.right].every(t=>!String(t).startsWith('@')||bank[String(t).slice(1)]!==undefined);}
 function rowCorrect(row,bank){try{return completeRow(row,bank)&&evaluateEquation(row.left,row.right,bank);}catch{return false;}}
 function autoModel(r,b) {
- if(r.kind==='entry'){b.strategy=0;const [n,d]=String(r.answer).split('/');b.digits=n.replace('-','');b.negative=n.startsWith('-');b.den=d||'';}
- if(r.kind==='trail'){b.strategy=0;b.landing=String(r.answer);}
+ if(r.kind==='entry'){const [n,d]=String(r.answer).split('/');b.digits=n.replace('-','');b.negative=n.startsWith('-');b.den=d||'';}
+ if(r.kind==='trail'){b.landing=String(r.answer);}
  if(r.kind==='sum'){const [a,c,t]=solutionPair(r);b.stones=[a,c];b.target=t;}
  if(r.kind==='match'){const first=r.left[0],right=r.right.find(c=>first.n*c.d===first.d*c.n);b.left=first.id;b.right=right.id;b.gauge=first.d*right.d/gcd(first.d,right.d);}
  if(r.kind==='bank'){b.bank={a:r.bank[0],b:r.bank[1]};b.changed=['a','b'];}
  b.tested=true;
 }
 
-const strategyFor=r=>r.kind==='trail'?trailGroup(r):calibrations[r.lesson]||calibrations['common-pieces'];
-function strategyKeys(r,b) {
- const labels=strategyFor(r);
- const offset=(String(r.prompt||r.operation).length%2)+1;
- return row([0,1,2].map(n=>(n+offset)%3).map(i=>btn('strategy',i,labels[i],b.strategy===i)).join(''));
-}
 function apparatus(kind, active){
  const props={
    trail:'<i class="sk-cloudlet"></i><b class="sk-glider"></b><i class="sk-windsock"></i>',
@@ -189,17 +208,17 @@ function apparatus(kind, active){
  };
  return `<div class="sk-apparatus sk-ap-${kind}${active?' sk-engaged':''}" aria-hidden="true">${props[kind]}</div>`;
 }
-function scene(r,b) {
+function scene(r,b,engaged,operating) {
  if(r.kind==='trail'){
    const origin=numeric(r.current),answer=numeric(r.answer),p=[{type:'start',name:'Start',label:r.current,v:origin}];
    if(b.landing!==null)p.push({type:'mark',name:'Flag',label:b.landing,v:numeric(b.landing)});
    if(b.tested)p.push({type:'actual',name:'Flight',label:r.answer,v:answer});
-   return `<div class="sk-flight-order">${chip('From '+r.current)} ${chip('Wind '+r.operation)}</div>${line([origin,answer,...choices(r).map(numeric)],p)}`;
+   return `<div class="sk-flight-order">${chip('From '+r.current)} ${chip('Wind '+r.operation)}</div>${line([origin,answer,...choices(r).map(numeric)],p,operating?choices(r):[])}`;
  }
  if(r.kind==='entry'){
    const read=dialText(b),n=numeric(read),goal=numeric(r.answer);
    const total=Math.max(1,Math.ceil(Math.abs(goal)*1.5));
-   return `<div class="sk-calibrator"><div class="sk-lamp" style="--charge:${Number.isFinite(n)?metre(Math.abs(n),total):0}%"><i></i></div><div><strong>Signal dial</strong><output>${escapeText(read)}</output><small>Set the value, then light the lamp.</small></div></div>`;
+   return `<div class="sk-calibrator"><div class="sk-lamp" style="--charge:${Number.isFinite(n)?metre(Math.abs(n),total):0}%"><i></i></div><div><strong>Signal dial</strong><output>${escapeText(read)}</output><small>${engaged?'The signal shines at this setting.':'Set the value, then light the lamp.'}</small></div></div>`;
  }
  if(r.kind==='match'){
    const [a,c]=pickMatching(r,b);const max=Math.max(1,...[...r.left,...r.right].map(x=>Math.max(x.whole||1,Math.ceil(x.n/x.d))));
@@ -219,9 +238,7 @@ function scene(r,b) {
 }
 function keys(r,b) {
  if(r.kind==='entry'||r.kind==='trail'){
-   const strategy=strategyKeys(r,b);
-   if(b.strategy!==0)return strategy;
-   if(r.kind==='trail')return row(choices(r).map(n=>btn('flag',n,'Flag '+n,b.landing===n)).join(''));
+   if(r.kind==='trail')return row(choices(r).sort((a,b)=>numeric(a)-numeric(b)).map(n=>btn('flag',n,'⚑ '+n,b.landing===n)).join(''));
    const fractions=String(r.answer).includes('/')||['common-pieces','divide-fraction'].includes(r.lesson);
    return `<div class="sk-dials">${fractions?row(btn('part','digits','Top number',b.part==='digits')+btn('part','den','Bottom number',b.part==='den')):''}
     ${row([1,2,3,4,5,6,7,8,9,0].map(n=>btn('digit',n,n)).join('')+(b.part==='digits'?btn('dot','','Decimal point'): '')+(numeric(r.answer)<0?btn('sign','','Change sign'):'')+btn('erase','','Erase last'))}</div>`;
@@ -249,17 +266,17 @@ function keys(r,b) {
    row(r.bank.map(n=>btn('rune',n,'Set '+active.toUpperCase()+' to '+n)).join('')+btn('undo','','Undo one rune',false,!b.history.length));
 }
 function directions(r,b) {
- if(r.kind==='entry')return b.strategy!==0?'Set up the lamp. Which method fits this order?':'Tap number tiles to set the lamp. For a fraction, set the top and bottom numbers.';
- if(r.kind==='trail')return b.strategy!==0?'Read the wind order. Choose how it changes the starting value.':'Place your flag on the landing value, then launch. The flight leaves its trail.';
+ if(r.kind==='entry')return String(r.answer).includes('/')?'Set the top number, then tap Bottom number and set its value. Light the lantern to test it.':'Tap the digits on the dial. Light the lantern when it shows your answer.';
+ if(r.kind==='trail')return b.landing===null?'Slide a finger along the line to plant a flag, or tap a numbered flag below.':'Launch the glider to test your flag.';
  if(r.fixed)return 'The first stone is bolted down. Pick the missing stone that reaches the new target.';
  if(r.reference)return 'The left lens is cut from one whole tile; the right lenses span two. Pick equal lengths and check on the shared ruler.';
  if(r.kind==='sum')return b.target===null?'Reserve a target on the bridge. Find two other stones that add to it.':'Load two different stones. Tap a loaded stone to lift it back off.';
- if(r.kind==='match')return 'Pick one lens on each side that covers the same length. Then fit a shared ruler and join the beams.';
+ if(r.kind==='match')return !b.left?'Tap a left lens to send the first beam.':!b.right?'Tap a right lens that you think sends the beam just as far.':!b.gauge?'Pick a ruler that divides both lenses into equal pieces.':'Join the beams to test your match.';
  return 'Pick a row to inspect. Select a letter gear and give it a digit. Every copy turns together. Make all rows balance.';
 }
 function actionable(r,b){
- if(r.kind==='entry')return b.strategy===0&&!!b.digits&&(!b.den&&b.part!=='den'||!!b.den)&&Number(b.den||1)!==0;
- if(r.kind==='trail')return b.strategy===0&&b.landing!==null;
+ if(r.kind==='entry')return !!b.digits&&(!b.den&&b.part!=='den'||!!b.den)&&Number(b.den||1)!==0;
+ if(r.kind==='trail')return b.landing!==null;
  if(r.kind==='match')return !!(b.left&&b.right&&b.gauge);
  if(r.kind==='sum')return b.stones.length===2&&b.target!==null;
  return letters(r).every(k=>b.bank[k]!==undefined);
@@ -278,6 +295,19 @@ function missText(r,b){
  if(r.kind==='sum'){const n=b.stones.reduce((a,x)=>a+x,0);return `Your stones reach ${n}; the bridge needs ${b.target}. Keep one stone and replace the other.`;}
  const i=r.rows.findIndex(rr=>!rowCorrect(rr,b.bank));b.pinned=Math.max(i,0);return `Row ${b.pinned+1} still needs a different gear. Inspect that row; the other gears stay in place.`;
 }
+function solvedMath(r,b){
+ if(r.kind==='sum')return b.stones.join(' + ')+' = '+b.target+'.';
+ if(r.kind==='match'){
+   const [left,right]=pickMatching(r,b);
+   return r.reference?label(left)+' reaches exactly as far as '+label(right)+'.':left.n+'/'+left.d+' and '+right.n+'/'+right.d+' reach the same mark on the ruler.';
+ }
+ if(r.kind==='bank'){
+   const row=r.rows[b.pinned]||r.rows[0];
+   const numbers=terms=>terms.map(t=>String(t).startsWith('@')?b.bank[t.slice(1)]:t).join(' ');
+   return numbers(row.left)+' = '+numbers(row.right)+'. These gears also fit every other row.';
+ }
+ return r.explanation;
+}
 function hitText(level,index,r){
  if(!level.isBoss)return prize[r.kind];
  const actions={trail:'The glider crosses the shield line.',sum:'The counterweight lifts a shield.',entry:'The calibrated lamp burns through a shield.',bank:'Linked gears release the seal.',match:'Twin beams open the prism shield.'};
@@ -285,7 +315,9 @@ function hitText(level,index,r){
 }
 export function renderSkyTool(level,index,s) {
  const r=activeRound(level,index,s),b=activeBoard(s),model=s.phase==='model',guided=s.phase==='guided',orig=level.rounds[index];
- const title=model?'Watch Kiwi work the '+toolNames[r.kind].toLowerCase():guided?'Try the '+toolNames[r.kind].toLowerCase():toolNames[r.kind];
+ const [quest,purpose]=stations[level.id];
+ const title=s.won?(level.isBoss?'Shield released!':prize[r.kind]):quest;
+ const skill=r.kind==='entry'?librarySample(s.core?coreAlternative(orig,index):orig)[0]+'.':learningMove[r.kind];
  const prompt=r.kind==='entry'?r.prompt:r.kind==='trail'?`Start at ${r.current}. The wind order is ${r.operation}.`:model||guided?'':({sum:'Power the bridge with two stones.',bank:'Open the gate with linked number gears.',match:'Light the beacon with matching lenses.'})[r.kind];
  const result=s.won||s.branch||(s.trained&&guided);
  const detourLabels={bank:'Open the changed lock',sum:'Balance the next crossing',match:'Try the longer lenses',trail:'Try the changed wind'};
@@ -293,17 +325,20 @@ export function renderSkyTool(level,index,s) {
  let controls;
  if(s.won)controls='<button type="button" class="primary" id="next" data-action="next">'+(index+1===level.rounds.length?(level.isBoss?'Open the guardian gate':'Collect your sky star'):level.isBoss?'Face the next shield':'Travel to the next stop')+' →</button>';
  else if(s.branch)controls=btn('detour','',detourLabels[r.kind]);
- else if(model)controls=s.seen?btn('guide','','Try a small one'):btn('show','','Watch the move');
+ else if(model)controls=s.seen?btn('guide','','Try a small one'):btn('show','','Watch Kiwi use the '+toolNames[r.kind].toLowerCase());
  else if(s.trained&&guided)controls=btn('mission','','Take my mission');
- else controls=keys(r,b)+row(btn('check','',verbs[r.kind],false,!actionable(r,b)));
+ else controls=btn('check','',verbs[r.kind],false,!actionable(r,b));
  let helper=s.won||s.branch?'':s.phase==='mission'?btn('help','','Practice with Kiwi'):btn('mission','',s.help?'Return to my mission':'I’m ready for my mission');
- if(isExtension(orig)&&!s.won&&!s.branch)helper+=btn('path','',s.core?'Return to the optional extension':'Try the grade-five route');
- const demoTip=model ? 'Tap Watch the move. See what changes before you try.' : directions(r,b);
+ if(isExtension(orig)&&!s.won&&!s.branch)helper+=btn('path','',s.core?'Try the extra challenge':'Return to the grade-five flight');
+ const operating=!model&&!result;
+ const demoTip=operating?directions(r,b):'';
+ const steps=model&&s.seen&&r.kind==='entry'?lampModels[librarySample(s.core?coreAlternative(orig,index):orig)[0]==='Measure the fuel that stays'?'subtract':r.lesson] : null;
  const ref=r.kind==='entry' && s.phase==='mission' && !s.won ? librarySample(s.core?coreAlternative(orig,index):orig) : null;
  const engaged=s.won||s.branch||s.trained||(model&&s.seen);
- return `<section class="sk-game sk-${r.kind}${s.won?' sk-won':''}" aria-labelledby="puzzle-title"><div class="sk-brief"><small>${isExtension(orig)?s.core?'Grade-five route · ':'Optional extension · ':''}${s.won?(level.isBoss?'Shield cleared':'Mission complete'):model?'Kiwi’s example':guided?'Guided practice':s.detour?detourTitles[r.kind]:index?'New challenge':'Your mission'}</small><h2 id="puzzle-title" tabindex="-1">${escapeText(title)}</h2>${prompt&&!s.won?'<p>'+escapeText(prompt)+'</p>':''}</div>
-  <div class="sk-playfield" data-motion="${s.won||s.trained?'success':b.tested&&s.phase==='mission'?'retry':'idle'}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div><div class="sk-device">${scene(r,b)}${apparatus(r.kind,engaged)}</div></div>
-  <div class="sk-desk">${result||(model&&s.seen)?'':'<p>'+escapeText(demoTip)+'</p>'}${ref?'<small class="sk-example-ref">Kiwi’s example · '+escapeText(ref[1])+' → '+escapeText(ref[3])+'</small>':''}${s.message?'<p class="sk-message" role="status">'+escapeText(s.message)+'</p>':''}${controls}</div>
+ const benefit=model&&!s.seen?purpose+' '+skill:'';
+ return `<section class="sk-game sk-${r.kind}${s.won?' sk-won':''}" aria-labelledby="puzzle-title"><div class="sk-brief"><small>${isExtension(orig)?s.core?'Grade-five route · ':'Optional extension · ':''}${s.won?(level.isBoss?'Shield cleared':'Mission complete'):model?'Kiwi’s example':guided?'Guided practice':s.detour?detourTitles[r.kind]:index?'New challenge':'Your mission'}</small><h2 id="puzzle-title" tabindex="-1">${escapeText(title)}</h2>${benefit?'<p>'+escapeText(benefit)+'</p>':''}${prompt&&!s.won?'<p class="sk-order">'+escapeText(prompt)+'</p>':''}</div>
+  <div class="sk-playfield" data-motion="${s.won||s.trained?'success':b.tested&&s.phase==='mission'?'retry':'idle'}"><div class="sk-crew" aria-hidden="true"><span class="sk-plank"></span><span class="sk-viky"><i class="actor viky-actor"></i></span><span class="sk-kiwi"><i class="actor kiwi-actor"></i></span></div><div class="sk-device">${scene(r,b,engaged,operating)}${apparatus(r.kind,engaged)}${steps?'<ol class="sk-model-steps">'+steps.map(([name,math])=>'<li>'+escapeText(name)+'<strong>'+escapeText(math)+'</strong></li>').join('')+'</ol>':''}${operating?'<div class="sk-workbench"><p>'+escapeText(demoTip)+'</p>'+keys(r,b)+'</div>':''}</div></div>
+  <div class="sk-desk">${ref?'<small class="sk-example-ref">Kiwi’s example · '+escapeText(ref[1])+' → '+escapeText(ref[3])+'</small>':''}${s.message?'<p class="sk-message" role="status">'+escapeText(s.message)+'</p>':''}${controls}</div>
   ${helper?'<div class="sk-help">'+helper+'</div>':''}</section>`;
 }
 export function moveSkyTool(level,index,s,action,value=''){
@@ -311,7 +346,7 @@ export function moveSkyTool(level,index,s,action,value=''){
  if(s.won)return;
  if(action==='path' && isExtension(level.rounds[index])&&!s.branch){
    const {savedPath,...current}=s;
-   const next=savedPath||{...newSkyTool(level,index),phase:'model',core:true};
+   const next=savedPath||{...newSkyTool(level,index),phase:'model'};
    Object.assign(s,next,{core:!current.core,savedPath:current});
    return;
  }
@@ -340,19 +375,16 @@ export function moveSkyTool(level,index,s,action,value=''){
      const next={bank:'The outer gate opens! A smaller lock seals the inner door.',trail:prize.trail+' A new wind is blowing from the same launch point.',sum:'The bridge rises. One more crossing has a stone already bolted in place.',match:'The beacon shines! The next lenses are cut from different-size strips.'};
      s.branch=true;msg(next[r.kind]);return;
    }
-   s.won=true;msg(hitText(level,index,r)+' '+(r.kind==='sum'?b.stones.join(' + ')+' = '+b.target+'.':r.kind==='match'?(r.reference?'Different fractions of different-size strips cover the same distance.':'Both lenses cover the same part of one whole.'):r.kind==='bank'?'Each letter has one value everywhere.':r.explanation));return;
- }
- if(action==='strategy'&&['entry','trail'].includes(r.kind)&&['0','1','2'].includes(String(value))){
-   b.strategy=Number(value);b.tested=false;if(b.strategy!==0){if(s.phase==='mission')s.misses++;msg(r.kind==='trail'?'Look at the sign on the wind order. Choose a move that fits it.':'That method does not fit the order. Compare the units you are working with.');}else msg(r.kind==='trail'?'Wind set. Mark where you predict the glider will land.':'Lamp calibrated. Set the value using the tiles.');return;
+   s.won=true;msg(hitText(level,index,r)+' '+solvedMath(r,b));return;
  }
  msg('');b.tested=false;
- if(r.kind==='entry'&&b.strategy===0){
+ if(r.kind==='entry'){
    if(action==='part'&&['digits','den'].includes(value))b.part=value;
    if(action==='digit'&&/^\d$/.test(value)&&b[b.part].length<7)b[b.part]=(b[b.part]==='0'?'':b[b.part])+value;
    if(action==='dot'&&b.part==='digits'&&!b.digits.includes('.'))b.digits=(b.digits||'0')+'.';
    if(action==='erase')b[b.part]=b[b.part].slice(0,-1);
    if(action==='sign')b.negative=!b.negative;
- }else if(r.kind==='trail'&&action==='flag'&&b.strategy===0&&choices(r).includes(value)){b.landing=value;}
+ }else if(r.kind==='trail'&&action==='flag'&&choices(r).includes(value)){b.landing=value;}
  else if(r.kind==='match'){
    if(['left','right'].includes(action)&&r[action].some(c=>c.id===value)){b[action]=value;b.gauge=null;}
    if(action==='gauge'&&b.left&&b.right&&Number.isSafeInteger(+value)&&+value>0)b.gauge=+value;

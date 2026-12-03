@@ -1,4 +1,5 @@
-import {evidenceMove,evidencePanel,restoreEvidence} from './dispatch-report.mjs';
+import { rehearse, rehearsalView, restoreRehearsal } from "./dispatch-rehearsal.mjs?v=atlas-whole-1";
+import {evidenceMove,evidencePanel,restoreEvidence} from './dispatch-report.mjs?v=atlas-whole-1';
 const siteArt = id => new URL("./art/dispatch-spyglass/"+id+".webp", import.meta.url).href;
 const prop = file => new URL("../field-guide/"+file, import.meta.url).href;
 const pip = new URL("../viky-and-kiwi.webp", import.meta.url).href;
@@ -66,7 +67,7 @@ export function recordDispatchSearch(caseId,caseData,siteId) {
 }
 
 function newCase(id,completion=null,replays=0) {
-  return {phase:"play",opened:[],observed:observationsFor(id),searches:[],lastSearch:null,lensSite:null,beat:0,completion,replays,entered:false,notesOpen:false,report:restoreEvidence(id)};
+  return {phase:"play",opened:[],observed:observationsFor(id),searches:[],lastSearch:null,lensSite:null,beat:0,completion,replays,entered:false,notesOpen:false,report:restoreEvidence(id),school:"watch"};
 }
 export function dispatchCaseStatus(d) {
   if(d?.phase==="found")return "Found";
@@ -95,7 +96,7 @@ export function restoreDispatch(raw) {
       const attempts=Array.isArray(raw.drafts?.[i]?.attempts)?raw.drafts[i].attempts:[];
       const d=state.cases[id], earned=attempts.some(a=>a?.found===true);
       if(!earned)return;
-      d.completion={source:"previous-version",inference:"unverified"};
+      d.school="ready";d.completion={source:"previous-version",inference:"unverified"};
       const finished=attempts.at(-1)?.found && (id!==state.caseId || ["won","inspect"].includes(raw.scene));
       if(finished){d.opened=[dispatchCases[id].hideout];d.lastSearch=dispatchCases[id].hideout;d.phase="found";}
     });
@@ -108,6 +109,7 @@ export function restoreDispatch(raw) {
     if(!supplied||typeof supplied!=="object")return;
     const d=state.cases[id], item=dispatchCases[id];
     d.report=restoreEvidence(id,supplied.report);
+    d.school=restoreRehearsal(supplied.school,supplied.entered || supplied.completion?"ready":"watch");
     d.entered=supplied.entered===true;
     d.notesOpen=supplied.notesOpen===true;
     d.completion=normalizeCompletion(supplied.completion,id);
@@ -220,7 +222,7 @@ export function mountDispatch(root,api) {
     if(d.phase==="found"&&!searching) {
       const other=state.caseId==="mailbag"?"map":"mailbag",otherStatus=dispatchCaseStatus(state.cases[other]);
       const verb=otherStatus==="New"?"Start":otherStatus==="Found"?"View":"Continue";
-      const pairComplete=Boolean(state.cases[other].completion || otherStatus==="Found");
+      const pairComplete=d.report.done && state.cases[other].report.done;
       const next=button(other==="map"?"next":"first",verb+" the "+other+" case",pairComplete?"secondary":"primary");
       const replay=button("replay","Replay the "+state.caseId+" case");
       const exit=button("finish",api.finishLabel || "Back to harbor map",pairComplete?"primary":"secondary");
@@ -231,13 +233,21 @@ export function mountDispatch(root,api) {
     let status="";
     if(searching)status='<div class="dp-feedback" data-kind="searching"><strong>Viky lifts the flap at the '+notice(d.lastSearch).toLowerCase()+'…</strong></div>';
     else if(d.phase==="miss")status='<div class="dp-feedback" data-kind="miss"><strong tabindex="-1">No '+(state.caseId==="mailbag"?"mailbag":"map")+' at the '+notice(d.lastSearch).toLowerCase()+'.</strong><span>'+item().misses[d.lastSearch]+'</span></div>';
-    return status+placeCards()+journal();
+    return status+placeCards()+journal()+button('school-open','Practice with Kiwi','quiet-link');
   }
   function redraw(focus) {
     if(destroyed)return;
     const d=data(), won=d.phase==="found"&&!searching;
     const previous=focus|| (root.contains(document.activeElement)?{action:document.activeElement.dataset.dAction,site:document.activeElement.dataset.site,beat:document.activeElement.dataset.beat}:null);
     api.setTitle?.(item().title);
+    if(!won && !searching && d.school!=="ready"){
+      root.innerHTML='<article class="game-board dispatch-board dp-game">'+caseNavigation()+rehearsalView(state.caseId,d.school,prop)+'</article>';
+      if(focus){
+        const same=[...root.querySelectorAll("[data-d-action]")].find(b=>b.dataset.dAction===focus.action && b.dataset.site===focus.site);
+        (same || root.querySelector(".dp-goal")).focus({preventScroll:true});
+      }
+      return;
+    }
     root.innerHTML='<article class="game-board dispatch-board dp-game'+(quiet()?" dispatch-quiet":"")+'" data-case="'+state.caseId+'" data-phase="'+(searching?"searching":d.phase)+'">'+
       caseNavigation()+'<header class="dp-brief"><h2 class="dp-goal" tabindex="-1">'+(won?item().goal:item().mission)+'</h2>'+
       '<p class="dp-purpose">'+(won?'Viky found the '+state.caseId+' at the '+notice(item().hideout).toLowerCase()+'.':escape(item().purpose))+'</p>'+
@@ -246,7 +256,7 @@ export function mountDispatch(root,api) {
       '<div class="console dispatch-console dp-console">'+consoleView()+'</div></article>';
     if(previous?.action) {
       const el=Array.from(root.querySelectorAll("button[data-d-action]")).find(b=>b.tabIndex>=0 && b.dataset.dAction===previous.action && (!previous.site||b.dataset.site===previous.site) && (previous.beat==null||b.dataset.beat===String(previous.beat)) && !b.disabled);
-      el?.focus({preventScroll:true});
+      (el || root.querySelector(".dp-goal"))?.focus({preventScroll:true});
     }
   }
 
@@ -343,10 +353,22 @@ export function mountDispatch(root,api) {
       return;
     }
     if(searching)return;
+    if(action.startsWith("school-") && d.phase!=="found"){
+      stopLens();
+      d.school=rehearse(state.caseId,d.school,action,site);
+      save();redraw({action,site});
+      if(d.school==="matched")cue("win");
+      if(d.school==="retry")cue("retry");
+      announce(root.querySelector(".dp-demo [role=status]")?.textContent || root.querySelector(".dp-goal")?.textContent);
+      return;
+    }
     if(d.phase==="found"){
       if(performance.now()<lockUntil || event.detail>1)return;
       if(action.startsWith("report-")){
+        const wasDone=d.report.done,oldMisses=d.report.wrong;
         evidenceMove(state.caseId,d.report,action,site);save();redraw({action,site});
+        if(!wasDone && d.report.done){cue("win");root.querySelector(".dp-evidence h3")?.focus({preventScroll:true});}
+        else if(d.report.wrong>oldMisses)cue("retry");
         if(d.report.message)announce(d.report.message);return;
       }
       if(action==="next")enterCase("map");

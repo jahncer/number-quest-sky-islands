@@ -1,5 +1,6 @@
-import {installExhibit,marketCrossing} from './museum-installations.mjs';
-import {assembly,btn,choices,esc,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs';
+import { evidenceBench as assembly, onInstrument } from "./humanities-bench.mjs?v=atlas-whole-1";
+import {installExhibit,marketCrossing} from './museum-installations.mjs?v=atlas-whole-1';
+import {btn,choices,esc,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs?v=atlas-whole-1';
 const links={
  mesa:'https://www.nps.gov/meve/learn/historyculture/cliff_dwellings_home.htm',pueblo:'https://indianpueblo.org/new-mexicos-19-pueblos/',
  burial:'https://www.nps.gov/afbg/learn/historyculture/archaeology.htm',community:'https://www.nps.gov/afbg/learn/historyculture/activism.htm',
@@ -66,12 +67,16 @@ const culture={title:'A Living Community Label',stops:[studioLesson('Keep the ma
  'The case holds two named accounts and an interpretation that both can support.')]};
 const civicRecords=[['Government of Canada · Democracy in Canada','Canadian voters elect members of the House of Commons.',links.canada],['United States House of Representatives · The House Explained','U.S. voters elect members of the House of Representatives.',links.us]];
 function shipPlan(kind,fare,need){
- const fares=[fare,9],changed=need==='toll';return stage(kind,'Choose the market crossing','A fictional crew has 10 tokens. Compare each fare and access note before sending the apples. Keep enough money to get home.',
- ()=>({route:null,cost:null}),s=>prop('Market route chart',marketCrossing(s,fares)+'<div class="mi-market-order">'+archive('Market order',changed?'Market-day toll: the north fare rose from 6 to 10. Both landings fit the cart. Revise to the lower total fare.':'Choose the lower total fare. Both landings can take today’s cart.')+'</div>'+meterRoutes(fares,false)+tags(s.route!=null?['Route: '+['North','South'][s.route]]:[])),
- s=>choices('route',[['0','North crossing'],['1','South crossing']],s.route)+ (s.route==null?'':choices('cost',fares.map((n,i)=>[String(i),'Spend '+n+' tokens']),s.cost)+btn('ship','','Run the apple ferry',s.cost==null?'disabled':'')),
- (s,a,v)=>{if(a==='route'&&[0,1].includes(+v)){s.route=+v;s.cost=null;return {};}if(a==='cost'&&s.route!=null){s.cost=+v;return {};}
- if(a==='ship'&&s.cost!=null){if(fares[s.cost]!==fares[s.route])return miss('Your proposed spending must match the selected crossing.');if(s.route!==(fares[0]<fares[1]?0:1))return miss(changed?'The toll changed the north fare. Compare the revised fares to keep more tokens for the crew.':'The shipment seeks the lower fare. Compare both totals.');s.arrived=true;return win();}return {};},
- s=>'The cart reaches the market. The crew spends '+fares[s.route]+' tokens, leaving '+(10-fares[s.route])+'.');}
+ const fares=[fare,9],changed=need==='toll';return stage(kind,'Choose the market crossing','Viky has 10 tokens. Send the apple cart on the cheaper crossing. Tip: subtract the fare from 10 to see what stays in the purse.',
+ ()=>({route:null,cost:null}),s=>prop('Market route chart',marketCrossing(s,fares)+'<div class="mi-market-order">'+archive('Market order',changed?'Market-day toll: the north fare rose from 6 to 10. Both landings fit the cart. Revise to the lower total fare.':'Choose the lower total fare. Both landings can take today’s cart.')+'</div>'+meterRoutes(fares,false)+'<div class="hm-purse" aria-label="Ten-token purse">'+Array.from({length:10},(_,i)=>'<i class="'+(s.cost!=null&&i<fares[s.cost]?'paid':'')+'">●</i>').join('')+'</div>'+tags(s.route!=null?['Route: '+['North','South'][s.route]]:[])),
+ s=>s.arrived&&changed?source('A message for Viky','The crew wants to ask about the new toll. Who should receive its question about a public decision?')+choices('petition',[['0','The ship painter'],['1','An elected local representative']],null):choices('route',[['0','North crossing'],['1','South crossing']],s.route)+ (s.route==null?'':choices('cost',fares.map((n,i)=>[String(i),'Spend '+n+' tokens']),s.cost)+btn('ship','','Run the apple ferry',s.cost==null?'disabled':'')),
+ (s,a,v)=>{if(s.arrived&&changed){
+   if(a!=='petition')return {};
+   if(v!=='1')return miss('The painter can change the hull color. Who represents residents when public rules are discussed?');
+   s.sentQuestion=true;return win();
+ }if(a==='route'&&[0,1].includes(+v)){s.route=+v;s.cost=null;return {};}if(a==='cost'&&s.route!=null){s.cost=+v;return {};}
+ if(a==='ship'&&s.cost!=null){if(fares[s.cost]!==fares[s.route])return miss('Your proposed spending must match the selected crossing.');if(s.route!==(fares[0]<fares[1]?0:1))return miss(changed?'The toll changed the north fare. Compare the revised fares to keep more tokens for the crew.':'The shipment seeks the lower fare. Compare both totals.');s.arrived=true;return changed?say('The apples arrived. Send the crew’s question about the toll.'):win();}return {};},
+ s=>'The cart reaches the market. The crew spends '+fares[s.route]+' tokens, leaving '+(10-fares[s.route])+'.'+(s.sentQuestion?' Viky forwards the crew’s toll question to its representative.':''));}
 function meterRoutes(fares,limited){return tags(['North · '+fares[0]+' tokens · '+(limited?'steps':'level landing'),'South · '+fares[1]+' tokens · ramp']);}
 const civic={title:'The Council Desk',stops:[studioLesson('Compare like with like','Kiwi puts elected bodies side by side. Compare the same civic question for each place.',
  n=>tags(n?['Canada · elected members','United States · elected members']:['Who elects this chamber?']),[['Line up the records','Ask who elects the members of each named chamber.']],'A shared feature can support a comparison while other government features differ.'),
@@ -107,13 +112,17 @@ const caribbean={title:'Voices in a Caribbean Exhibit',stops:[studioLesson('Keep
 const obsRecord=['National Park Service · Hopewell Culture Obsidian','Material in Ohio artifacts has been traced to origins including Obsidian Cliff in Wyoming and Bear Gulch in Idaho. That fact alone does not trace an individual person’s whole journey.',links.glass];
 function mapGlass(kind,origin){
  const points=[[22,35],[20,84],[110,28],[118,85],[201,56]],locations=['Wyoming source','Idaho source','Northern waypoint','Southern waypoint','Ohio find'];
- return stage(kind,'Draw two possible obsidian routes','Pin the known source and Ohio find. Draw two different possible routes between them. Dashed paths show ideas to investigate.',
+ return stage(kind,'Draw two possible obsidian routes',s=>s.from==null?'Read the sample tag. Tap its matching source on the map: WY for Wyoming or ID for Idaho.':s.to==null?'Tap the place the sample was found. OH marks Ohio.':s.paths.length<2?'Tap a waypoint to draw a possible route. Draw one through the north and one through the south.':'Both routes could fit. Choose evidence that could help tell which was used.',
  ()=>({from:null,to:null,paths:[],question:null}),s=>{const labels=points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+([s.from,s.to].includes(i)?'#17635d':'#867864')+'"/><text x="'+x+'" y="'+(y-9)+'" text-anchor="middle" font-size="7">'+['WY','ID','Northern stop','Southern stop','Ohio'][i]+'</text>').join('');
  const route=s.paths.map(v=>'<polyline points="'+[points[origin],points[v],points[4]].map(p=>p.join(',')).join(' ')+'" stroke="#884f25" fill="none" stroke-width="3" stroke-dasharray="6 4"/>').join('');
- return prop('Schematic map · west to east','<svg class="fs-board" viewBox="0 5 226 100" role="img" aria-label="Known source and find, '+s.paths.length+' possible paths"><rect x="1" y="6" width="224" height="97" rx="8" fill="#dbe5cb"/>'+route+labels+'</svg>'+tags(['● Known endpoint','– – Possible path'])+archive(...obsRecord)+source('Sample tag · practice map','This sample’s material matches the '+locations[origin]+'. It was recovered in Ohio. Waypoints are hypothetical.'));
- },s=>s.from==null?choices('from',[['0','Pin Wyoming'],['1','Pin Idaho']],null):s.to==null?choices('to',[['2','Pin northern waypoint'],['4','Pin Ohio find']],null):
- s.paths.length<2?choices('route',[['2','Draw via northern waypoint'],['3','Draw via southern waypoint']],null):
- choices('research',[['0','A dated, sourced find along a proposed path'],['1','A blank map border'],['2','A label claiming one traveler without a record']],s.question),
+ const targets=s.from==null?[0,1]:s.to==null?[2,4]:s.paths.length<2?[2,3]:[];
+ const move=s.from==null?'from':s.to==null?'to':'route';
+ const pins=targets.map(i=>{
+   const [x,y]=points[i],label=s.paths.includes(i)?'✓':(['WY','ID','N','S','OH'][i]);
+   return '<button type="button" class="hm-map-pin" data-move="'+move+'" data-value="'+i+'" style="left:'+100*x/226+'%;top:'+100*(y-5)/100+'%" aria-label="'+esc(locations[i])+'">'+label+'</button>';
+ }).join('');
+ return prop('Schematic map · west to east','<div class="hm-interactive-map"><svg class="fs-board" viewBox="0 5 226 100" role="img" aria-label="Known source and find, '+s.paths.length+' possible paths"><rect x="1" y="6" width="224" height="97" rx="8" fill="#dbe5cb"/>'+route+labels+'</svg>'+pins+'</div>'+tags(['● Known endpoint','– – Possible path'])+archive(...obsRecord)+source('Sample tag · practice map','This sample’s material matches the '+locations[origin]+'. It was recovered in Ohio. Waypoints are hypothetical.'));
+ },s=>s.paths.length<2?'':choices('research',[['0','A dated, sourced find along a proposed path'],['1','A blank map border'],['2','A label claiming one traveler without a record']],s.question),
  (s,a,v)=>{const k=+v;if(a==='from'&&s.from==null){if(k!==origin)return miss('Use the geological match on this sample’s tag.');s.from=k;return {};}
  if(a==='to'&&s.from!=null){if(k!==4)return miss('Pin the documented findspot. The intermediate waypoints are hypothetical.');s.to=k;return {};}
  if(a==='route'&&s.to===4&&[2,3].includes(k)){if(s.paths.includes(k))return miss('That dashed path is already on the map. Keep it and draw a different possibility.');s.paths.push(k);return say('This path is a hypothesis. The two solid endpoint pins stay in place.');}
@@ -134,3 +143,9 @@ const argent={title:'Argent’s Archive Desk',stops:[studioLesson('File source, 
  slot('Research next','What could add evidence?',['A guessed itinerary','A dated, sourced find between the endpoints'],1,'Look for a record linking a place and time to the material.')],
  'Argent keeps the documented origin, uncertain route and research lead in three separate drawers.')]};
 export const historyStudio={curator,memory,culture,civic,bridge,caribbean,trade,'guardian-history':argent};
+
+// The ship, map pins and viewfinder each keep their controls attached to the instrument.
+curator.stops[1]=onInstrument(curator.stops[1]);
+for(const game of [trade,civic]){
+  game.stops=game.stops.map(stop=>stop.kind!=="model" && !stop.bind?onInstrument(stop):stop);
+}

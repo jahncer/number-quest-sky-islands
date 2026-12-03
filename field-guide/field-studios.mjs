@@ -1,4 +1,4 @@
-import {readingStudio} from './dispatch-studio.mjs';
-import {scienceStudio} from './station-studio.mjs';
-import {historyStudio} from './museum-studio.mjs';
+import {readingStudio} from './dispatch-studio.mjs?v=atlas-whole-1';
+import {scienceStudio} from './station-studio.mjs?v=atlas-whole-1';
+import {historyStudio} from './museum-studio.mjs?v=atlas-whole-1';
 export const humanitiesScience={...readingStudio,...scienceStudio,...historyStudio};

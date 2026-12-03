@@ -7,12 +7,12 @@ if(query.get("island")==="clues"){
 }else if(mission && Object.hasOwn(islandMissions,query.get("mission"))){
   if(mission.core)location.replace(mission.href);
   else {
-    const { openMission }=await import("./island-journey.mjs");
+    const { openMission }=await import("./island-journey.mjs?v=sky-stations-2");
     await openMission(mission,query.get("practice")==="1" && mission.id==="fuel-run");
   }
 }else if(Object.hasOwn(shores,query.get("shore"))){
-  const { openShore }=await import("./island-journey.mjs");
+  const { openShore }=await import("./island-journey.mjs?v=sky-stations-2");
   openShore(query.get("shore"));
 }else{
-  await import("./game.mjs?v=island-journeys-1");
+  await import("./game.mjs?v=sky-stations-2");
 }

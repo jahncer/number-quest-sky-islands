@@ -69,7 +69,7 @@ function makePump({kind,title,instruction,start,change,sign,choices,initialScale
       return {};
     }};
 }
-const fuelExample={kind:'model',title:'Watch Viky add fuel',instruction:'This training tank starts half full. Viky has another quarter-tank of fuel. Follow Kiwi’s marks as she adds it.',
+const fuelExample={kind:'model',title:'Watch Viky add fuel',instruction:s=>s.quarters?'The same fuel fills two fourths. Pour one more fourth and watch where the fuel stops.':'Help Viky fuel the ferry. Slide the fourths gauge onto her half-full tank.',
   work:['quarters','confirm'],
   initial:()=>({quarters:false,added:false}),reward:'Half a tank is two fourths. Pour one more fourth and the tank reaches three fourths. The dashed line marks the original half.',
   view:s=>panel('Kiwi’s training tank',stand('pump-station',strip({n:s.quarters?4:2,fill:s.added?3:s.quarters?2:1,old:s.added?2:null}))+
@@ -84,7 +84,7 @@ const fuel={title:'Fuel Exchange',stops:[fuelExample,
 function loaf(n,amount,caption){
  return stand('bread-board',strip({n,fill:amount,label:caption||'One whole loaf',theme:'bread'}));
 }
-const fold={kind:'model',title:'Fold a loaf for two',instruction:'Viky has one loaf for two crews. Fold the ends together to find the middle, then slice on the fold.',
+const fold={kind:'model',title:'Fold a loaf for two',instruction:s=>s.folded?'The fold marks two equal pieces. Slice there to give each crew its share.':'Viky has one loaf for two crews. Fold the ends together to find the middle.',
   work:['fold','slice'],
   initial:()=>({folded:false,cut:false}),reward:'Two equal pieces make one loaf. Each crew gets 1/2 of the original loaf.',
   view:s=>panel('Baker’s board',loaf(s.folded?2:1, s.cut?0:(s.folded?2:1))+
@@ -232,7 +232,7 @@ function tankJob({kind,title,instruction,spaces,available,take,shareName,labels,
     return {};
   }};
 }
-const owlModel={kind:'model',title:'Meet Copperwing at the fuel dock',instruction:'Copperwing needs half of the fuel in this tank. Only two of the four spaces have fuel. Watch what one filled cell means.',
+const owlModel={kind:'model',title:'Meet Copperwing at the fuel dock',instruction:s=>s.moved?'Compare the dock and ship tanks. One of the two filled spaces moved. Compare how much that cell fills in each whole.':'Copperwing needs half of the available fuel. Send one of the two filled spaces to the ship.',
   work:['flow'],
   initial:()=>({moved:false}),reward:'One of two filled cells is half the available fuel. That same cell takes up one fourth of the whole tank.',
   view:s=>panel('One tank · four equal spaces',strip({n:4,fill:s.moved?1:2,old:2})+

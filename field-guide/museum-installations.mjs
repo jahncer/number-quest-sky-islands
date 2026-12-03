@@ -1,5 +1,5 @@
 // Illustrative exhibit furniture and mechanisms. Labels come from the child's pinned sources.
-import {esc} from './field-studio-tools.mjs';
+import {esc} from './field-studio-tools.mjs?v=atlas-whole-1';
 
 const galleries={
  'Gallery visitor desk':{kind:'room',label:'Gallery wall',tags:['Park record','Living voices','Open question']},
@@ -71,7 +71,7 @@ export function installExhibit(board,state,count){
 export function marketCrossing(state,fares) {
  const route=state.route, x=route==null?28:route===0?19:38;
  const upper=route===0;
- return `<figure class="mi-market" data-route="${route==null?'pending':upper?'north':'south'}" aria-label="Market crossing"><svg viewBox="0 0 320 87" role="img" aria-label="${esc(route==null?'Two ferry routes to market':(upper?'North':'South')+' route. Fare '+fares[route]+' tokens.')}">
+ return `<figure class="mi-market" data-arrived="${Boolean(state.arrived)}" data-route="${route==null?'pending':upper?'north':'south'}" aria-label="Market crossing"><svg viewBox="0 0 320 87" role="img" aria-label="${esc(route==null?'Two ferry routes to market':(upper?'North':'South')+' route. Fare '+fares[route]+' tokens.')}">
  ${rect(0,0,320,87,'#9dc7b5')}${path('M77 0h152l-16 18 11 24-12 45H75l10-26-14-19 15-20z','#6aa9ae')}${path('M5 74Q130 34 311 13M4 82Q164 61 315 74','none','stroke="#d7bc80" stroke-width="5"')}
  ${path('M48 44Q120 -5 248 25M48 45Q125 91 249 54','none','stroke="#e7e0aa" stroke-width="2" stroke-dasharray="5 4"')}
  ${text(151,18,'North · '+fares[0])}${text(151,78,'South · '+fares[1])}

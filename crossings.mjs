@@ -176,13 +176,16 @@ function landing(state, solved) {
 }
 
 function gear(state, solved) {
+  const selected=Number(state.selected?.match(/^turn-([1-4])$/)?.[1]) || 1;
+  const marker=solved?3:selected;
   return `<div class="crossing-stage cx-gear-stage"><div class="cx-clock" role="group" aria-label="Gear dial. One quarter is right, two quarters bottom, three quarters left and one full turn at the top.">
     <div class="cx-clock-face" aria-hidden="true"></div>
-    <div class="cx-clock-hand" aria-hidden="true" style="--rotation:${solved ? 270 : 90}deg"></div>
+    <i class="cx-start-mark" aria-hidden="true"></i>
+    <div class="cx-clock-hand" aria-hidden="true" style="--rotation:${marker*90}deg"></div>
     <span class="cx-clock-hub" aria-hidden="true">↻</span>
     ${[1, 2, 3, 4].map(i => button(`turn-${i}`, i === 4 ? "1 turn" : `${i}/4`, `cx-stop cx-stop-${i}`,
       `aria-label="${i === 4 ? "One full turn" : i === 1 ? "One quarter of a turn" : i + " quarters of a turn"}"${state.selected === `turn-${i}` ? " data-tried" : ""}${solved ? " disabled" : ""}`)).join("")}
-  </div></div>`;
+  </div><small class="cx-mark-key">Gold notch = start at 1/4 · pointer = your stop</small></div>`;
 }
 
 export function renderCrossing(config, state, solved = state.solved) {

@@ -38,7 +38,7 @@ function rack(s,action) {
   return '<div class="rope-bench"><b>Ship’s rope rack</b>'+ropePegs(s.marks,action,s.clips)+
     '<small>'+ (s.removed?"One rope is now on the ferry.":"Every knot stands for one rope.")+'</small></div>';
 }
-const ropeExample={kind:"model",title:"Fit a line to the ferry",instruction:"Viky needs to know how long each rope is. Move the loose tip to the ruler’s zero mark.",
+const ropeExample={kind:"model",title:"Fit a line to the ferry",instruction:s=>s.aligned?"Read the far tip. Tap its peg to record this rope on the rack.":"Help Viky fit the ferry’s rigging. Slide the loose tip to zero to measure its length.",
   work:["align","pin"],
   initial:()=>({active:0,lengths:[2],marks:[null],aligned:false}), view:s=>riggingBoard(s,true),
   act(s,a,v){if(a==="align"){s.aligned=true;return note("The far end touches ½. This rope is half a meter long.");}
@@ -93,7 +93,7 @@ function route(kind,title,goal,buoys=[]){
         return wrong(buoys.length?"The beacon needs opposite sides that line up. Trace the missing horizontal and vertical sides.":"Your trail shows "+s.marker[0]+" east and "+s.marker[1]+" north. Compare those moves to the flight order.");}return {};},
     reward:buoys.length?"The fourth buoy lights up. Opposite sides line up and the rescue route closes.":"Viky lands at ("+x+", "+y+"). The trail shows the east leg followed by the north leg."};
 }
-const flightLesson={kind:"model",title:"Read a pilot’s chart",instruction:"Kiwi’s flight order is (2, 1). The first number tells Viky how far east to fly. The second tells her how far north.",
+const flightLesson={kind:"model",title:"Read a pilot’s chart",instruction:s=>s.leg?"The second number is 1. From this landing, fly one space north to the buoy.":"Fly to the rescue buoy at (2, 1). The first number is 2. Fly two spaces east from the start.",
   work:["east","north"],
   initial:()=>({leg:0,marker:null,flown:null}),view:s=>skyGrid(s,true)+(s.leg===0?btn("east",0,"Fly 2 spaces east",'data-tool="handle"'):btn("north",0,"Turn 1 space north",'data-tool="handle"')),
   act(s,a){if(a==="east"&&s.leg===0){s.leg=1;s.marker=s.flown=[2,0];return note("Now turn north. Keep the two spaces you already flew.");}

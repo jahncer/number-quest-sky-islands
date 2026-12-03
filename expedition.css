@@ -128,12 +128,9 @@ body { background: radial-gradient(ellipse at 15% 0, #265362 0, transparent 55re
   .flight-panel .crossing { padding:14px; }
   .flight-panel .crossing-stage:not(.cx-gear-stage) { padding-inline:9px; }
 }
-.read-mission { border:1px solid #628087; background:#193a42; color:#e9f8f4; border-radius:10px; min-height:44px; padding:5px 11px; font-weight:650; font-size:.82rem; }
-.read-mission:hover { background:#2a4c52; }
 @media(max-width:550px) {
   .expedition-location { display:none; }
   .expedition-counter { margin-left:0; }
-  .read-mission { margin-left:auto; }
 }
 
 .boss-gate .practice-boss { margin:6px 0 0; min-height:44px; background:#fff7e5; color:#3e2e27; }

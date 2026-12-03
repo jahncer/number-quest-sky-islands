@@ -1,14 +1,14 @@
 import { shores, shoreUrl } from "./island-missions.mjs";
 import { newMail, renderMail, moveMail } from "./sky-mail.mjs";
-import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool } from "./sky-tools.mjs";
+import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool, bindSkyFlag } from "./sky-tools.mjs?v=sky-stations-2";
 import { mountSiteMenu } from "./site-menu.mjs";
-import { speakOverMusic } from "./audio-mix.mjs";
+import { cue } from "./harbor/cue.mjs";
 import { checkAnswer, gradeNumberAnswer } from "./engine.mjs?v=flight-1";
 import { answerFormat, lessonFor } from "./lessons.mjs?v=cloud-clues-1";
 import { fieldActions, fieldPractice, firstUnbalancedRow, landingsFor, mismatchHint, placeRune, tryFieldExample } from "./field-tools.mjs?v=flight-1";
 import { legacyDelivery, campaignLevels, isComplete, isLevelOpen, isWorldOpen, nextQuest, worlds } from "./campaign.mjs?v=first-island-2";
-import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice, stopFractionNarration } from "./fraction-practice.mjs?v=math-guide-1";
-import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=atlas-games-2";
+import { createFractionPractice, fractionPracticeMarkup, mountFractionPractice } from "./fraction-practice.mjs?v=sky-stations-2";
+import { getCrossing, createCrossingState, renderCrossing, moveCrossing, bindCrossingDrag } from "./crossings.mjs?v=sky-stations-2";
 import { getCargo, createCargoState, renderCargo, moveCargo } from "./cargo.mjs?v=atlas-games-2";
 
 import { readProgress, storageKey } from "./campaign-store.mjs?v=first-island-2";
@@ -320,7 +320,7 @@ function renderPlay() {
     <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> ${parentShore(level)?safe(shores[level.id].name):"Map"}</button>
       <span class="expedition-location">${safe(world.name)} <span aria-hidden="true">/</span> <strong>${safe(level.name)}</strong></span>
       <span class="expedition-counter">${reward ? (game.practiceBattle ? "Practice complete" : "Quest complete") : `${chapter} · ${count}`}</span>
-      ${!reward && !game.sky && !game.mail && !level.isBoss && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" ? '<button class="read-mission" type="button" data-action="read-mission">Read aloud</button>' : ""}</div>
+      </div>
     <h1 class="sr-only" id="page-title" tabindex="-1">${safe(level.name)} · ${chapter}</h1>
     ${reward ? renderReward() : game.crossing && !level.isBoss ? renderFlight() :
       `<div class="quest-layout${(game.sky||game.mail)&&!level.isBoss?' sk-solo':''}">${level.isBoss ? renderArena(level, world, reached) : game.sky || game.mail ? "" : renderFieldScene(level, reached, level.rounds.length)}
@@ -347,6 +347,7 @@ function playMove(move) {
   const result = game.crossing ? moveCrossing(game.crossing, game.crossingState, move) : moveCargo(game.cargo, game.cargoState, move);
   if (game.crossing) game.crossingState = result.state;
   else game.cargoState = result.state;
+  if(game.crossing?.id==="gear" && /^turn-[1-4]$/.test(move))cue(result.solved?"win":"retry");
   if(result.solved && game.mail){
     game.mail.phase="dispatch-ready";
     game.mail.message=result.message;
@@ -615,11 +616,11 @@ function check(round, landingIndex = null) {
 }
 
 function render(move, focus = null) {
-  stopFractionNarration();
   starCount.innerHTML = `<span aria-hidden="true">★</span> ${stars()} / ${islandCount} stars`;
   main.innerHTML = game ? renderPlay() : renderMap();
   const panel = main.querySelector("[data-fraction-practice]");
   if (panel) mountFractionPractice(panel, game.practice, (state) => { game.practice = state; });
+  bindSkyFlag(main);
   const flight = main.querySelector(".crossing");
   if (flight) bindCrossingDrag(flight, playMove);
   const scene = game?.level.isBoss && !game.reward ? "boss" : "adventure";
@@ -725,7 +726,12 @@ document.addEventListener("click", (event) => {
   if (action === "sky" && game.sky && game.status !== "correct") {
     const state=game.sky;
     const oldPhase=state.phase;
+    const misses=state.misses;
     moveSkyTool(game.level,game.index,state,button.dataset.move,button.dataset.value);
+    if(button.dataset.move==="check"){
+      if(state.won || state.trained || state.branch)cue("win");
+      else if(state.misses>misses || state.phase==="guided")cue("retry");
+    }
     if(state.won){game.status="correct";recordSolved();}
     saveSkyCheckpoint();
     const selector='[data-action="sky"][data-move="'+CSS.escape(button.dataset.move)+'"][data-value="'+CSS.escape(button.dataset.value)+'"]';
@@ -734,21 +740,9 @@ document.addEventListener("click", (event) => {
     announce(state.message);
     return;
   }
-  if (action === "read-mission") {
-    stopFractionNarration();
-    const readables = "#puzzle-title, .cx-goal, .cargo-goal, .puzzle-instruction, .trail-board, .landing-choices legend, .entry-label, .answer-format, .bank-label, .cx-result, .cargo-feedback, .feedback, .cx-hint, .cargo-clue, .practice-question, .practice-direction, .practice-feedback, #next";
-    const copy = [...main.querySelectorAll(readables)].filter((node) => node.getClientRects().length)
-      .map((node) => node.innerText).filter(Boolean).join(". ");
-    const narration = new SpeechSynthesisUtterance(copy);
-    narration.lang = "en-US";
-    narration.rate = .92;
-    speakOverMusic(narration);
-    return;
-  }
   if (action === "lesson-return" && game.crossing) {
     const workshop = main.querySelector(".tile-workshop");
     workshop.open = false;
-    stopFractionNarration();
     workshop.querySelector("summary").focus();
     return;
   }
@@ -782,7 +776,7 @@ document.addEventListener("click", (event) => {
       const heading = lesson.querySelector("h3");
       heading.tabIndex = -1;
       heading.focus();
-    } else stopFractionNarration();
+    }
     if (action === "lesson-return") {
       const actions = { entry: "#entry", trail: '[data-action="land"], #entry', sum: '[data-action="sum"]',
         match: `[data-side="${game.match.left ? "right" : "left"}"]`, bank: `[data-slot="${game.slot}"]` };

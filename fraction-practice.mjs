@@ -1,4 +1,3 @@
-import { speakOverMusic, stopSpeaking } from "./audio-mix.mjs";
 
 const partNames = {
   3: { whole: "three", unit: "third", label: "thirds" },
@@ -63,7 +62,6 @@ export const fractionPracticeMarkup = `
         <span class="practice-tile-value" aria-hidden="true"></span><span class="practice-tile-verb">Add tile</span>
       </button>
       <button type="button" class="secondary" data-practice-action="undo" aria-label="Undo last tile">Undo</button>
-      <button type="button" class="text-action" data-practice-action="listen" hidden>Listen</button>
     </div>
     <div class="practice-options" hidden>
       <button type="button" class="secondary" data-practice-action="split"></button>
@@ -80,16 +78,11 @@ function paintStrip(board, parts, filled) {
   }).join("");
 }
 
-export function stopFractionNarration() {
-  stopSpeaking();
-}
-
 export function mountFractionPractice(panel, initial, save) {
   let state = initial;
   const control = (action) => panel.querySelector(`[data-practice-action="${action}"]`);
   const add = control("add");
   const undo = control("undo");
-  const listen = control("listen");
   const split = control("split");
   const match = control("match");
   const drop = panel.querySelector(".practice-drop");
@@ -102,7 +95,6 @@ export function mountFractionPractice(panel, initial, save) {
   const options = panel.querySelector(".practice-options");
   const referenceLabel = reference.querySelector(".practice-reference-label");
   const referenceBoard = reference.querySelector(".practice-board");
-  listen.hidden = !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function";
 
   function update() {
     const { parts, mode, filled, canExplore, started } = state;
@@ -132,17 +124,8 @@ export function mountFractionPractice(panel, initial, save) {
   }
 
   function act(action) {
-    if (action === "listen") {
-      const narration = new SpeechSynthesisUtterance(feedback.textContent);
-      narration.lang = "en-US";
-      narration.rate = 0.92;
-      stopFractionNarration();
-      speakOverMusic(narration);
-      return;
-    }
     const next = changeFractionPractice(state, action);
     if (next === state) return;
-    stopFractionNarration();
     state = next;
     save(state);
     update();

@@ -394,3 +394,10 @@
   .fy-slot[data-drop="true"], .fy-slot[data-mark="active"], .fy-slot[data-mark="fault"] { outline-color: Highlight; }
   .fy-game button:focus-visible, .fy-game summary:focus-visible { outline-color: Highlight; }
 }
+
+.fy-scene .fy-pilots{position:absolute;left:calc(var(--fy-boat-x) - 5%);bottom:42%;width:11%;z-index:4;transition:left .72s cubic-bezier(.4,.05,.44,1);pointer-events:none}
+.fy-pilots .kiwi-actor{position:absolute;width:43%;bottom:-1%;left:-18%}.fy-pilots .viky-actor{width:80%;margin-left:15%}
+.fy-command-demo{padding:.4rem .6rem;border-bottom:1px solid #a9b7a0;background:#e3efdb;color:#21443c}
+.fy-command-demo>div{display:flex;gap:.4rem;align-items:center;font-weight:650}.fy-command-demo .fy-glyph{width:29px;height:29px}.fy-command-demo .fy-label{font-size:.82rem}
+.fy-command-demo>div>span:last-child::before{content:" → ";color:#39665e}
+@media(prefers-reduced-motion:reduce){.fy-scene .fy-pilots,.fy-pilots .actor{transition:none!important;animation:none!important}}

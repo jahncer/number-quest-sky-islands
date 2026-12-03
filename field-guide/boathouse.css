@@ -174,10 +174,36 @@
   background:#745136;
   box-shadow:clamp(47px,8vw,92px) 0 #745136;
 }
-.game-world .river-chart .bh-perch .river-pip {
-  left:10%;
-  bottom:16%;
-  width:76%;
-  z-index:1;
-  filter:drop-shadow(0 2px 2px #2b302d70);
+
+.bh-map-labels {
+  position: absolute; inset: 5% 2% auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px; align-items: start; z-index: 3; pointer-events: none; text-align:center;
 }
+.bh-map-labels span,.bh-arrival {
+  padding: .3rem .4rem; border: 1px solid #b89755; border-radius: .55rem;
+  color: #183f40; background: #fff4d8; font-weight: 740; line-height: 1.16;
+}
+.bh-map-labels span {font-size:clamp(.76rem,2.8vw,.98rem)}
+.water[data-layer="land"] .bh-chart-landmark i {
+  background:linear-gradient(160deg,transparent 40%,#68844d 42% 60%,#a7784f 61%);
+  transform:none; border:0; border-radius:0; height:90%; left:4%; right:4%;
+}
+.water[data-layer="land"] .bh-chart-landmark[data-way="steps"] i {
+  background:linear-gradient(116deg,transparent 37%,#587746 38% 54%,#875d43 55%);
+}
+.bh-arrival {position:absolute; left:50%; top:5%; transform:translateX(-50%); text-align:center; width:max-content; max-width:80%; z-index:4}
+.bh-arrival strong,.bh-arrival span {display:block}
+.bh-arrival strong::first-letter{text-transform:uppercase}
+.bh-example-path {position:absolute; left:58%; right:15%; top:24%; height:27%; border-right:4px dashed #fff5af; border-top:4px dashed #fff5af; border-radius:0 18px 0 0;filter:drop-shadow(0 1px 2px #394e38)}
+.bh-example-path i {position:absolute;right:-9px;bottom:-4px;border-inline:7px solid transparent;border-top:10px solid #fff5af}
+@media(prefers-reduced-motion:no-preference) {
+ body:not(.quiet) .bh-example-path {animation:bh-route-in .8s ease-out both}
+ body:not(.quiet) .phase-4 .ferry {animation:bh-boarded .8s ease-out both}
+ @keyframes bh-route-in {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+ @keyframes bh-boarded {0%{translate:0 6px}35%{translate:0 -4px}65%{translate:0 2px}100%{translate:0 0}}
+}
+.bh-perch .actor {position:absolute;bottom:30%}
+.bh-perch .viky-actor {width:74%;left:21%}
+.bh-perch .kiwi-actor {width:36%;left:2%}
+.bh-example-path b {position:absolute;bottom:calc(100% + 5px);left:-20px;background:#fff4cf;border-radius:5px;padding:.12rem .35rem;color:#234640;font-size:.8rem}
+.river-chart:is(.phase-3,.phase-4) :is(.map-key,.site-list,.piers) {display:none}

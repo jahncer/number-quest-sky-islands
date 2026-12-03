@@ -1,5 +1,5 @@
-import { mountDispatch } from "../harbor/dispatch.mjs";
-import { mountFerry, recoverFerry } from "../harbor/ferry.mjs";
+import { mountDispatch } from "../harbor/dispatch.mjs?v=atlas-whole-1";
+import { mountFerry, recoverFerry } from "../harbor/ferry.mjs?v=atlas-whole-1";
 import { cue } from "../harbor/cue.mjs";
 import { change, load, progress, visit } from "./state.mjs?v=panel-1";
 import { esc, link, url } from "./ui.mjs";
@@ -30,7 +30,9 @@ export function saveHarborProgress(row, mission, snapshot) {
   row.index = mission.steps.findIndex(step => step.id === activeId);
   let newlyEarned = false;
   mission.steps.forEach((step, index) => {
-    const result = reading ? stored.cases[step.id]?.completion : stored.results[step.id];
+    // Keep stars already in the journal. New case credits require sending an evidence-backed report.
+    const mystery = reading ? stored.cases[step.id] : null;
+    const result = reading ? mystery?.report?.done || mystery?.completion?.source==="previous-version" : stored.results[step.id];
     if (!result || row.answers[index]) return;
     row.answers[index] = { type: "harbor", unit: step.id };
     newlyEarned = true;
@@ -80,7 +82,7 @@ export function mountHarborMission(main, mission, subject, who, announce) {
     cue, announce,
     quiet: () => reduced.matches || document.body.classList.contains("quiet"),
     finishLabel: back,
-    completedMessage: (reading ? "Both items found!" : "Both deliveries made!") +
+    completedMessage: (reading ? "Both couriers received your evidence!" : "Both deliveries made!") +
       " Your " + subject.place + " star is saved.",
     finish: () => location.assign(map),
   });

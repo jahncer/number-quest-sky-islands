@@ -2,6 +2,7 @@ import { esc, link, url } from "./ui.mjs";
 import { load, progress, updateMission } from "./state.mjs?v=panel-1";
 import { cue } from "../harbor/cue.mjs";
 import { softenMusic } from "../audio-mix.mjs";
+import { subjects } from "./library.mjs?v=atlas-whole-1";
 
 const labels = {model:"Kiwi’s example", guided:"Try it together", mission:"Your mission", transfer:"New challenge"};
 const navBtn = (id,text,cls="") => '<button type="button" class="'+cls+'" data-nav="'+id+'">'+text+'</button>';
@@ -13,6 +14,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
   const island=subject==="math";
   const key=id==="copperwing"?"guardian-math":id, map=island&&main.dataset.islandBack||url("subject",subject);
   const islandName=main.dataset.islandName;
+  const homeName=island?islandName:subjects[subject]?.place;
   const read=()=>progress(load(who),key).workshop;
   function restore(value) {
     return value?.version===1 && Number.isInteger(value.index) && game.stops[value.index] && value.board && typeof value.records==="object"
@@ -51,18 +53,18 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     let action;
     if(example && done)action=navBtn("return","Back to my move","ws-primary");
     else if(done)action=lastStop?(island&&!practice&&main.dataset.nextMission?
-      link("Next: "+(main.dataset.nextTitle||"Island mission"),main.dataset.nextMission,"ws-primary")+" ":"")+
-      link(island&&islandName?"Return to "+islandName:"Return to the map",map,"ws-primary")+" "+navBtn("again","Play again"):
+      link(main.dataset.nextTitle?"Next mission · "+main.dataset.nextTitle:"Next island mission",main.dataset.nextMission,"ws-back")+" ":"")+
+      link(homeName?"Return to "+homeName:"Return to the map",map,"ws-primary")+" "+navBtn("again","Play again"):
       navBtn("next",game.stops[v.index+1].kind==="guided"?"Try it together":game.stops[v.index+1].kind===stop.kind?"Next job":({model:"Watch Kiwi’s next example",mission:"Start your mission",transfer:"Try the new challenge"}[game.stops[v.index+1].kind]),"ws-primary");
     else action=stop.controls?.(v.board)??"";
     if(done && stop.reviewActions)action=stop.reviewActions(v.board)+action;
     const extra=example&&!done?navBtn("return","Back to my move"):!example&&!done&&v.index>0?navBtn("help","Watch Kiwi’s example"):!example&&!done&&v.index===0?navBtn("skip","I’m ready to try"):"";
     const heading=island?'<header class="ws-heading iq-heading"><div><small>'+esc(islandName||"Sky Islands")+'</small><h1>'+esc(game.title)+'</h1></div>'+link("← "+(islandName||"Island map"),map,"ws-back")+'</header>':
-      '<header class="ws-heading"><h1>'+esc(game.title)+'</h1>'+link("← World map",map,"ws-back")+'</header>';
+      '<header class="ws-heading"><div><small>'+esc(homeName)+'</small><h1>'+esc(game.title)+'</h1></div>'+link("← Map",map,"ws-back")+'</header>';
     const held=done?"success":v.feedback==="retry"?"retry":"idle";
     main.innerHTML='<div class="ws-game ws-'+id+(island?' iq-island':'')+'" data-subject="'+subject+'" data-index="'+v.index+'" data-won="'+done+'" data-mode="'+(example?"help":stop.kind)+'"'+(island?' data-held="'+held+'"':'')+'>'+
       heading+
-      '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((practice?"Guardian practice · ":"")+labels[stop.kind])+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
+      '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((practice?"Guardian practice · ":"")+(stop.label || labels[stop.kind]))+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
       '<h2 tabindex="-1">'+esc(stop.title)+'</h2>'+(done?'':'<p>'+esc(goal)+'</p>')+'</div>'+
       '<div class="ws-scene" data-motion="'+motion+'"><div class="ws-crew" aria-hidden="true"><i class="ws-platform"></i><span class="ws-viky"><span class="actor viky-actor"></span></span><span class="ws-kiwi"><span class="actor kiwi-actor"></span></span></div>'+
       '<div class="ws-instrument">'+stop.view(v.board)+'</div></div>'+
@@ -70,11 +72,14 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       (done?'<p class="ws-reward" tabindex="-1">'+esc(reward||v.message||"Delivery complete!")+'</p>':"")+
       '<div class="ws-controls">'+action+'</div></div></section><div class="ws-tools">'+extra+'</div></div>';
     if(done){for(const b of main.querySelectorAll('[data-move],[data-dial-move]'))b.disabled=true;}
+    else stop.bind?.(main,v.board,go);
     if(focus){
       const nodes=[...main.querySelectorAll('button:not(:disabled)')];
       const el=focus.nav?nodes.find(n=>n.dataset.nav===focus.nav):focus.dial?main.querySelector('input[data-dial-move]'):
         focus.move?nodes.find(n=>n.dataset.move===focus.move&&n.dataset.value===focus.value):null;
-      (el||main.querySelector(done?".ws-reward":".ws-brief h2")).focus({preventScroll:true});
+      const nextFocus=el||main.querySelector(done?".ws-reward":".ws-brief h2");
+      nextFocus.focus({preventScroll:true});
+      if(done || focus.newStage)nextFocus.scrollIntoView({block:"nearest",behavior:"instant"});
     }
     if(motion!=="idle")motionTimer=setTimeout(()=>{const scene=main.querySelector(".ws-scene");if(scene)scene.dataset.motion="idle"},1100);
   }
@@ -99,7 +104,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     }
     if(!example)save();
     if(id!=="memory" && (result.won || result.wrong))sound(result.won?"win":"retry");
-    const activity=island&&(result.motion||stop.work?.includes(move)&&"work");
+    const activity=result.motion || (stop.work?.includes(move) && (island?"work":"walk"));
     render(id==="memory"?"idle":result.won?"success":result.wrong?"retry":activity||"idle",{move,value,dial});
     disposeEffect=stop.effect?.(main,v.board,result);
     announce((example||state).message || main.querySelector(".ws-reward")?.textContent || "");
@@ -135,7 +140,7 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
       }
       case "return":example=null;break;
     }
-    render("idle",b.dataset.nav==="return"?{nav:"help"}:{});announce(main.querySelector(".ws-brief").innerText);
+    render("idle",{newStage:true});announce(main.querySelector(".ws-brief").innerText);
   },{signal:events.signal});
   last=JSON.stringify(state);render();
   return {who,refresh(){if(practice)return;const next=restore(read());if(JSON.stringify(next)!==last){state=next;last=JSON.stringify(next);example=null;render();}},

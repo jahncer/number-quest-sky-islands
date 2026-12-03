@@ -4,14 +4,14 @@ import {mailStage,mailButton} from './mail-instruments.mjs';
 // The original mail jobs teach their tools. A new dispatch tests each tool
 // against changed quantities before marking that stop complete.
 const examples=[
- ['Bridge planks','A tiny bridge has two equal spaces. One plank is already in place.','The second half covers the gap. Two halves make one crossing.'],
- ['Fuel marks','A half-tank can also be read in quarters.','Change the marks without moving fuel. Two of four marks still mean one half.'],
- ['Landing line','Start at one eighth. Follow a wind of two eighths to the right.','One eighth plus two eighths lands on three eighths.'],
- ['Two fuel pumps','The dock has 0.50 L. Pump one tenth and five hundredths into a boat.','0.10 + 0.05 = 0.15 L moved. The dock still has 0.35 L.'],
- ['Stamp pouches','Viky packs two strips of three stamps. Four loose stamps are shared by two couriers.','The strips hold six stamps. Viky gets two loose stamps, so her pouch carries eight.'],
- ['Mail depots','Split 12 bundles between two depots. Split one depot’s bundles into three bins.','Six bundles go to each depot. Two bundles go into each of its three bins.'],
- ['Nearest tower','The signal flare is at 2.7 on the line from 2 to 3.','It is 0.3 from tower 3 and 0.7 from tower 2. Tower 3 is closer.'],
- ['Wind lanes','Both wind lanes have the same full length. Compare a half with a quarter.','Two fourths reaches farther than one fourth. The half-length wind wins.']
+ ['Bridge planks','Help the mail cart cross. The training bridge has two equal spaces and one plank in place.','The second half covers the gap. Two halves make one crossing.'],
+ ['Fuel marks','Viky needs a quarter-tank measure for the ferry. Watch Kiwi mark the same half tank in quarters.','Change the marks without moving fuel. Two of four marks still mean one half.'],
+ ['Landing line','Catch the glider by adding its wind to its starting point. Start at 1/8 and watch it fly another 2/8.','One eighth plus two eighths lands on three eighths.'],
+ ['Two fuel pumps','Refuel the mail boat with two pump sizes. The dock has 0.50 L. Move one tenth, then five hundredths.','0.10 + 0.05 = 0.15 L moved. The dock still has 0.35 L.'],
+ ['Stamp pouches','Help Viky count her pouch. She keeps two strips of three stamps and splits four loose stamps evenly with one other courier.','The strips hold six stamps. Viky gets two loose stamps, so her pouch carries eight.'],
+ ['Mail depots','Give every bin an equal load. Share 12 bundles between two depots, then split one depot’s share among three bins.','Six bundles go to each depot. Two bundles go into each of its three bins.'],
+ ['Nearest tower','A lost pilot needs the closest tower. Watch which tower is nearer to a flare at 2.7.','It is 0.3 from tower 3 and 0.7 from tower 2. Tower 3 is closer.'],
+ ['Wind lanes','Help the glider catch the wind that carries it farther. Compare a half and a quarter of the same route.','Two fourths reaches farther than one fourth. The half-length wind wins.']
 ];
 const box=(items)=>'<div class="sm-tools">'+items.join('')+'</div>';
 const button=(move,value,label,pressed=false,disabled=false)=>`<button type="button" data-action="mail" data-move="${move}" data-value="${value}"${pressed?' aria-pressed="true"':''}${disabled?' disabled':''}>${label}</button>`;

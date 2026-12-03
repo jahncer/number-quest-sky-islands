@@ -29,8 +29,8 @@
           "field-guide/guardian-games.css?v=panel-1",
           "field-guide/game-world.css?v=atlas-games-2",
           "field-guide/outcomes.css?v=panel-1",
-          ...(["harbor-mysteries", "ferry-deliveries"].includes(route.get("play")) ? ["harbor/harbor.css"] : []),
-          ...(route.get("play") === "dock" ? ["field-guide/boathouse.css"] : []),
+          ...(["harbor-mysteries", "ferry-deliveries"].includes(route.get("play")) ? ["harbor/harbor.css?v=atlas-whole-1"] : []),
+          ...(route.get("play") === "dock" ? ["field-guide/boathouse.css?v=atlas-whole-1"] : []),
         ]) {
           const sheet = document.createElement("link");
           sheet.rel = "stylesheet";
@@ -46,10 +46,10 @@
       } else {
         if(route.has("play")||route.has("guardian")){
           for(const file of ["cloudwing-rescue/characters.css","field-guide/workshop.css","field-guide/field-studios.css","field-guide/coastal-games.css"]){
-            const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=atlas-games-2";document.head.append(sheet);
+            const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=atlas-whole-1";document.head.append(sheet);
           }
         }
-        await import("./field-guide/expeditions.mjs?v=atlas-games-2");
+        await import("./field-guide/expeditions.mjs?v=atlas-whole-1");
       }
     </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>

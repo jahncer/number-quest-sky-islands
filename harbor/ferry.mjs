@@ -96,13 +96,14 @@ export function mountFerry(root,api) {
   const tell=text=>api.announce(text);
   const controls=(action,label,cls="secondary",extras="")=>'<button type="button" data-fy="'+action+'" class="'+cls+'" '+extras+'>'+escape(label)+'</button>';
   const prop=(kind,name)=>'<img class="fy-'+kind+'" alt="" src="'+asset(name)+'">';
-  root.innerHTML='<section class="game-board fy-game" aria-label="Debug the ferry"><header class="fy-brief"><small class="fy-job-label"></small><h2 tabindex="-1"></h2><p class="fy-goal-copy"></p></header><div class="scene fy-scene" role="img"><span class="fy-sign fy-supply">Supply dock</span><span class="fy-sign fy-repair">Repair dock</span>'+prop("boat","ferry")+prop("crate","parcel")+'<img class="fy-rail" alt="" src="'+railArt+'">'+prop("bird","heron")+'<i class="fy-spanner" aria-hidden="true"></i><span class="fy-deck"></span></div><div class="console fy-console"></div></section>';
+  root.innerHTML='<section class="game-board fy-game" aria-label="Debug the ferry"><header class="fy-brief"><small class="fy-job-label"></small><h2 tabindex="-1"></h2><p class="fy-goal-copy"></p></header><div class="scene fy-scene" role="img"><span class="fy-pilots" aria-hidden="true"><i class="actor kiwi-actor"></i><i class="actor viky-actor"></i></span><span class="fy-sign fy-supply">Supply dock</span><span class="fy-sign fy-repair">Repair dock</span>'+prop("boat","ferry")+prop("crate","parcel")+'<img class="fy-rail" alt="" src="'+railArt+'">'+prop("bird","heron")+'<i class="fy-spanner" aria-hidden="true"></i><span class="fy-deck"></span></div><div class="console fy-console"></div></section>';
   const game=root.querySelector(".fy-game"), scene=game.querySelector(".fy-scene"), desk=game.querySelector(".fy-console");
   const elem=cls=>game.querySelector(".fy-"+cls);
   function paintBoard(board,win) {
     const ret=s.job==="return", {boat,crate}=board;
     const boatX=boat==="repair"?65:35, crateX=crate==="deck"?boatX:crate==="supply"?27:73;
     scene.classList.toggle("fy-calm",api.quiet());scene.classList.toggle("fy-victory",win);scene.dataset.goal=goal(s.job);
+    scene.dataset.motion=win?"success":s.phase==="fault"?"retry":"idle";
     scene.style.setProperty("--fy-boat-x",boatX+"%");scene.style.setProperty("--fy-crate-x",crateX+"%");
     scene.style.setProperty("--fy-crate-y",crate==="deck"?"57%":"49%");scene.style.setProperty("--fy-crate-w",crate==="deck"?"7%":"9%");
     scene.style.setProperty("--fy-bird-x",ret?(win?"17%":"23%"):(win?"90%":"83%"));
@@ -131,6 +132,7 @@ export function mountFerry(root,api) {
     }
     if(s.phase==="running")return ["running","Sailing · step "+((active??0)+1)+" of "+s.program.length,note||"Watch the ferry follow the glowing block."];
     if(freshCrewPlan())return ["ready","Test the crew’s plan or change it.","Sail to test it. Use × to take out a block, or drag to rearrange."];
+    if(!s.program.length && s.job==="outbound")return ["ready","Your turn at the command tray.","The crate starts on the supply dock. Which block gets it aboard? Tap a block or drag it into slot 1."];
     return ["ready",localMessage||(s.program.length?"Ready to test your plan?":"Build your first plan."),s.program.length?"Drag blocks to reorder, or tap a block for move buttons. Sail runs them from left to right.":"Drag a block into Your plan, or tap one to add it to the next empty space."];
   }
   function builder(cursor) {
@@ -157,6 +159,10 @@ export function mountFerry(root,api) {
     return '<div class="fy-builder" data-settled="'+settled+'">'+toolbox+'<section class="fy-sequence" aria-label="Your program"><h3>'+(settled?"Your delivery plan":"Your plan <small>Up to 3 blocks</small>")+'</h3><ol class="fy-slots">'+slots+'</ol>'+move+'</section></div>';
   }
 
+  function demonstration(){
+    if(s.job!=="outbound"||s.program.length||s.results.outbound||s.phase!=="build")return "";
+    return '<div class="fy-command-demo"><b>Kiwi shows one move</b><div><span>Crate on deck</span>'+ferryCommandMarkup("Unload")+'<span>Crate on dock</span></div></div>';
+  }
   function help() {
     return '<details class="fy-example fy-help"'+(helpOpen?" open":"")+'><summary>See a one-block example</summary><div class="fy-example-body"><p>Viky and Kiwi’s practice ferry is already carrying a parcel. Try one block and watch what changes.</p><div class="fy-example-board" role="img" aria-label="Practice ferry. The parcel is '+(demo===2?"on the dock.":"on deck.")+'"><img class="fy-example-boat" src="'+asset("ferry")+'" alt=""><span class="fy-example-dock">Dock</span><img class="fy-example-crate" data-delivered="'+(demo===2)+'" src="'+asset("parcel")+'" alt=""></div><div class="fy-example-run">'+(demo===0?controls("demo-add","Add Put down crate"):demo===1?controls("demo-run","Run that block"):controls("demo-reset","Try it again"))+'<span>'+(demo===0?"Practice plan: empty":demo===1?"1 · Put down crate":"The parcel is on the dock.")+'</span>'+controls("demo-close","Back to my plan","quiet-link")+'</div></div></details>';
   }
@@ -180,7 +186,7 @@ export function mountFerry(root,api) {
     const exit=controls("finish",api.finishLabel || "Back to harbor map",pairComplete?"primary":"secondary");
     const completion=pairComplete?'<p class="fy-complete">'+escape(api.completedMessage || "Both deliveries complete! The pier is repaired and the tools are home.")+'</p>':"";
     const settled=completion+'<div class="fy-result-actions result-actions">'+(pairComplete?exit+next+rerun:next+rerun+exit)+'</div>';
-    desk.innerHTML='<div class="fy-feedback" data-kind="'+kind+'"><strong tabindex="-1">'+escape(title)+'</strong><span>'+escape(message)+'</span></div>'+(!sailing()&&!won?help():"")+builder(count)+(won?settled:actions);
+    desk.innerHTML=demonstration()+'<div class="fy-feedback" data-kind="'+kind+'"><strong tabindex="-1">'+escape(title)+'</strong><span>'+escape(message)+'</span></div>'+(!sailing()&&!won?help():"")+builder(count)+(won?settled:actions);
     if(old?.fy)focusButton(old.fy,old.index,old.op);
   }
   function saveRender(){save();render();}

@@ -30,3 +30,5 @@
 .world-storm .equations,.world-storm.equations{--island-art:url(sky-art/storm-equations.webp)}
 
 .route-picture{background-image:url(sky-art/sunrise-playfield.webp);background-size:cover;background-position:center}
+
+.expedition.world-crystal:not(.guardian-play) .sk-playfield,.expedition.world-storm:not(.guardian-play) .sk-playfield{background-image:var(--island-art);background-position:50% 55%}

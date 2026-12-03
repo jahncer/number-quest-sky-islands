@@ -104,3 +104,34 @@
 @media(prefers-reduced-motion:reduce) {
   .ws-game .cg-sloop,.ws-game .cg-lookout img,.ws-game .cg-traveler { animation:none; transition:none; }
 }
+
+.cg-layer-tools {display:flex;gap:.45rem;flex-wrap:wrap}
+.cg-pencil-example,.cg-off-route {fill:none;stroke:#d08217;stroke-width:6;stroke-linecap:round}
+.cg-off-route {stroke:#973a2a;stroke-width:3;stroke-dasharray:4 3}
+.cg-trace-log {padding:.35rem .6rem;border-left:4px solid #b8792d;background:#faf0d8;font-weight:700}
+.ws-game .cg-map-pins .cg-map-dot[data-missed=true] {background:#944630;color:#fff;outline:2px dashed #532b24;outline-offset:2px}
+.ws-game[data-won=true] .cg-trace-log {background:#d7ebda;border-color:#326849}
+@media(prefers-reduced-motion:no-preference) {
+ .cg-pencil-example {stroke-dasharray:1;animation:cg-pencil-trace 1.2s ease-out both}
+ @keyframes cg-pencil-trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+
+.cg-demonstration{padding:.4rem .65rem;border-inline-start:4px solid #b68740;background:#fbebc6;border-radius:6px}
+.cg-demonstration>div{display:flex;align-items:center;justify-content:space-evenly;gap:6px;margin:.25rem 0}
+.cg-demonstration>div>.cg-sloop{height:43px;width:64px}.cg-example-tile{display:inline-flex;gap:.3rem;align-items:center;font-size:.88rem;font-weight:730}
+.cg-demonstration p{font-size:.87rem;line-height:1.32}.cg-demo-tile b{color:#1c574e}
+.ws-game .cg-program [data-program-slot]{position:relative;border:2px dashed #887345;border-radius:8px;min-height:62px;background:#fff4d2;padding:.3rem;flex:1}
+.ws-game .cg-program [data-over=true]{outline:3px solid #b16b23;background:#ffe8a3}
+.ws-game.ws-debug button:is([data-move=put],[data-move=slot]){touch-action:none;cursor:grab}
+.ws-game.ws-debug .cg-lifted{background:#ffe8a3;cursor:grabbing}
+.cg-jobs [data-ready=true]{box-shadow:inset 0 -4px #468264}.cg-credit>summary,.cg-writing>summary{cursor:pointer;text-decoration:underline}
+.cg-writing{width:100%}.cg-own-words{margin:5px 0}
+.ws-game .cg-fork button{min-width:0;width:100%;font-size:.85rem}
+.ws-game.ws-debug .cg-bridge{min-height:126px;background:#74b8b9 url(../harbor/art/maker-ferry-setting.webp) center 65%/100% 100%;align-items:end;padding:.4rem .4rem .55rem}
+.ws-game.ws-debug .cg-bridge>div{align-self:start;background:#173d3de6;color:#fff6da;border-radius:.4rem;font-weight:700}
+.ws-game.ws-debug .cg-command-crate{width:27px;height:24px;margin:0 auto;background:url(parcel.webp) center/contain no-repeat}
+.ws-game.ws-debug .cg-command-ferry .cg-command-crate{left:32%;top:15%;width:22%;height:40%;filter:drop-shadow(1px 1px 1px #253b32)}
+.ws-game[data-won=true] .cg-jobs button,
+.ws-game[data-won=true] .cg-program button,
+.ws-game[data-won=true] .cg-fork button{display:none}
+.ws-game[data-won=true] .cg-fork [data-path]::before{content:attr(data-path);font-weight:750;font-size:.9rem}

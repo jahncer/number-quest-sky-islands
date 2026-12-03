@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    if (location.protocol === "file:") {
+      location.replace("http://127.0.0.1:4200/math.html" + location.search + location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Solve five kinds of math puzzles in a playful sky-island adventure.">
   <meta name="theme-color" content="#102732">
@@ -12,12 +17,12 @@
   <link rel="stylesheet" href="./cargo.css?v=sky-courier-1">
   <link rel="stylesheet" href="./crossings.css?v=atlas-games-2">
   <link rel="stylesheet" href="./expedition.css?v=first-island-2">
-  <script type="module" src="./math-entry.mjs?v=island-journeys-1"></script>
+  <script type="module" src="./math-entry.mjs?v=sky-stations-2"></script>
   <script type="module" src="./music.mjs?v=gentler-mix-1"></script>
   <link rel="stylesheet" href="./site-menu.css">
   <link rel="stylesheet" href="./cloudwing-rescue/characters.css">
-  <link rel="stylesheet" href="./sky-tools.css">
-  <link rel="stylesheet" href="./sky-art.css?v=island-journeys-1">
+  <link rel="stylesheet" href="./sky-tools.css?v=sky-stations-2">
+  <link rel="stylesheet" href="./sky-art.css?v=sky-stations-2">
   <link rel="stylesheet" href="./island-journey.css">
   <script>
     const mission = new URLSearchParams(location.search).get("mission");

@@ -58,3 +58,18 @@
 @keyframes sm-lit{from{transform:scale(.5);opacity:0}70%{transform:scale(1.28)}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.sm-arrival i{animation:none}}
 .expedition .tile-workshop [data-practice-action=listen]{display:none}
+.sk-game .sk-order{font-weight:690}.sk-workbench{margin-top:8px;border-top:1px solid #bcaa82;padding-top:6px}.sk-workbench>p{font-weight:700;line-height:1.35}.sk-workbench .sk-controls{justify-content:flex-start}
+.sk-trail .sk-workbench .sk-controls{justify-content:space-evenly;background:linear-gradient(transparent 46%,#ae8d52 47% 53%,transparent 54%)}
+.sk-model-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.4rem;padding:0;list-style:none;margin:.6rem 0 0}
+.sk-model-steps li{background:#f8efd6;border:1px solid #bead82;border-radius:6px;padding:.4rem;font-size:.86rem;line-height:1.25}.sk-model-steps strong{display:block;margin-top:.25rem;color:#235855}
+.sk-glider{width:41px;height:24px;background:transparent url(cloudwing-rescue/art/glider.webp) center/contain no-repeat;clip-path:none}
+.sk-game .sk-stones .sk-rock{min-height:2.5rem}.sk-won .sk-brief h2{color:#215c40}
+@media(max-width:480px){.sk-game .sk-model-steps{grid-template-columns:1fr}.sk-model-steps li{display:flex;gap:.4em;align-items:baseline;justify-content:space-between}.sk-model-steps strong{margin:0}}
+
+.cx-gear-stage{display:flex;flex-direction:column;align-items:center}
+.cx-start-mark{position:absolute;top:calc(50% - 4px);left:calc(50% + 38px);height:8px;width:12px;background:#ffd55e;border:2px solid #73592d;border-radius:3px}
+.cx-mark-key{color:#fff5d6;background:#214746;padding:.2rem .5rem;border-radius:6px;text-align:center}
+
+.sk-line[data-flag-track]{touch-action:none;cursor:crosshair}
+.sk-flag-tick{position:absolute;top:44%;height:14%;border-left:2px solid #715c43}
+.sk-aim:not([hidden]){position:absolute;z-index:2;bottom:55%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#275956;color:#fff3d6;font-size:14px;font-weight:800}

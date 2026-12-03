@@ -1,6 +1,7 @@
+import { bindCommandTray } from './command-tray.mjs?v=atlas-whole-1';
 import { esc } from "./ui.mjs";
 import { playNotes, stopNotes } from "./beat-audio.mjs";
-import { executeCommand, ferryCommandMarkup } from "../harbor/ferry.mjs";
+import { executeCommand, ferryCommandMarkup } from "../harbor/ferry.mjs?v=atlas-whole-1";
 
 const button = (move, value, label, selected) => `<button type="button" data-move="${move}" data-value="${esc(value)}"${typeof selected === "boolean" ? ` aria-pressed="${selected}"` : ""}>${esc(label)}</button>`;
 const field = (name, controls) => `<fieldset class="cg-field"><legend>${esc(name)}</legend><div class="cg-choices">${controls}</div></fieldset>`;
@@ -43,9 +44,12 @@ function rhythmEffect(main,_board,result) {
   return ()=>{clearTimeout(ready);stopNotes();};
 }
 const replay = (value,label)=>`<button type="button" data-review-action="${value}">${label}</button>`;
+const wharfDemo=(name,left,right,why)=>'<div class="cg-demonstration"><b>'+esc(name)+'</b><div>'+left+'<span aria-hidden="true">→</span>'+right+'</div><p>'+esc(why)+'</p></div>';
+const exampleTile=(mark,words)=>'<span class="cg-example-tile"><b aria-hidden="true">'+mark+'</b>'+esc(words)+'</span>';
 const echo = {
   kind:"model", title:"Watch Kiwi’s four beats",
-  instruction:"Play Kiwi’s call. Keep counting through the quiet beat. Copy all four tiles, then send the same call.",
+  label:"Try it with Kiwi",
+  instruction:s=>s.score.every(v=>v===null)?"Watch or listen to Kiwi. The quiet tile lasts one beat. Tap a sound below to copy the first beat.":allBeats(s.score)?"Compare your four tiles with Kiwi’s four. Send your copy when they match.":"Set the next beat. Tap any filled tile to change it.",
   initial:()=>({score:[null,null,null,null],select:0,played:false}),
   view:s=>headings("Signal desk",
     "<strong>Kiwi’s call</strong>"+beatStrip(reference,"cg-demo","Kiwi’s four-beat call")+
@@ -54,7 +58,7 @@ const echo = {
     field("Set the selected beat",Object.entries(names).map(([tone,label])=>button("tone",tone,label)).join(""))+
     (allBeats(s.score)?button("send","","Send my copy"):""),
   act(s,action,value){
-    if(action==="listen")return listeningBeat(reference,"cg-demo");
+    if(action==="listen"){s.played=true;return listeningBeat(reference,"cg-demo");}
     if(action==="slot" && /^[0-3]$/.test(value)){s.select=+value;return empty();}
     if(action==="tone" && Object.hasOwn(names,value)){s.score[s.select]=value;s.select=Math.min(3,s.select+1);return empty();}
     if(action==="send" && allBeats(s.score)){
@@ -71,7 +75,7 @@ const echo = {
 function signalBoard(s,guardian) {
   const departure=s.departure??s.score;
   return headings("Ferry lookout",
-    `<div class="cg-lookout" data-trip="${s.arrived?"home":s.departure?"away":"dock"}"><img class="cg-signal-ferry" src="./field-guide/ferry.webp" alt=""><span><b class="cg-wait-paw" aria-hidden="true">✋</b>${s.arrived?"Back at the dock":s.departure?"Waiting for the arrival call":"Ready to cast off"}</span>${guardian?'<img class="cg-tempo" src="./field-guide/guardian-studio.webp" alt="Tempo at the lookout">':""}</div>`+
+    `<div class="cg-lookout" data-response="${s.arrived?'arrived':'waiting'}" data-trip="${s.arrived?"home":s.departure?"away":"dock"}"><img class="cg-signal-ferry" src="./field-guide/ferry.webp" alt=""><span><b class="cg-wait-paw" aria-hidden="true">✋</b>${s.arrived?"Back at the dock":s.departure?"Waiting for the arrival call":"Ready to cast off"}</span>${guardian?'<img class="cg-tempo" src="./field-guide/guardian-studio.webp" alt="Tempo at the lookout">':""}</div>`+
     (s.departure?"<strong>Saved departure call</strong>"+beatStrip(departure,"cg-departed","Saved departure call"):"")+
     `<strong>${s.departure?"Arrival call":"Departure call"}</strong>`+
     beatStrip(s.score,"cg-compose",s.departure?"Arrival score":"Departure score",s.arrived?-1:s.select));
@@ -79,9 +83,9 @@ function signalBoard(s,guardian) {
 function signalJob(kind,watchBeat,guardian=false) {
   return {
     kind,title:guardian?"Compose for Tempo":"Signal from the wharf",
-    instruction:guardian
-      ? `Tempo needs two calls. Compose four beats with a rest on beat 4, then move that rest to beat ${watchBeat} for the return.`
-      : `Make a four-beat departure call. Leave beat 4 quiet, then move that rest to beat ${watchBeat} so the lookout can hear the reply.`,
+    instruction:s=>s.departure?(s.auditioned?"Send the return call. Listen for the crew’s answer during the rest.":`Move the rest to beat ${watchBeat}. Keep the sounding beats in their original order. Play your arrival call.`):guardian
+      ? `Tempo is listening. Tap three sounds and leave beat 4 quiet. Play your departure call.`
+      : `Make the ferry’s departure call. Tap three sounds and leave beat 4 quiet. Play your signal to try it.`,
     initial:()=>({score:[null,null,null,null],select:0,departure:null,auditioned:false,arrived:false}),
     view:s=>signalBoard(s,guardian),
     controls:s=>(s.departure?button("listen-first","","Replay departure"):"")+
@@ -113,7 +117,7 @@ const rhythm={title:"The launch rhythm",stops:[echo,signalJob("mission",2)]};
 const tempo={title:"Tempo’s harbor calls",stops:[echo,signalJob("mission",3,true),signalJob("transfer",1,true)]};
 
 const colors={cream:"#fff4c3",navy:"#183d55",sun:"#f6ce73",fog:"#bfcad0"};
-const shapes={sun:"✹",triangle:"▲",ring:"●"};
+const shapes={sun:"✹",triangle:"▲",ring:"○"};
 function sail(d,far) {
   if(!d)return "";
   return `<div class="cg-sloop" data-far="${far}"><img src="./field-guide/ferry.webp" alt=""><span class="cg-flag" style="--cloth:${colors[d.cloth]};--mark:${colors[d.ink]};--scale:${d.size}" role="img" aria-label="${d.size===1?"large":"small"} ${d.ink} ${d.shape} on ${d.cloth} cloth">${shapes[d.shape]}</span></div>`;
@@ -125,10 +129,11 @@ function sailJob(kind,goal,other) {
   const at=kind==="model"?1:2;
   const fleet=(d)=>{const flags=[...similar];flags.splice(at,0,d);return flags;};
   return {
-    kind,title:kind==="model"?"Try the far dock view":"Hoist a recognizable sail",
-    instruction:`The lookout is looking for a ${goal}. Choose your mark, then check your actual sail from the far dock. Save the first flag before improving it.`,
+    kind,label:kind==="model"?"Try it with Kiwi":null,title:kind==="model"?"Try the far dock view":"Hoist a recognizable sail",
+    instruction:s=>s.testing?`Tap the boat number that flies your ${goal}.`:!s.first?`The lookout needs a ${goal}. Choose the mark and check it from far away. Save your first sail.`:"Make one change so the mark stands out from far away. Ask the lookout to test it.",
     initial:()=>({draft:{...draft},first:null,far:false,spotted:false,sailed:false,testing:false}),
     view:s=>headings("Sail testing dock",
+      (kind==="model"&&!s.first?wharfDemo("Kiwi’s lookout test",sail({cloth:"navy",ink:"navy",size:.45,shape:"triangle"},true),sail({cloth:"navy",ink:"cream",size:1,shape:"triangle"},true),"A bigger, brighter mark stands out from a dark sail."):"")+
       `<p>${s.far?"Far dock · the lookout sees this":"Near dock · the sailmaker sees this"}</p><div class="cg-sailboard" data-sailed="${s.sailed}">${sail(s.draft,s.far)}</div>`+
       (s.testing?`<p>Take the lookout’s turn. Which boat is signaling with a ${goal}?</p><div class="cg-sail-comparison cg-fleet">${fleet(s.draft).map((flag,i)=>`<figure>${sail(flag,true)}<figcaption>Boat ${i+1}</figcaption></figure>`).join("")}</div>`:"")+
       (s.first?`<div class="cg-sail-comparison"><figure>${sail(s.first,true)}<figcaption>First sail</figcaption></figure><figure>${sail(s.draft,true)}<figcaption>Current sail</figcaption></figure></div>`:"")+
@@ -152,7 +157,7 @@ function sailJob(kind,goal,other) {
       if(a==="size"&&["small","large"].includes(v))s.draft.size=v==="large"?1:0.45;
       if(a!=="test"||!s.far)return empty();
       if(!s.first){s.first={...s.draft};return note("First sail saved. Change its size or contrast for the next test.");}
-      if(s.first.size===s.draft.size && s.first.ink===s.draft.ink && s.first.cloth===s.draft.cloth)return wrong("Change the size or contrast before asking the lookout.");
+      if(!readable(s.draft) && s.first.size===s.draft.size && s.first.ink===s.draft.ink && s.first.cloth===s.draft.cloth)return wrong("Change the size or contrast before asking the lookout.");
       if(!readable(s.draft))return wrong("The lookout cannot make out the mark. Try a large shape and dark-on-light or light-on-dark.");
       if(s.draft.shape!==goal)return wrong(`The lookout sees a ${s.draft.shape}. Their job card calls for a ${goal}.`);
       s.testing=true;return note("Your sail joined two boats with similar flags. Step into the lookout’s place and spot your signal.");
@@ -165,26 +170,32 @@ const banner={title:"The sail atelier",stops:[sailJob("model","sun","triangle"),
 const moves={wave:"High wave",tap:"Tap tabletop",point:"Point left",nod:"Nod",roll:"Roll forward"};
 function trailGuide(kind,need){
   return {
-    kind,title:need?"Help Kiwi join the crew trail":"Lead Kiwi through three moves",
-    instruction:need
-      ? "Kiwi can only reach table height this time. Try the saved route, then replace its high wave with a move Kiwi can do."
-      : "Pick three cards for Kiwi to copy. Use a stop signal to pause. A seated gesture or a tap works.",
+    kind,label:kind==="model"?"Try it with Kiwi":null,title:need?"Help Kiwi join the crew trail":"Lead Kiwi through three moves",
+    instruction:s=>need?(s.again?"Replace the high wave with a move Kiwi can reach. Lead her through the trail again.":"Try the saved trail. Watch which move makes Kiwi stop."):(s.route.length===3?"Lead Kiwi along your three cards. You can try one stop at a time.":"Choose three movement cards. Kiwi will follow them from left to right."),
     initial:()=>({route:need?["point","wave","tap"]:[],tried:[],stopped:false,again:false}),
     view:s=>headings("Kiwi’s trail",
+      (!need&&!s.route.length?wharfDemo("Kiwi copies a trail",exampleTile("☝","Viky points"),exampleTile("☝","Kiwi points"),"Each card gives one movement. A low gesture can be copied from a seat."):"")+
       `<p>Stop signal: pause together. ${need?"Kiwi needs low movements.":"Kiwi is ready to follow."}</p><div class="cg-trail">${Array.from({length:3},(_,i)=>{
         const action=s.route[i];
         return `<div data-reached="${s.tried.includes(i)}"><small>Stop ${i+1}</small><b>${action?moves[action]:"Empty"}</b>${s.tried.includes(i)?'<span class="cg-trail-kiwi" role="img" aria-label="Kiwi reached this stop"><span class="actor kiwi-actor"></span>✓</span>':""}</div>`;
       }).join("")}</div>`+
-      (s.stopped?'<p>Kiwi paused. Change the high-wave card.</p>':"")),
+      (s.stopped?'<p>Kiwi paused. Change the high-wave card.</p>':s.tried.length && s.tried.length<3?'<p>Kiwi is waiting at the last marked stop.</p>':"")),
     controls:s=>need && !s.again ? button("go","","Try the saved route") : (
       field(need?"Replace the high wave":"Add a movement",Object.entries(moves).map(([id,label])=>button("place",id,label)).join(""))+
-      (!need && s.route.length?button("undo","","Undo last card"):"")+(s.route.length===3?button("go","","Lead Kiwi"):"")),
+      (!need && s.route.length?button("undo","","Undo last card"):"")+(s.route.length===3?button("step","","Try one stop")+button("go","","Lead Kiwi"):"")),
     act(s,a,v){
-      if(a==="undo"&&!need){s.route.pop();return empty();}
+      if(a==="undo"&&!need){s.route.pop();s.tried=[];return empty();}
       if(a==="place"&&Object.hasOwn(moves,v)){
-        if(need && s.again)s.route[1]=v;
+        s.tried=[];s.stopped=false;if(need && s.again)s.route[1]=v;
         if(!need && s.route.length<3)s.route.push(v);
         return empty();
+      }
+      if(a==="step" && s.route.length===3){
+        const i=s.tried.length;
+        if(i>=3)return empty();
+        if(need&&s.route[i]==="wave"){s.stopped=true;return wrong("Kiwi paused at the high wave. Replace that card with a lower gesture.");}
+        s.tried.push(i);s.stopped=false;
+        return s.tried.length===3?won():note("Kiwi copied "+moves[s.route[i]]+". Take the next step when you are ready.");
       }
       if(a==="go" && s.route.length===3){
         s.tried=[];s.again=true;
@@ -204,17 +215,16 @@ const movement={title:"The crew trail",stops:[trailGuide("model",false),trailGui
 function boards(n){return Array.from({length:n},()=>'<span class="cg-board-piece" aria-hidden="true"></span>').join("");}
 function crewJob(kind,total){
   return {
-    kind,title:total===6?"Build two dock jobs":"A board has gone missing",
+    kind,label:kind==="model"?"Try it with Kiwi":null,title:total===6?"Build two dock jobs":"A board has gone missing",
     instruction:total===6?"Use 6 boards. The ramp needs 4 and the sign stand needs 2. Place a board on either job.":"The old plan used 6 boards. You have 5 now. Choose which job to open and show which will wait.",
     initial:()=>({ramp:total===6?0:3,signs:total===6?0:2,priority:total===6?"both":"",tested:false}),
     view:s=>headings("Launch crew workbench",
+      (kind==="model"&&!s.ramp&&!s.signs?wharfDemo("Kiwi moves one board",exampleTile("▰ ▰","2 in supply"),exampleTile("▰","1 left · 1 on ramp"),"Each board you place leaves the supply pile."):"")+
       `<p>${total-s.ramp-s.signs} boards in supply</p><div class="cg-boards">${boards(total-s.ramp-s.signs)}</div><div class="cg-jobs">`+
       [["ramp",4,"Ramp"],["signs",2,"Sign stand"]].map(([key,need,title])=>
-        `<div data-ready="${s[key]===need}"><b>${title}</b><p>${s[key]} of ${need} boards · ${s[key]===need?"Ready":"Waiting"}</p><div class="cg-boards">${boards(s[key])}</div></div>`).join("")+"</div>"+
+        `<div data-ready="${s[key]===need}"><b>${title}</b><p>${s[key]} of ${need} boards · ${s[key]===need?"Ready":"Waiting"}</p><div class="cg-boards">${boards(s[key])}</div>${s[key]<need&&s.ramp+s.signs<total?button("add",key,"Fit a board here"):""}${s[key]?button("remove",key,"Lift one board"):""}</div>`).join("")+"</div>"+
       (s.tested?"<p>The crew checks the boards still in place.</p>":"")),
-    controls:s=>field("Move one board",button("add","ramp","Place on ramp")+button("add","signs","Place on signs")+
-      (s.ramp?button("remove","ramp","Take from ramp"):"")+(s.signs?button("remove","signs","Take from signs"):""))+
-      (total===5?field("Open this job first",options("priority",[["ramp","Open the ramp"],["signs","Open the sign stand"]],s.priority)):"")+
+    controls:s=>(total===5?field("Open this job first",options("priority",[["ramp","Open the ramp"],["signs","Open the sign stand"]],s.priority)):"")+
       button("launch","","Check the launch plan"),
     act(s,a,v){
       if((a==="add"||a==="remove"||a==="priority")&&!["ramp","signs"].includes(v))return empty();
@@ -238,18 +248,18 @@ const destinations={dock:["Ferry dock","⛴","muelle"],market:["Market","▦","m
 function signJob(kind,goal,swap) {
   const left=swap?"market":"dock",right=swap?"dock":"market";
   return {
-    kind,title:swap?"Guide a different visitor":"Put a sign at the fork",
-    instruction:`A visitor wants the ${destinations[goal][0]}. Build an icon and arrow sign. You may add a checked Spanish word or leave the sign wordless.`,
+    kind,label:kind==="model"?"Try it with Kiwi":null,title:swap?"Guide a different visitor":"Put a sign at the fork",
+    instruction:s=>!s.icon?`The visitor wants the ${destinations[goal][0]}. Choose a picture they can recognize.`:!s.arrow?"Tap the path on the fork to set the arrow on your sign.":s.placed?"Send the visitor. Watch where your sign leads.":"Place your sign at the fork. A picture and an arrow are enough.",
     initial:()=>({icon:"",arrow:"",word:"",placed:false,visited:"",finished:false,own:""}),
     view:s=>headings("Visitor’s fork",
-      `<div class="cg-fork" data-visited="${s.visited}">${[[left,"Left"],[right,"Right"]].map(([land,side])=>`<div data-place="${land}"><small>${side} path</small><b>${destinations[land][0]}</b>${s.visited===land?'<img class="cg-traveler" src="./field-guide/heron.webp" alt="Visitor arrived here">':""}</div>`).join("")}</div>
+      (kind==="model"&&!s.icon?wharfDemo("Kiwi reads a sign",exampleTile("▦ →","Market sign"),exampleTile("▦","Market on right"),"The picture tells you what is there. The arrow tells you which path to follow."):"")+
+      `<div class="cg-fork" data-visited="${s.visited}">${[[left,"Left"],[right,"Right"]].map(([land,side])=>`<div data-place="${land}" data-path="${side} path">${button("arrow",side.toLowerCase(),(side==="Left"?"← ":"→ ")+side+" path",s.arrow===side.toLowerCase())}<b>${destinations[land][0]}</b>${s.visited===land?'<img class="cg-traveler" src="./field-guide/heron.webp" alt="Visitor arrived here">':""}</div>`).join("")}</div>
       <p class="cg-sign"${s.placed?' data-placed':''}>Sign · ${s.icon?destinations[s.icon][1]:"No icon"} ${s.arrow==="left"?"←":s.arrow==="right"?"→":"No arrow"} ${s.word?destinations[s.word][2]:""}</p>`+
       (s.visited?`<p>The visitor took the ${s.arrow} path and reached the ${destinations[s.visited][0]}.</p>`:"")+
-      "<p class=\"cg-credit\">Checked words: <a href=\"https://dle.rae.es/muelle#2\" target=\"_blank\" rel=\"noopener\">muelle</a> · ferry dock; <a href=\"https://dle.rae.es/mercado\" target=\"_blank\" rel=\"noopener\">mercado</a> · market. RAE/ASALE dictionary.</p>"),
+      "<details class=\"cg-credit\"><summary>Where the Spanish words come from</summary> <a href=\"https://dle.rae.es/muelle#2\" target=\"_blank\" rel=\"noopener\">muelle</a> · ferry dock; <a href=\"https://dle.rae.es/mercado\" target=\"_blank\" rel=\"noopener\">mercado</a> · market. RAE/ASALE dictionary.</details>"),
     controls:s=>field("Icon",options("icon",Object.entries(destinations).map(([id,d])=>[id,d[0]+" symbol"]),s.icon))+
-      field("Arrow",options("arrow",[["left","Arrow left"],["right","Arrow right"]],s.arrow))+
       field("Optional checked word",options("word",[["","Picture only"],...Object.entries(destinations).map(([id,d])=>[id,d[2]])],s.word))+
-      '<label class="cg-own-words">Optional home-language wording <input maxlength="80" data-coastal-note value="'+esc(s.own)+'"></label>'+button("save-words","","Keep my wording")+
+      '<details class="cg-writing"'+(s.own?' open':'')+'><summary>Add my own wording</summary><label class="cg-own-words">Optional home-language wording <input maxlength="80" data-coastal-note value="'+esc(s.own)+'"></label>'+button("save-words","","Keep my wording")+"</details>"+
       (s.icon&&s.arrow?button("place","","Place the sign at the fork"):"")+
       (s.placed?button("walk","","Let the visitor follow it"):""),
     read(main,button){return ["walk","save-words"].includes(button.dataset.move)?main.querySelector("[data-coastal-note]")?.value??"":button.dataset.value??"";},
@@ -293,7 +303,7 @@ export function runCommandProgram(program,start,{homeJob=false}={}){
   return {board,trace,fault:null,error:"",success:homeJob?received:board.crate==="repair"};
 }
 function ferryBoard(board,trace=[]){
-  const crate=(where)=>board.crate===where?'<i class="cg-command-crate" role="img" aria-label="Crate">▦</i>':"";
+  const crate=(where)=>board.crate===where?'<i class="cg-command-crate" role="img" aria-label="Crate"></i>':"";
   return `<div class="cg-bridge" data-berth="${board.boat}"><div>Supply dock${crate("supply")}</div><span class="cg-command-ferry"><img src="./field-guide/ferry.webp" alt="">${crate("deck")}</span><div>Repair dock${crate("repair")}</div></div>
     <p><b>${boardText(board)}</b></p>`+
     (trace.length>1?`<ol class="cg-trace">${trace.map(b=>`<li>${boardText(b)}</li>`).join("")}</ol>`:"");
@@ -324,15 +334,15 @@ function repairProgram(kind,homeJob=false){
   const available=homeJob?["Cross","Repeat","Ring"]:["Load","IfEmpty","Cross","Unload"];
   const cap=homeJob?2:3;
   return {
-    kind,title:homeJob?"Send the return bell from home":"Fix a program for either deck",
-    instruction:homeJob
-      ?"Visit the repair dock and return to supply. Then ring the bell there. Use two slots; the Repeat block can run two crossings."
-      :"Run the old program on both start boards. Repair the pick-up block so it works whether a crate is waiting or already aboard.",
+    kind,bind:bindCommandTray,title:homeJob?"Send the return bell from home":"Fix a program for either deck",
+    instruction:s=>s.run?.fault!=null?"The marked block stopped the ferry. Drag a block onto its slot or tap Edit slot and choose a replacement.":homeJob
+      ?"Visit the repair dock and return to supply. Then ring the bell there. Drag or tap two blocks into the plan. Repeat runs two crossings."
+      :"Sail the old plan. Switch the starting deck and run it again. Find the block that stops the delivery.",
     initial:()=>({program:homeJob?[]:["Load","Cross","Unload"],selected:null,run:null,start:0,passed:[]}),
     view:s=>headings("Ferry command tray",ferryBoard(s.run?.board??starts[s.start],s.run?.trace)+
       `<div class="cg-program" aria-label="Command slots">${Array.from({length:cap},(_,i)=>{
         const op=s.program[i];
-        return `<div data-fault="${s.run?.fault===i}"><small>Slot ${i+1}</small>${op?(Object.hasOwn({Load:1,Cross:1,Unload:1},op)?ferryCommandMarkup(op):`<strong>${editorCommands[op]}</strong>`):"<span>Empty</span>"}
+        return `<div data-program-slot="${i}" data-fault="${s.run?.fault===i}"><small>Slot ${i+1}</small>${op?(Object.hasOwn({Load:1,Cross:1,Unload:1},op)?ferryCommandMarkup(op):`<strong>${editorCommands[op]}</strong>`):"<span>Drop a block</span>"}
           ${op?button("slot",i,s.selected===i?"Slot selected":"Edit slot",s.selected===i):""}</div>`;
       }).join("")}</div>`+(s.run?.fault!=null?`<p>Stopped on slot ${s.run.fault+1}. ${esc(s.run.error)}</p>`:"")),
     controls:s=>field(s.selected==null?"Add a command":"Replace the selected command",available.map(op=>button("put",op,editorCommands[op])).join(""))+
@@ -341,6 +351,15 @@ function repairProgram(kind,homeJob=false){
       (homeJob?"":field("Starting deck",options("start",[["0","Empty deck"],["1","Loaded deck"]],String(s.start))))+
       (s.program.length?button("run","","Sail my plan"):""),
     act(s,a,v){
+      if(a==="drop"){
+        let data;try{data=JSON.parse(v);}catch{return empty();}
+        if(!Array.isArray(data)||!Number.isInteger(data[2])||data[2]<0||data[2]>=cap)return empty();
+        const [op,value,target]=data,to=Math.min(target,s.program.length);
+        if(op==="put"&&available.includes(value))s.program.splice(to,to<s.program.length?1:0,value);
+        else if(op==="swap"&&s.program[+value]){const [block]=s.program.splice(+value,1);s.program.splice(Math.min(to,s.program.length),0,block);}
+        else return empty();
+        s.selected=null;s.run=null;s.passed=[];return note("Plan changed. Sail it to test the new order.");
+      }
       if(a==="start"&&starts[v]){s.start=+v;s.run=null;return empty();}
       if(a==="slot"&&s.program[v]){s.selected=+v;return empty();}
       if(a==="clear"){s.program=[];s.selected=null;}
