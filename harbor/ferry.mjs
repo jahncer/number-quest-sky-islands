@@ -109,9 +109,10 @@ export function mountFerry(root,api) {
     scene.style.setProperty("--fy-bird-x",ret?(win?"17%":"23%"):(win?"90%":"83%"));
     elem("rail").hidden=!(ret&&s.results.outbound || win&&!ret);
     elem("supply").textContent=win&&ret?"Tools unloaded!":"Supply dock";elem("repair").textContent=win&&!ret?"Rail fitted!":"Repair dock";
-    const deckText=crate==="deck"?"Deck full · 1 of 1":"Deck empty · 0 of 1";
+    const deckText=crate==="deck"?"Crate aboard":"Crate on "+docks[crate];
+    const runningStep=sailing()&&active!=null&&s.program[active]?("Step "+(active+1)+" · "+labels[s.program[active]]+" → "):"";
     scene.dataset.stopped=s.phase==="fault"&&!replay?"true":"false";
-    elem("deck").textContent=win?(ret?"Tools delivered":"Pier rail repaired"):deckText+(scene.dataset.stopped==="true"?" · Step "+(s.cursor+1)+" stopped":"");
+    elem("deck").textContent=win?(ret?"Tools delivered":"Pier rail repaired"):runningStep+deckText+(scene.dataset.stopped==="true"?" · Step "+(s.cursor+1)+" stopped":"");
     scene.setAttribute("aria-label","Ferry at the "+docks[boat]+". "+(crate==="deck"?"The crate is aboard.":"The crate is on the "+docks[crate]+". The deck is empty.")+(win?(ret?" The crew has its tools.":" The crew has fitted the pier rail."):""));
   }
 
@@ -132,6 +133,7 @@ export function mountFerry(root,api) {
     }
     if(s.phase==="running")return ["running","Sailing · step "+((active??0)+1)+" of "+s.program.length,note||"Watch the ferry follow the glowing block."];
     if(freshCrewPlan())return ["ready","Test the crew’s plan or change it.","Follow the highlighted block and the crate. Then tap a block to move it, or use × to take it out."];
+    if(s.job==="outbound"&&s.phase==="build"&&s.program.length===1&&s.program[0]==="Load")return ["ready","Next, take the crate across.","Pick a block that moves the boat to the other dock. Then tell it how to leave the crate there."];
     if(!s.program.length && s.job==="outbound")return ["ready","Your turn at the command tray.","The crate starts on the supply dock. Which block gets it aboard? Tap a block or drag it into slot 1."];
     return ["ready",localMessage||(s.program.length?"Ready to test your plan?":"Build your first plan."),s.program.length?"Drag blocks to reorder, or tap a block for move buttons. Sail runs them from left to right.":"Drag a block into Your plan, or tap one to add it to the next empty space."];
   }
@@ -160,7 +162,7 @@ export function mountFerry(root,api) {
   }
 
   function demonstration(){
-    if(helpOpen||s.job!=="outbound"||s.program.length||s.results.outbound||s.phase!=="build")return "";
+    if(s.exampleViewed||helpOpen||s.job!=="outbound"||s.program.length||s.results.outbound||s.phase!=="build")return "";
     return '<div class="fy-command-demo"><b>Kiwi’s practice parcel is on deck</b>'+controls("demo-watch","Try Kiwi’s unload block") +'</div>';
   }
   function help() {
@@ -173,12 +175,12 @@ export function mountFerry(root,api) {
     const won=s.phase==="won"&&!replay;
     elem("job-label").textContent=(s.job==="return"?"Delivery 2 of 2 · Return the tools":"Delivery 1 of 2 · Repair the pier")+(won?" · Delivered":"");
     game.querySelector(".fy-brief h2").textContent=won?(s.job==="return"?"The tools are back!":"The crew fixed the pier!"):s.job==="return"?"Bring the tools back to the supply dock.":"Deliver the crate so the crew can fix the pier.";
-    const returnBrief=freshCrewPlan()?"The ship now starts at the repair dock. Inspect the deck, then test the crew’s plan. Where does it stop?":"Each test starts with the tools aboard at the repair dock. Which blocks will bring them home?";
-    elem("goal-copy").textContent=won?(s.job==="return"?"Your ferry brought the tools home. The supply crew has everything it needs.":"Your ferry delivered the crate. The crew fitted the new rail at the repair dock."):s.job==="return"?returnBrief:"The crate starts on the supply dock. Build a plan that leaves it on the repair dock. Tap blocks to add them, then sail your plan.";
+    const returnBrief=s.phase==="fault"?"Look at the crate on deck. Take out the command the ferry could not do, then sail again.":freshCrewPlan()?"The tools are already aboard. Sail the crew’s plan. Watch for a block the ferry cannot do.":"Each test starts with the tools aboard at the repair dock. Which blocks will bring them home?";
+    elem("goal-copy").textContent=won?(s.job==="return"?"Your ferry brought the tools home. The supply crew has everything it needs.":"Your ferry delivered the crate. The crew fitted the new rail at the repair dock."):s.job==="return"?returnBrief:"The pier needs this crate. Tap blocks in order to plan a trip. Sail it to test your code.";
     paintBoard(visible.board,won);
     const [kind,title,message]=feedback(visible.board,visible.note);
     const run=controls("run",sailing()?"Stop trip":"Sail my plan","primary",!s.program.length?"disabled":"");
-    const actions='<div class="fy-actions actions">'+run+controls("undo","Undo","secondary",!s.undo.length||sailing()?"disabled":"")+controls("clear","Clear plan","quiet-link",!s.program.length||sailing()?"disabled":"")+'</div>';
+    const actions='<div class="fy-actions actions">'+(s.program.length?run:"")+controls("undo","Undo","secondary",!s.undo.length||sailing()?"disabled":"")+controls("clear","Clear plan","quiet-link",!s.program.length||sailing()?"disabled":"")+'</div>';
     const other=s.job==="return"?"outbound":"return", pairComplete=Boolean(s.results[other]);
     const nextLabel=(pairComplete?"Play again: ":"Next delivery: ")+(other==="return"?"return the tools":"repair the pier");
     const next=controls("new-job",nextLabel,pairComplete?"secondary":"primary");
@@ -187,7 +189,19 @@ export function mountFerry(root,api) {
     const completion=pairComplete?'<p class="fy-complete">'+escape(api.completedMessage || "Both deliveries complete! The pier is repaired and the tools are home.")+'</p>':"";
     const settled=completion+'<div class="fy-result-actions result-actions">'+(pairComplete?exit+next+rerun:next+rerun+exit)+'</div>';
     if(s.job==="outbound" && !s.exampleViewed && !s.program.length && !s.firstEdit && !s.runs && !s.results.outbound){
+      elem("job-label").textContent="Practice · One command";
+      game.querySelector(".fy-brief h2").textContent="Help Kiwi unload the practice ferry.";
+      elem("goal-copy").textContent="One block tells the ferry to do one thing. Try a block and watch where the parcel goes.";
+      paintBoard({boat:"repair",crate:"deck"},false);
       desk.innerHTML=demonstration();
+      return;
+    }
+    if(helpOpen){
+      elem("job-label").textContent="Practice · One command";
+      game.querySelector(".fy-brief h2").textContent=demo===2?"The parcel is on the repair dock!":"Help Kiwi unload the practice ferry.";
+      elem("goal-copy").textContent=demo===2?"That block moved the parcel from boat to dock. Ready for a trip with an empty boat?":"Run Put down crate to move the parcel from the ferry to this dock.";
+      paintBoard({boat:"repair",crate:demo===2?"repair":"deck"},false);
+      desk.innerHTML='<div class="fy-actions actions">'+(demo===2?controls("demo-close",s.job==="outbound"&&!s.program.length?"Start my delivery":"Back to my plan","primary")+controls("demo-reset","Try it again","secondary"):demo===1?controls("demo-run","Run · Put down crate","primary")+controls("demo-close","Back to my plan","quiet-link"):controls("demo-add","Add Put down crate","primary")+controls("demo-close","Back to my plan","quiet-link"))+'</div>';
       return;
     }
     desk.innerHTML=demonstration()+'<div class="fy-feedback" data-kind="'+kind+'"><strong tabindex="-1">'+escape(title)+'</strong><span>'+escape(message)+'</span></div>'+(!sailing()&&!won?help():"")+builder(count)+(won?settled:actions);
@@ -265,7 +279,9 @@ export function mountFerry(root,api) {
       if(replay){replay=false;active=null;render();return;}
       s.failedIndex=cursor;s.phase="fault";selected=null;active=null;
       if(!s.firstFault)s.firstFault={program:[...s.program],cursor,board:{...board},kind:"command stopped",op};
-      fx("retry");tell("Step "+(cursor+1)+" stopped. "+result.fault);saveRender();return;
+      fx("retry");tell("Step "+(cursor+1)+" stopped. "+result.fault);saveRender();
+      desk.querySelector('.fy-feedback strong')?.focus({preventScroll:true});
+      desk.querySelector('.fy-slot[data-mark="fault"]')?.scrollIntoView({block:"nearest",behavior:"instant"});return;
     }
     if(replay)replayCursor++;else s.cursor++;
     fx("move");tell("Step "+(cursor+1)+". "+result.note);
@@ -282,7 +298,8 @@ export function mountFerry(root,api) {
     }
     saveRender();
     // Give the returned-to-start frame a paint before the boat sails across the same scene.
-    timer=setTimeout(runNext,api.quiet()?45:140);
+    scene.scrollIntoView({block:"nearest",behavior:"instant"});
+    timer=setTimeout(runNext,api.quiet()?150:340);
   }
   function stopTrip() {
     stop();active=null;
@@ -310,7 +327,7 @@ export function mountFerry(root,api) {
     if(action==="clear"&&s.program.length){remember([],"clear",null);localMessage="Plan cleared. Undo brings it back.";fx("select");tell(localMessage);saveRender();focusButton("undo");}
     if(action==="undo"&&s.undo.length){s.program=s.undo.pop();s.phase="build";s.cursor=0;s.failedIndex=null;selected=null;localMessage="Your last change was undone.";fx("select");tell(localMessage);saveRender();}
     if(action==="demo-watch"||action==="demo-add"||action==="demo-run"||action==="demo-reset"){
-      demo=action==="demo-watch"?1:action==="demo-add"?1:action==="demo-run"?2:0;helpOpen=true;s.exampleViewed=true;fx(demo===2?"move":"select");saveRender();focusButton(demo===0?"demo-add":demo===1?"demo-run":"demo-reset");
+      demo=action==="demo-watch"?1:action==="demo-add"?1:action==="demo-run"?2:0;helpOpen=true;s.exampleViewed=true;fx(demo===2?"move":"select");saveRender();focusButton(demo===0?"demo-add":demo===1?"demo-run":"demo-close");
       tell(demo===2?"The practice parcel moved from the deck to the dock.":demo===1?"One block added to the practice plan.":"Practice ready.");return;
     }
     if(action==="demo-close"){helpOpen=false;render();desk.querySelector(".fy-example summary")?.focus();return;}

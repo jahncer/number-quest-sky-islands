@@ -1,3 +1,8 @@
+import {openStation,moveStation,stationView} from './sky-stations.mjs';
+const stationSheet=document.createElement("link");
+stationSheet.rel="stylesheet";
+stationSheet.href=new URL("./sky-stations.css",import.meta.url);
+document.head.append(stationSheet);
 import { shores, shoreUrl } from "./island-missions.mjs?v=map-art-1";
 import { newMail, renderMail, moveMail } from "./sky-mail.mjs?v=atlas-firstplay-2";
 import { usesSkyTool, newSkyTool, renderSkyTool, moveSkyTool, bindSkyFlag } from "./sky-tools.mjs?v=atlas-firstplay-2";
@@ -109,7 +114,7 @@ function start(level, fromBridge = false, practice = false) {
     lastIsland = level.id;
     try { localStorage.setItem("number-quest-last-island", lastIsland); } catch {}
   }
-  game = { level, index: !practice && !fromBridge && saved < level.rounds.length ? saved : 0, reward: false, practiceBattle: practice };
+  game = { level, seed: saved===level.rounds.length?1:0, index: !practice && !fromBridge && saved < level.rounds.length ? saved : 0, reward: false, practiceBattle: practice };
   newRound();
   restoreSkyCheckpoint();
   render(true);
@@ -126,6 +131,10 @@ function newRound() {
     status: null
   });
   const round = currentRound();
+  if(!game.extra&&game.level.id!==legacyDelivery.id){
+    game.rig=openStation(game.level,game.index,game.seed);
+    return;
+  }
   game.mail = game.level.id === legacyDelivery.id ? newMail(game.index) : null;
   game.sky = usesSkyTool(game.level,game.index) ? newSkyTool(game.level,game.index) : null;
   game.crossing = getCrossing(game.level.id, game.index);
@@ -139,6 +148,8 @@ function newRound() {
 // Keep the current attempt separate from historical star totals. A reload of a
 // broken shield restores its held receipt; only the child's Next starts another.
 function skyKey() {
+  if(game.extra)return null;
+  if(game.rig)return "atlas-sky-station-v1:"+(game.practiceBattle?"practice:":"story:")+game.level.id;
   if (!game.mail && !game.sky && !(game.level.id==="copperwing" && game.index===0)) return null;
   return "number-quest-sky-tools-v1:"+(game.practiceBattle?"practice:":"story:")+game.level.id;
 }
@@ -146,6 +157,10 @@ function saveSkyCheckpoint() {
   const key=skyKey(); if(!key) return;
   try {
     if(game.reward){localStorage.removeItem(key);return;}
+    if(game.rig){
+      localStorage.setItem(key,JSON.stringify({index:game.index,rig:game.rig}));
+      return;
+    }
     localStorage.setItem(key,JSON.stringify({index:game.index,sky:game.sky,mail:game.mail,cargo:game.cargoState,gear:game.crossingState,solved:game.status==="correct"}));
   } catch {}
 }
@@ -155,6 +170,14 @@ function restoreSkyCheckpoint() {
     const record=JSON.parse(localStorage.getItem(key));
     if(!record || !Number.isInteger(record.index) || !game.level.rounds[record.index])return;
     if(!game.practiceBattle && record.index>progress[game.level.id])return;
+    if(game.rig){
+      if(!record.rig?.board||!["model","guided","mission"].includes(record.rig.phase))return;
+      game.index=record.index;
+      game.seed=record.rig.seed;
+      game.rig=record.rig;
+      if(game.rig.solved)game.status="correct";
+      return;
+    }
     if(usesSkyTool(game.level,record.index)){
       if(!record.sky || !["model","guided","mission"].includes(record.sky.phase) || !record.sky.board || !record.sky.training)return;
     } else if(game.level.id===legacyDelivery.id){
@@ -333,7 +356,7 @@ function renderPlay() {
   const world = worlds[level.world];
   const reached = Math.min(level.rounds.length, index + (status === "correct" || reward ? 1 : 0));
   const flight = !level.isBoss && !!game.crossing;
-  const chapter = game.mail ? "Mail delivery" : game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
+  const chapter = game.extra ? "Extra practice" : game.mail ? "Mail delivery" : game.practiceBattle ? "Practice battle" : flight ? "First flight" : level.isBoss ? "Guardian trial" : "Island quest";
   const count = flight && !game.mail ? `${index + 1} / 3` : `${index + 1} / ${level.rounds.length}`;
   return `<div class="play expedition ${safe(level.theme)} world-${world.id}${level.isBoss ? " guardian-play" : ""}">
     <div class="expedition-bar"><button class="back" type="button" data-action="map"><span aria-hidden="true">←</span> ${parentShore(level)?safe(shores[level.id].name):"Map"}</button>
@@ -341,7 +364,7 @@ function renderPlay() {
       <span class="expedition-counter">${reward ? (game.practiceBattle ? "Practice complete" : "Quest complete") : `${chapter} · ${count}`}</span>
       </div>
     <h1 class="sr-only" id="page-title" tabindex="-1">${safe(level.name)} · ${chapter}</h1>
-    ${reward ? renderReward() : game.crossing && !level.isBoss ? renderFlight() :
+    ${reward ? renderReward() : game.rig ? stationView(level,index,game.rig,game.practiceBattle) : game.crossing && !level.isBoss ? renderFlight() :
       `<div class="quest-layout${(game.sky||game.mail)&&!level.isBoss?' sk-solo':''}">${level.isBoss ? renderArena(level, world, reached) : game.sky || game.mail ? "" : renderFieldScene(level, reached, level.rounds.length)}
         ${game.crossing ? renderFlight() : game.cargo ? renderCargoJob() : game.sky ? renderSkyTool(level,index,game.sky) : renderRound(currentRound())}</div>`}
     </div>`;
@@ -355,7 +378,7 @@ function renderCargoJob() {
 }
 
 function recordSolved() {
-  if (game.practiceBattle) return;
+  if (game.practiceBattle || game.extra) return;
   const { level, index } = game;
   progress[level.id] = Math.max(progress[level.id], index + 1);
   saveProgress();
@@ -388,6 +411,8 @@ function earnedScene(level) {
 
 function renderReward() {
   const { level } = game;
+  if(game.extra)return `<section class="puzzle-card reward">${earnedScene(level)}<h2 id="puzzle-title" tabindex="-1">Extra practice complete!</h2><button class="primary" data-action="map">Return to map</button></section>`;
+  const practice='<button class="secondary" data-action="extra">Extra practice · original puzzles</button>';
   if (game.practiceBattle) return `<section class="puzzle-card reward" aria-labelledby="puzzle-title">
     ${earnedScene(level)}
     <h2 id="puzzle-title" tabindex="-1">You outsmarted Copperwing!</h2>
@@ -396,7 +421,7 @@ function renderReward() {
     <button class="secondary" type="button" data-action="practice-boss">Practice again</button></div></section>`;
   if (level.id === legacyDelivery.id) return `<section class="puzzle-card reward"><h2 id="puzzle-title" tabindex="-1">The sky mail is delivered!</h2><p>You finished all eight delivery jobs.</p><button class="primary" type="button" data-action="map">Return to the world map</button></section>`;
   if(parentShore(level)){
-    return `<section class="puzzle-card reward">${earnedScene(level)}<h2 id="puzzle-title" tabindex="-1">${safe(level.name)} star earned!</h2><p>${safe(stationOutcomes[level.id]||'The island star is lit.')} Choose another mission on ${safe(level.name)}.</p><a class="primary" href="${shoreUrl(level.id)}">Return to ${safe(level.name)} →</a></section>`;
+    return `<section class="puzzle-card reward">${earnedScene(level)}<h2 id="puzzle-title" tabindex="-1">${safe(level.name)} star earned!</h2><p>${safe(stationOutcomes[level.id]||'The island star is lit.')} Choose another mission on ${safe(level.name)}.</p><a class="primary" href="${shoreUrl(level.id)}">Return to ${safe(level.name)} →</a><div class="actions">${practice}</div></section>`;
   }
   const ready = nextQuest(progress, level.world);
   const unlocked = level.isBoss ? worlds[level.world + 1] : null;
@@ -413,6 +438,7 @@ function renderReward() {
       ${unlocked ? `<button class="primary" type="button" data-action="world" data-world="${unlocked.index}">Enter ${safe(unlocked.name)}</button>`
         : ready ? `<button class="primary" type="button" data-action="start" data-level="${safe(ready.id)}">${ready.isBoss ? "Face" : "Visit"} ${safe(ready.name)}</button>` : ""}
       <button class="${ready || unlocked ? "secondary" : "primary"}" type="button" data-action="map">Back to map</button>
+      ${practice}
     </div>
   </section>`;
 }
@@ -661,6 +687,75 @@ function render(move, focus = null) {
   } else if (focus) main.querySelector(focus)?.focus({ preventScroll: true });
 }
 
+// A finger can place a flag directly on the flight line. Every mark also
+// remains a button for keyboard users and players who prefer tapping.
+let landingDrag;
+function hoverLanding(event){
+  const a=landingDrag.axis.getBoundingClientRect();
+  const flags=landingDrag.axis.children;
+  const k=Math.min(flags.length-1,Math.max(0,Math.floor((event.clientX-a.left)*flags.length/a.width)));
+  Array.from(flags).forEach((button,i)=>button.classList.toggle("ss-over",i===k));
+  return flags[k];
+}
+main.addEventListener("pointerdown",event=>{
+  const line=event.target.closest(".ss-sky");
+  if(!line||!event.isPrimary||event.button!==0||!line.nextElementSibling?.querySelector("button"))return;
+  line.setPointerCapture(event.pointerId);
+  landingDrag={axis:line.nextElementSibling,id:event.pointerId};
+  hoverLanding(event);
+});
+main.addEventListener("pointermove",event=>{
+  if(landingDrag?.id===event.pointerId)hoverLanding(event)
+});
+main.addEventListener("pointerup",event=>{
+  if(landingDrag?.id!==event.pointerId)return;
+  const choice=hoverLanding(event);
+  landingDrag=null;
+  stationTurn(choice.dataset.rig);
+});
+main.addEventListener("pointercancel",()=>{
+  main.querySelector(".ss-over")?.classList.remove("ss-over");
+  landingDrag=null;
+});
+function stationTurn(move){
+  const state=game.rig;
+  if(move==="reset"){
+    const dialog=document.createElement("dialog");
+    dialog.className="ss-dialog";
+    dialog.innerHTML='<form method="dialog"><h2>Start this adventure over?</h2><p>Return to the first example. Your earned stars stay on the map.</p><button value="cancel">Keep playing</button> <button value="reset">Start over</button></form>';
+    main.append(dialog);
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector("form").onsubmit=event=>{
+      if(event.submitter?.value!=="reset"||game?.rig!==state)return;
+      event.preventDefault();
+      dialog.close();
+      game.index=0;newRound();saveSkyCheckpoint();render(true);
+    };
+    dialog.showModal();
+    return;
+  }
+  moveStation(game.level,game.index,state,move);
+  if(state.solved){game.status="correct";recordSolved()}
+  saveSkyCheckpoint();
+  render(false);
+  cue(state.solved||state.passed?"win":state.board.miss?"retry":"select");
+  const hint=main.querySelector(".ss-instructions");
+  const button=main.querySelector('[data-rig="'+move+'"]');
+  const focus=state.solved?main.querySelector("#next"):move.startsWith("unit:")&&main.querySelector("[data-blue]")||button||main.querySelector("#puzzle-title");
+  focus?.focus({preventScroll:true});
+  if(["show","test","continue","help","return"].includes(move)||hint.getBoundingClientRect().bottom>innerHeight)hint.scrollIntoView({block:"nearest",behavior:"instant"});
+  announce(hint.innerText);
+}
+main.addEventListener("change",event=>{
+  if(game?.rig&&event.target.matches("[data-blue]"))stationTurn("unit:"+event.target.value)
+});
+main.addEventListener("input",event=>{
+  if(!game?.rig||!event.target.matches("[data-blue]"))return;
+  const n=Number(event.target.value),max=Number(event.target.max),parts=game.rig.board.parts;
+  main.querySelector(".ss-blue").style.width=n*100/max+"%";
+  const label=main.querySelectorAll(".ss-line")[1];
+  label.textContent="Blue · "+n+"/"+parts+(max>parts?" · "+max/parts+" whole lengths":"");
+});
 function announce(message) {
   live.textContent = message;
 }
@@ -726,7 +821,15 @@ document.addEventListener("click", (event) => {
     else render(false, "#map-title");
     return;
   }
+  if(action==="extra" && game?.reward && game.rig && !game.practiceBattle){
+    game={level:game.level,index:0,extra:true,reward:false};
+    newRound();render(true);return;
+  }
   if (!game || game.reward) return;
+  if (action === "station" && game.rig){
+    stationTurn(button.dataset.rig);
+    return;
+  }
   if (action === "crossing" || action === "cargo") {
     playMove(button.dataset.move);
     return;

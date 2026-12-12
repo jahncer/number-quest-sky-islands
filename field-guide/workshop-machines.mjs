@@ -74,7 +74,7 @@ function weighSum(kind, cargo, estimateOptions, weights) {
   return {
     kind,title:model?'Balance a parcel load':'Weigh two parcels for the island',
     work:['bundle','add','undo','check'],
-    instruction:model?'Viky has two parcels. Try a whole-kilogram estimate, then lower her bundles to see their exact weight.':'Estimate the combined weight to the nearest kilogram. Then build an exact counterweight until the scale balances.',
+    instruction:s=>s.estimate===nearest?(model?'Lower the bundles and watch the two pans.':'Add weights until both pans are level. Check your load to send the parcels.') :model?'Viky has two parcels. Try a whole-kilogram estimate, then lower her bundles to see their exact weight.':'Estimate the combined weight to the nearest kilogram. Then build an exact counterweight until the scale balances.',
     initial:()=>({estimate:null, weights:[], checked:false}),
     view(s){
       const sum=s.weights.reduce((a,x)=>a+x,0);
@@ -82,8 +82,8 @@ function weighSum(kind, cargo, estimateOptions, weights) {
       const handles=s.estimate!==nearest?'':toolRack(model?
         handle('bundle','',s.weights.length?'Lower the last bundle':'Lower the whole kilograms'):
         weights.map(g=>button('add',g,'<i aria-hidden="true"></i>'+kg(g)+' kg',false,'data-tool="weight" aria-label="Add '+kg(g)+' kilograms"')).join('')+
-        button('undo','','Lift last weight')+handle('check','','Release the scale'));
-      return balance([kg(total),kg(sum)],s.checked?sum-total:0,false,null,weightsOnBoard+handles)
+        (s.weights.length?button('undo','','Lift last weight')+handle('check','','Check my load'):''));
+      return balance([kg(total),kg(sum)],s.estimate===nearest?sum-total:0,false,null,weightsOnBoard+handles)
         .replace('<strong>'+kg(total)+' kg</strong>',`<strong>${kg(cargo[0])} + ${kg(cargo[1])} kg</strong>`);
     },
     controls(s){
@@ -98,7 +98,7 @@ function weighSum(kind, cargo, estimateOptions, weights) {
         s.weights.push(total-nearest*1000);s.checked=true;return done();
       }
       if(model)return noop();
-      if(a==='add' && weights.includes(Number(v)) && s.weights.reduce((a,x)=>a+x,0)<total+1000){s.weights.push(Number(v));s.checked=false;return note('Counterweight loaded.');}
+      if(a==='add' && weights.includes(Number(v)) && s.weights.reduce((a,x)=>a+x,0)<total+1000){s.weights.push(Number(v));s.checked=false;const n=s.weights.reduce((a,x)=>a+x,0);return note('Weights now · '+kg(n)+' kg. '+(n===total?'Level! Check your load.':n<total?'The parcels are heavier. Add another weight.':'The weights are heavier. Lift the last one.'));}
       if(a==='undo'){s.weights.pop();s.checked=false;return note('Last weight lifted.');}
       if(a==='check'){
         s.checked=true;const sum=s.weights.reduce((a,x)=>a+x,0);return sum===total?done():miss(sum<total?'The parcel pan drops. Add weight to the other pan.':'The counterweights pull their pan down. Lift the last weight and try a smaller one.');
@@ -119,13 +119,13 @@ function towerStop(kind, east, west, bell) {
     kind,title:model?'Ring the two lighthouses':guided?'Light the next crossing':kind==='mission'?'Bring the night ferry home':'Open the new sea lane',
     work:['bell','east','west','un-east','un-west','send'],
     instruction:model?s=>s.bell?`Ring again. Watch both towers add the same-sized bundles again, ${east} east and ${west} west.`:`Guide the night ferry with two lights. Ring once to add ${east} East lamps and ${west} West lamps.`:
-      guided?`The ferry heard bell ${bell-1}. Advance each shore by one bundle, then send bell ${bell}.`:
-      `The ferry needs the signal for East ${east*bell}. Both towers start at zero. Build the matching pair and send one signal.`,
+      guided?`The ferry heard bell ${bell-1}. Tap each tower once to add its bundle, then send bell ${bell}.`:
+      `Light ${east*bell} East lamps. Give West the same number of turns as East, then send the signal.`,
     initial:()=>({east:start*east,west:start*west,bell:start,checked:false}),
     view(s){
       return heading('Harbor signal towers', `<div class="wm-sky">${lamps('East',s.east,s.checked?east*bell:s.east,s.checked,model?'':button('east','',`Light +${east}`,false,'data-tool="lantern" aria-label="Light '+east+' East lamps"'))}<span class="wm-beacon" aria-hidden="true">✦</span>${lamps('West',s.west,s.checked?west*bell:s.west,s.checked,model?'':button('west','',`Light +${west}`,false,'data-tool="lantern" aria-label="Light '+west+' West lamps"'))}</div>
         <div class="wm-plate">Each bell · East +${east} · West +${west}</div>${model?`<div class="wm-pairs">Bell 0 · (0, 0)${s.bell>=1?`　1 · (${east}, ${west})`:''}${s.bell>=2?`　2 · (${east*2}, ${west*2})`:''}</div>`:''}`+
-        toolRack(model?handle('bell','','Ring bell '+(s.bell+1)):handle('send','','Send the signal')));
+        toolRack(model?s.bell===2?'':handle('bell','','Ring bell '+(s.bell+1)):handle('send','','Send the signal')));
     },
     controls:()=>model?'':button('un-east','','Undo East')+button('un-west','','Undo West'),
     act(s,a){
@@ -201,7 +201,7 @@ function shipCrates(kind, total, size) {
   return {
     kind,title:model?'Watch the crate lift':kind==='mission'?'Load the orchard ferry':remainder?'Ship full crates and save the loose apples':'Pack the market return',
     work:['load','undo','loose','unbin','send'],
-    instruction:model?`Each crate holds ${size} apples. Lift 10 full crates and look at the apples left for the last lift.`:
+    instruction:model?s=>s.stacks.length?`${unassigned(s)} apples are left. Lift the last crates in groups of ${size}.`:`Each crate holds ${size} apples. Lift 10 full crates and look at the apples left for the last lift.`:
       remainder?`Viky has ${total} apples. Predict how many full crates of ${size} she can ship and how many apples will stay loose. Then test your shipping label.`:
       `There are ${total} apples. Each crate holds ${size}. Predict the crate count, then use the lift to pack every apple. Send the ferry with a matching shipping label.`,
     initial:()=>({stacks:[],plan:null,...(remainder?{loose:0,stamp:null,firstStamp:null}:{})}),

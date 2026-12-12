@@ -10,7 +10,7 @@ const galleries={
  'Canyon exhibit':{kind:'bridge',label:'Canyon exhibit',tags:['Terrain','Design','Renewal']},
  'Island exhibit':{kind:'voices',label:'Island exhibit',tags:['Museum record','Living voice','Question']},
  'Archive drawers':{kind:'archive',label:'Practice archive',tags:['Recorded','Possible','Research']},
- 'Provenance drawers':{kind:'archive',label:'Provenance cabinet',tags:['Supported','Uncertain','Next source']}
+ 'Evidence drawers':{kind:'archive',label:'Evidence cabinet',tags:['Supported','Uncertain','Next source']}
 };
 const path=(d,fill,extra='')=>'<path d="'+d+'" fill="'+fill+'" '+extra+'/>';
 const rect=(x,y,w,h,fill,rx=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;

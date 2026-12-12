@@ -53,7 +53,10 @@ const practiceBattle = Boolean(guardian && params.get("practice") === "1");
 const worldKey = mission?.subject ?? guardian ?? (Object.hasOwn(locations, subjectKey) ? subjectKey : null);
 const studioKey=mission?.id || (guardian && guardianKey(guardian));
 let fieldGame, fieldHost, fieldSession;
-if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
+if(studioKey==="garden" || studioKey==="dispatch"){
+  fieldHost=await import("./quests/host.mjs");
+  fieldGame={title:mission.title};
+}else if(studioKey && !harbor && mission?.id!=="dock" && worldKey!=="math"){
   const catalog=worldKey==="studio" ? (await import("./studio-games.mjs?v=first-play-3")).studioGames :
     worldKey==="geography" ? (await import("./geography-games.mjs?v=first-play-3")).geographyGames :
     (await import("./field-studios.mjs?v=first-play-3")).humanitiesScience;
@@ -953,11 +956,28 @@ function activate(act, val = "") {
       main.querySelector("#step-title");
     target?.focus({ preventScroll: true });
   }
+  if(mission?.id==="dock"){
+    const b=boatState(row()),map=main.querySelector(".river-chart");
+    const next=b.phase===0?(b.site==null?"boat-model":"guide"):b.phase===1?(b.site===1?"guardian":b.layer==="land"?"layer":"land"):b.phase===2?(b.site==null?"land":!b.land?"pin-land":!b.community?"pin-community":"explain"):b.phase===3?(b.approach?"boat-board":"boat-path"):"boat-next";
+    const controls=main.querySelectorAll('[data-act="'+next+'"]:not([aria-pressed=true])');
+    controls.forEach(n=>n.classList.add("wf-turn"));
+    const el=controls[0];
+    if(el){
+      el.focus({preventScroll:true});
+      const feedback=main.querySelector("#boat-feedback");
+      const zone=b.phase===2&&b.site!=null?main.querySelector(".bh-ticket"):el.closest("fieldset,.controls")||el;
+      const a=(map||feedback||zone).getBoundingClientRect(),z=zone.getBoundingClientRect();
+      if(z.bottom>innerHeight-8||z.top<0)zone.scrollIntoView({block:"nearest",behavior:"instant"});
+      else if(map&&a.top<0&&z.bottom-a.top<innerHeight-8)map.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  }
   const feedback =
     message || main.querySelector("#boat-feedback,.success,.pg-feedback,.gg-feedback")?.innerText;
   emit(feedback || "");
 }
 main.addEventListener("click", (e) => {
+  const landing=e.target.closest("[data-dock-target]");
+  if(landing){activate("land",landing.dataset.dockTarget);return}
   const b = e.target.closest("button[data-act]");
   if (b) activate(b.dataset.act, b.dataset.val || "");
 });

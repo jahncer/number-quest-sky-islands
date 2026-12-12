@@ -1,3 +1,30 @@
+import {orderFor} from './mail-orders.mjs';
+import {reveal,markMoves,celebrate,restart} from './field-guide/wayfinder.mjs';
+function guideMail(main,i,s){
+ const b=s.board,pack=orderFor(b),sum=a=>a.reduce((x,y)=>x+y,0);
+ const cue=(...names)=>markMoves(main,names);
+ if(s.phase==='model')return cue(s.shown?'original':'watch');
+ if(s.phase==='dispatch-ready')return cue('dispatch');
+ if(s.phase==='done')return main.querySelector('#next');
+ const moves=[...main.querySelectorAll('[data-action=mail][data-move]')];
+ if(s.phase==='guided'){
+   if(i===3&&sum(s.rehearsal.pumps||[])>=30)return cue(sum(s.rehearsal.pumps)===30?'seal':'undo');
+   return cue(...moves.map(n=>n.dataset.move).filter(k=>!['help','seal','undo'].includes(k)));
+ }
+ if(b.order===null)return cue('order');
+ const total=i===3?sum(b.pumps):i===5?sum(b.stage?b.bins:b.loads):0;
+ const ready=[b.pieces?.every(n=>n===4),b.mark!=null,b.mark!=null,total===pack.liters,b.strips===pack.strips&&b.history?.length===9,total===(b.stage?pack.bundles/4:pack.bundles),b.tower!=null,!!b.lane][i];
+ if(s.failed&&s.stroke?.move==='check'&&ready){
+    if(i===4&&!b.pouches.every(n=>n===3)||i===5&&!(b.stage?b.bins:b.loads).every(n=>n===(b.stage?pack.bundles/12:pack.bundles/4)))return cue('undo');
+    if([3,4,5].includes(i))return cue('relabel');
+ }else if(ready)return cue('check');
+ if(i===0)return cue(b.pieces[b.bridge]===4?'bridge':'plank');
+ if(i===1)return cue(b.gauge?'mark':'gauge');
+ if(i===3)return cue(total>pack.liters?'undo':'pump');
+ if(i===4)return cue(b.strips===pack.strips?'stamp':'strip');
+ if(i===5)return cue('group','all','convoy');
+ return cue({2:'mark',6:'tower',7:'lane'}[i]);
+}
 import { shores, shoreScene, shoreUrl, islandMissions } from "./island-missions.mjs?v=map-art-1";
 import { missionStatus, oldMailCheckpoint, readMailJob, saveMailJob } from "./island-progress.mjs";
 import { readProgress } from "./campaign-store.mjs?v=first-island-2";
@@ -66,10 +93,13 @@ async function mountMail(m){
       }
     }
     mail.bindMailScene(main);
+    if(state.phase!=='done')main.querySelector('.island-mail-play').insertAdjacentHTML('beforeend','<button data-reset-game type="button">Start over</button>');
+    guideMail(main,m.mail,state);
   }
   main.addEventListener("click",event=>{
     const b=event.target.closest("button");
     if(!b)return;
+    if(b.hasAttribute('data-reset-game')){restart(main,m.title,()=>{state=mail.newMail(m.mail,{standalone:true});saveMailJob(m.id,state);draw();reveal(main.querySelector('#puzzle-title'));});return;}
     if(b.dataset.action==="next"){location.assign(back);return;}
     if(b.hasAttribute("data-island-repeat")){
       state=mail.newMail(m.mail,{standalone:true});saveMailJob(m.id,state);draw();main.querySelector("#puzzle-title")?.focus();return;
@@ -82,6 +112,9 @@ async function mountMail(m){
     saveMailJob(m.id,state);draw();
     const same=[...main.querySelectorAll('button[data-move]:not(:disabled)')].find(n=>n.dataset.move===move && (n.dataset.value||"")===value);
     (state.phase==="done"?main.querySelector("#next"):previous===state.phase&&same?same:main.querySelector("#puzzle-title"))?.focus({preventScroll:true});
+    if(previous!==state.phase&&['dispatch-ready','done'].includes(state.phase))celebrate(main.querySelector('.island-mail-stage')||main.querySelector('.island-mail'));
+    const target=main.querySelector('.im-feedback')||main.querySelector('.wf-turn');
+    reveal(previous!==state.phase?main.querySelector('.im-brief'):target,false);
     announce(state.message);
   });
   function restore(){

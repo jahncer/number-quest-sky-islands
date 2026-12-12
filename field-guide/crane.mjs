@@ -1,3 +1,4 @@
+import {markMoves,restart,celebrate,reveal} from './wayfinder.mjs';
 import { esc, link, url } from "./ui.mjs";
 import { load, progress, updateMission } from "./state.mjs?v=panel-1";
 import { cue } from "../harbor/cue.mjs";
@@ -75,7 +76,7 @@ export function mountCrane(main, who, announce) {
       return [fit?"One layer, six cubes!":"Which tray covers this floor?",
         sub(fit?"Two rows of three fill the floor with no gaps. Now the harbor crew needs a whole shipment.":
           s.practiceSize===4?"Four cubes landed. Two squares are still empty. Try a tray that covers all six.":
-          "The floor is 3 squares long and 2 wide. Choose a tray, then pull the crane lever or drag the tray onto the floor.")+
+          practiceTray?"Tap Lower tray on the crane to see how much floor your tray covers.":"The floor is 3 squares long and 2 wide. Choose a tray below to cover it.")+
         actions(fit?button("start","Take the harbor order","","cr-primary"):
           trayButton(2,2,practiceTray)+trayButton(3,2,practiceTray)+
           (s.practiceSize?button("practice-undo","Lift practice tray"):""))];
@@ -100,7 +101,7 @@ export function mountCrane(main, who, announce) {
       sub(v.order===stock?"Every space has a cube. Send the supplies to the crew.":remaining+" spare cubes are waiting. Change your order to match your load.")+
       actions(v.order===stock?button("send","Send the ferry","","cr-primary"):button("reorder","Change my order","","cr-primary"))];
     const trays=[[w,d],[2,1],[1,1]];
-    return ["Load layer "+(v.viewed+1),sub("Choose a tray. Pull the crane lever at the first square, or tap a square to place the tray there.")+
+    return ["Load layer "+(v.viewed+1),sub(v.tray?"Tap Lower tray to start at the first square. Or tap a square to place your tray there.":"Choose a tray below. Cover this layer without crossing its edges.")+
       actions(trays.map(([tw,td])=>trayButton(tw,td,v.tray)).join("")+
         button("rotate","Rotate tray","","cr-tool",v.tray?"":"disabled"))+
       '<p class="cr-inventory">'+countWord(layerFilled,"cube")+" on this layer of "+area+" · "+countWord(remaining,"cube")+" on the dock</p>"];
@@ -129,6 +130,15 @@ export function mountCrane(main, who, announce) {
       (s.phase==="pack"&&cubesIn(v.placements)!==v.order&&cubesIn(v.placements)!==capacity(shape)?button("reorder","Change order"):"")+
       (s.phase==="practice"?button("practice-view",top?"Side view":"See the floor from above"):"")+
       (["practice","predict","pack"].includes(s.phase)?button("help","Watch Kiwi’s example"):"")+'</div></div>';
+    if(!receipt){
+      const reset=document.createElement('button');reset.type='button';reset.dataset.resetGame='';reset.textContent='Start over';
+      reset.addEventListener('click',()=>restart(main,'Cargo Crane',()=>act('again')));
+      main.querySelector('.cr-tools').append(reset);
+    }else if(motion==='success')celebrate(main.querySelector('.cr-cabinet'));
+    const primary=main.querySelector('.cr-actions .cr-primary,.cr-desk .cr-primary');
+    const prompt=primary||markMoves(main,lever?['lower']:['tray','order','design'],'cr');
+    primary?.classList.add('wf-turn');
+    if(focus&&prompt&&!message)reveal(prompt,false);
     if(focus){
       const target=main.querySelector(focus) || main.querySelector(".cr-desk h2");
       target?.focus({preventScroll:true});

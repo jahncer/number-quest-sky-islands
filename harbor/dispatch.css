@@ -130,7 +130,7 @@
   background: #193d40;
 }
 .dp-lens-note {
-  grid-area: quote; margin: 0; padding: 4px 3px 6px;
+  grid-area: quote; margin: 5px 0; padding: 8px 10px; background:#143c40; border-radius:8px;
   color: #fff1cb; font-size: .91rem; line-height: 1.27;
 }
 .dp-lens-note b { color: #ffdb8a; margin-right: .2em; }

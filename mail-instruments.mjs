@@ -1,3 +1,4 @@
+import {orderFor} from './mail-orders.mjs';
 // The same scenery runs the worked sample, first delivery, and changed manifest.
 // The clickable object carries the same move as its keyboard/touch counterpart.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,14 +40,14 @@ function reservoir(n,d,mark){
 function fuel(i,s,context,live,original){
  const sample=context==='model',first=context==='original'||context==='received', won=context==='received'||s.phase==='done';
  const b=s.board,parts=sample?(s.shown?4:2):first?(original?.split||won?4:2):(b.gauge||3);
- const level=sample?parts/2:first?won?3:parts/2:parts*(won||b.poured?5/6:2/3);
+ const level=sample?parts/2:first?won?3:parts/2:parts*(orderFor(b).sixths+(won||b.poured?1:0))/6;
  const mark=first||sample?null:b.mark;
  const taps=(!live||sample)?'':first?(!original?.split?maybe(live,'split','',word('Split into quarters'),'im-handwheel','Split the fuel gauge'):['cell-8','cell-4','cell-2'].map((m,j)=>maybe(live,m,'',word(['1/8','1/4','1/2'][j]),'im-capsule','Add '+['one eighth','one quarter','one half'][j]+' of a tank')).join('')):!b.gauge?[3,6,12].map(n=>maybe(live,'gauge',n,word(n+' marks'),'im-handwheel','Fit gauge with '+n+' marks')).join(''):[parts/2,2*parts/3,5*parts/6,parts].map(n=>maybe(live,'mark',n,word(n+'/'+parts),'im-capsule','Mark the tank at '+n+'/'+parts,mark===n)).join('');
  return '<div class="im-fuel-rig">'+reservoir(level,parts,mark)+'<div class="im-fuel-order">'+label('Fuel · '+level+'/'+parts+' tank')+(mark!==null?cap('Your mark · '+mark+'/'+parts):'')+'<div class="im-fittings">'+taps+'</div></div></div><div class="im-sailing">'+ferry()+'</div>';
 }
 function flight(i,s,context,live,orig){
  const sample=context==='model',first=context==='original'||context==='received',won=context==='received'||s.phase==='done';
- const start=sample?1:first?4:2,end=sample?3:first?5:6,mark=sample?null:first?String(orig?.selected||'').startsWith('pad-')?Number(orig.selected.slice(4)):null:s.board.mark;
+ const start=sample?1:first?4:orderFor(s.board).start,end=sample?3:first?5:start+orderFor(s.board).gust,mark=sample?null:first?String(orig?.selected||'').startsWith('pad-')?Number(orig.selected.slice(4)):null:s.board.mark;
  const hasFlown=sample?s.shown:won||(first?!!orig?.selected:s.tried);
  const target=won?end:mark;
  const choices=first?[0,1,2,3,4,5,6,7,8]:[3,4,5,6,7];
@@ -64,34 +65,36 @@ function pumps(i,s,context,live,orig){
 }
 function stamps(i,s,context,live,orig){
  const sample=context==='model',first=context==='original'||context==='received',closed=context==='received'||s.phase==='done';
- const strips=sample?2:first?6:4,per=sample?3:first?4:5,loaded=sample?(s.shown?2:0):first?(orig?.stage>0||closed?6:0):s.board.strips;
+ const strips=sample?2:first?6:orderFor(s.board).strips,per=sample?3:first?4:5,loaded=sample?(s.shown?2:0):first?(orig?.stage>0||closed?6:0):s.board.strips;
  const lots=sample?[s.shown?2:0,s.shown?2:0]:first?Array(3).fill(orig?.stage>=2||closed?4:0):s.board.pouches;
  const usable=!first&&s.board.order!=null?live:'';
  const print=Array.from({length:strips},(_,k)=>'<i class="im-stamp-strip '+(k<loaded?'stamped':'')+'">'+Array.from({length:per},()=>'<b>✦</b>').join('')+'</i>').join('');
- return '<div class="im-post">'+maybe(usable,'strip','',print+word(loaded+'/'+strips+' strips packed'),'im-stamp-roll','Move one strip of '+per+' stamps',false)+
- (first||sample?'':cap((9-s.board.history.length)+' loose stamps left'))+'<div class="im-pouch-row">'+lots.map((n,j)=>maybe(usable,'stamp',j,bags()+label(['Viky','Sol','Ari'][j])+'<b>'+n+' loose</b>','im-pouch','Give '+['Viky','Sol','Ari'][j]+' one loose stamp',false,'data-mail-target="stamp"')).join('')+'</div></div>';
+ return '<div class="im-post">'+maybe(loaded===strips?'':usable,'strip','',print+word(loaded+'/'+strips+' strips packed'),'im-stamp-roll','Move one strip of '+per+' stamps',false)+
+ (first||sample?'':cap((9-s.board.history.length)+' loose stamps left'))+'<div class="im-pouch-row">'+lots.map((n,j)=>maybe(s.board.history?.length===9?'':usable,'stamp',j,bags()+label(['Viky','Sol','Ari'][j])+'<b>'+n+' loose</b>','im-pouch','Give '+['Viky','Sol','Ari'][j]+' one loose stamp',false,'data-mail-target="stamp"')).join('')+'</div></div>';
 }
 function depots(i,s,context,live,orig){
  const sample=context==='model',first=context==='original'||context==='received',done=context==='received'||s.phase==='done';
  const stage=sample?(s.shown?1:0):first?orig?.stage||Number(done):s.board.stage;
  const vals=sample?(stage?[2,2,2]:[0,0]):first?Array(10).fill(done?50:0):(stage?s.board.bins:s.board.loads).map(n=>n*100);
- const usable=!first&&s.board.order!=null?live:'';
- return '<div class="im-switchyard">'+(first?label(stage?'One depot · 500 letters, 10 crates':'5,000 letters · 10 island depots'):!sample?cap(((stage?12:48)-sum(stage?s.board.bins:s.board.loads))+' bundles waiting · 100 letters each'):'')+'<div class="im-railway'+(first?' im-ten':'')+'">'+vals.map((n,j)=>maybe(usable,'group',j,crate()+label((stage?'Crate ':'Depot ')+(j+1))+'<b>'+n+'</b>','im-wagon',(stage?'Crate ':'Depot ')+(j+1)+' · send one bundle',false,'data-mail-target="group"')).join('')+'</div>'+
+ const bundles=orderFor(s.board).bundles,remaining=(stage?bundles/4:bundles)-sum(stage?s.board.bins:s.board.loads);
+ const usable=!first&&s.board.order!=null&&remaining>0?live:'';
+ return '<div class="im-switchyard">'+(first?label(stage?'One depot · 500 letters, 10 crates':'5,000 letters · 10 island depots'):!sample?cap(remaining+' bundles waiting · 100 letters each'):'')+'<div class="im-railway'+(first?' im-ten':'')+'">'+vals.map((n,j)=>maybe(usable,'group',j,crate()+label((stage?'Crate ':'Depot ')+(j+1))+'<b>'+n+'</b>','im-wagon',(stage?'Crate ':'Depot ')+(j+1)+' · send one bundle',false,'data-mail-target="group"')).join('')+'</div>'+
  (usable?maybe(live,'all','',letter()+word('100 to each '+(stage?'crate':'depot')),'im-sorter','Send a 100-letter bundle to each '+(stage?'crate':'depot'))+maybe(live,'convoy','',crate()+word('300 to each'),'im-sorter','Send three 100-letter bundles to each '+(stage?'crate':'depot')):'')+'</div>';
 }
 function towers(i,s,context,live){
  const sample=context==='model',first=context==='original'||context==='received',done=context==='received'||s.phase==='done';
- const base=sample?2:4,pos=sample?70:first?67:48,choice=sample?(s.shown?3:null):first?(done?5:s.rehearsal?.tower??null):s.board.tower;
- return '<div class="im-tower-range">'+[base,base+1].map(t=>maybe(live,first?'tower-'+t:'tower',first?'':t,'<i class="im-tower-house"><b></b></i>'+label('Tower '+t),'im-tower im-t'+(t-base)+(choice===t?' called':''),'Call tower '+t,choice===t)).join('')+
- '<div class="im-range-wire" style="--launch:'+pos+'%;--goal:'+(choice===base?'0%':'100%')+'"><span class="im-flare" style="left:'+(done?(choice===base?0:100):pos)+'%"></span></div><span class="im-coords">'+word('Flare '+(base+pos/100).toFixed(2))+'</span></div>'+
- (s.failed&&context==='dispatch'?cap('Tower 4 · 0.48 away / Tower 5 · 0.52 away'):'');
+ const base=sample?2:4,pos=sample?70:first?67:orderFor(s.board).position,choice=sample?(s.shown?3:null):first?(done?5:s.rehearsal?.tower??null):s.board.tower;
+ return '<div class="im-tower-range">'+[base,base+1].map(t=>maybe(live,first?'tower-'+t:'tower',first?'':t,'<i class="im-tower-house"><b></b></i>'+label('Tower '+t),'im-tower im-t'+(t-base)+(choice===t||choice===45?' called':''),'Call tower '+t,choice===t)).join('')+
+ '<div class="im-range-wire" style="--launch:'+pos+'%;--goal:'+(choice===base?'0%':'100%')+'"><span class="im-flare" style="left:'+(done&&choice!==45?(choice===base?0:100):pos)+'%"></span></div><span class="im-coords">'+word('Flare '+(base+pos/100).toFixed(2))+'</span></div>'+
+ (context==='dispatch'&&s.board.variant&&live?maybe(live,'tower',45,word('Both equally close'),'im-tie','Signal both towers',choice===45):'')+
+ ((s.failed||done||sample&&s.shown)&&!first?'<div class="beacon-distances"><div style="--split:'+pos+'%"><i></i><i></i></div>'+cap('To '+base+' · '+(pos/100).toFixed(2)+'　 To '+(base+1)+' · '+((100-pos)/100).toFixed(2))+'</div>':'');
 }
 function winds(i,s,context,live){
  const sample=context==='model',first=context==='original'||context==='received',done=context==='received'||s.phase==='done';
- const pairs=sample?[s.shown?[2,4]:[1,2],[1,4]]:first?[[2,3],[3,5]]:[[3,5],[2,3]],g=s.board.guide||done;
+ const pairs=sample?[s.shown?[2,4]:[1,2],[1,4]]:first?[[2,3],[3,5]]:orderFor(s.board).wind,g=s.board.guide||done;
  return '<div class="im-wind-lanes">'+pairs.map(([n,d],j)=>{const name=j?'South':'North',filled=g&&!sample?15*n/d:n,parts=g&&!sample?15:d;
-   return maybe(live,first?name.toLowerCase():'lane',first?'':name,label(name+' · '+n+'/'+d)+'<span class="im-track-shell">'+track(filled,parts)+'<i class="im-cloud-tag" style="left:'+100*n/d+'%">'+letter()+'</i></span>','im-wind '+((!first&&s.board.lane===name||done&&j===(first?0:1))?'chosen':''),'Catch the '+name+' wind',s.board.lane===name);
- }).join('')+(g?cap('Both lanes · 15 equal marks per whole'):'')+'</div>';
+   return maybe(live,first?name.toLowerCase():'lane',first?'':name,label(name+' · '+n+'/'+d)+'<span class="im-track-shell">'+track(filled,parts)+(s.board.variant&&!sample&&!first?'<i class="strip-limit"></i>':'')+'<i class="im-cloud-tag" style="left:'+100*n/d+'%">'+letter()+'</i></span>','im-wind '+((!first&&s.board.lane===name||done&&name===(first?'North':orderFor(s.board).lane))?'chosen':''),'Catch the '+name+' wind',s.board.lane===name);
+ }).join('')+(s.board.variant&&!first&&!sample?cap('Gold line · 11/15'):g&&!sample?cap('Both lanes · 15 equal marks per whole'):'')+'</div>';
 }
 const stations=[bridge,fuel,flight,pumps,stamps,depots,towers,winds];
 export function mailStage(i,s,context,liveAction='',original=null){

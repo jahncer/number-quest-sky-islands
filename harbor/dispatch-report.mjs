@@ -9,6 +9,7 @@ export function restoreEvidence(id,raw){
  s.phrase=c.phrases[raw.phrase]!==undefined?+raw.phrase:null;
  s.observed=c.places.filter(p=>raw.observed?.includes(p));s.active=s.observed.includes(raw.active)?raw.active:null;
  s.site=s.observed.includes(raw.site)?raw.site:null;s.wrong=Number.isSafeInteger(raw.wrong)&&raw.wrong>=0?raw.wrong:0;
+ s.message=typeof raw.message==='string' && ['Phrase clipped.','Observation pinned.','That phrase','The '].some(prefix=>raw.message.startsWith(prefix))?raw.message.slice(0,220):'';
  s.done=raw.done===true&&s.phrase===c.key&&s.site===c.site&&s.observed.includes(c.site);
  return s;
 }
@@ -29,13 +30,14 @@ function sighting(id,site,art){
    '<img class="dp-report-boat" alt="" src="'+prop('ferry.webp')+'"><img class="dp-report-tower" alt="" src="'+art('lighthouse')+'">';
  return '<span class="dp-report-sighting" data-view="'+site+'"><img alt="" src="'+art(site)+'">'+detail+'</span>';
 }
+const safe=text=>String(text??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 export function evidencePanel(id,s,art){
  const c=cases[id],button=(a,v,t,attrs='')=>'<button type="button" data-d-action="'+a+'" data-site="'+v+'" '+attrs+'>'+t+'</button>';
  return '<section class="dp-evidence" aria-label="New courier delivery"><h3 tabindex="-1">'+(s.done?'New delivery explained':'A new courier needs your eyes')+'</h3>'+
  '<blockquote>'+c.note+'</blockquote>'+(s.done?sighting(id,s.site,art)+'<p><b>'+c.labels[c.places.indexOf(s.site)]+'</b> · “'+c.phrases[s.phrase]+'”</p><p>'+c.view[s.site]+'</p><strong>The '+c.item+' reached its courier.</strong>':
- '<p>Clip the words that tell the places apart. Then inspect both places and pin the view that matches.</p><div class="dp-report-tools">'+c.phrases.map((p,i)=>button('report-phrase',i,p,'aria-pressed="'+(s.phrase===i)+'"')).join('')+'</div>'+
- '<div class="dp-report-tools">'+c.places.map((p,i)=>button('report-look',p,'Look at '+c.labels[i],'aria-pressed="'+(s.active===p)+'"')).join('')+'</div>'+
+ '<p>'+(!s.message?(s.phrase==null?'Clip the words that tell the two places apart.':s.site?'Send the courier or change a clue.':'Look through a window or under a bench. Pin the view your words describe.'):'')+'</p><div class="dp-report-tools">'+c.phrases.map((p,i)=>button('report-phrase',i,p,'aria-pressed="'+(s.phrase===i)+'"')).join('')+'</div>'+
+ (s.phrase!=null?'<div class="dp-report-tools">'+c.places.map((p,i)=>button('report-look',p,'Look at '+c.labels[i],'aria-pressed="'+(s.active===p)+'"')).join('')+'</div>':'')+
  (s.active?'<div class="dp-report-view">'+sighting(id,s.active,art)+'<span>'+c.view[s.active]+'</span>'+button('report-pin','','Pin this view')+'</div>':'')+
  (s.site?'<p><b>Pinned view</b> '+c.view[s.site]+'</p>':'')+
- button('report-send','','Send the courier',s.site&&s.phrase!=null?'':'disabled')+'<p role="status">'+s.message+'</p>')+'</section>';
+ (s.site&&s.phrase!=null?button('report-send','','Send the courier'):'')+'<p role="status">'+safe(s.message)+'</p>')+'</section>';
 }

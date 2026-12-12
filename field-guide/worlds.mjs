@@ -83,6 +83,7 @@ function harborUnit(mission, row) {
 function savedStep(mission, state) {
   const row = state.missions[mission.id];
   if(mission.id==="trade" && row?.workshop?.version===1)return "Meet Viky at the obsidian exhibit";
+  if(row?.adventure)return row.workshopStopTitle;
   if(row?.workshopStopTitle)return row.workshopStopTitle;
   if (mission.id === "volume" && row?.crane) {
     const s = row.crane;
@@ -134,10 +135,10 @@ export function worldPage(key, subject, items, st, guardians) {
     .map(m => {
       const row = progress(st, m.id),
         done = row.finished,
-        total = row.workshopStopCount || m.steps.length || 4;
+        total = m.id === "garden" ? 5 : m.id === "dispatch" ? 4 : row.workshopStopCount || m.steps.length || 4;
       const replacedTrail = m.id === "trade" && row.workshop?.version === 1;
-      const n = done ? total : replacedTrail ? 0 : m.id === "dock" ? row.boat?.phase || 0 : row.workshop ? row.workshop.index + Number(row.workshop.won) : m.steps.filter((_, index) => row.answers[index]).length;
-      const units = m.harbor === "dispatch" ? "cases solved" : m.harbor === "ferry" ? "deliveries made" : "moves";
+      const n = done ? total : row.adventure ? row.adventure.index + Number(!!row.adventure.done) : replacedTrail ? 0 : m.id === "dock" ? row.boat?.phase || 0 : row.workshop ? row.workshop.index + Number(row.workshop.won) : m.steps.filter((_, index) => row.answers[index]).length;
+      const units = ["garden","dispatch"].includes(m.id) ? "stages" : m.harbor === "dispatch" ? "cases solved" : m.harbor === "ferry" ? "deliveries made" : "moves";
       const countText = n + " of " + total + " " + units;
       const art = key === "math" ? "../sky-art/missions/" + m.id : "cards/" + m.id;
       return (

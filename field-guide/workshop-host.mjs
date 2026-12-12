@@ -1,3 +1,4 @@
+import {guideBoard,celebrate,restart,reveal} from "./wayfinder.mjs";
 import { esc, link, url } from "./ui.mjs";
 import { load, progress, updateMission } from "./state.mjs?v=panel-1";
 import { cue } from "../harbor/cue.mjs";
@@ -73,13 +74,13 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     const held=done?"success":v.feedback==="retry"?"retry":"idle";
     main.innerHTML='<div class="ws-game ws-'+id+(island?' iq-island':'')+'" data-subject="'+subject+'" data-index="'+v.index+'" data-won="'+done+'" data-mode="'+(example?"help":stop.kind)+'"'+(island?' data-held="'+held+'"':'')+'>'+
       heading+
-      '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((practice?"Guardian practice · ":"")+(stop.label || labels[stop.kind]))+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
+      '<section class="ws-cabinet"><div class="ws-brief"><small>'+esc((example?"Replay · ":practice?"Guardian practice · ":"")+(stop.label || labels[stop.kind]))+' · '+(v.index+1)+' / '+game.stops.length+'</small>'+
       '<h2 tabindex="-1">'+esc(stop.title)+'</h2>'+(done?'':'<p>'+esc(goal)+'</p>')+'</div>'+
       '<div class="ws-scene" data-motion="'+motion+'"><div class="ws-crew" aria-hidden="true"><i class="ws-platform"></i><span class="ws-viky"><span class="actor viky-actor"></span></span><span class="ws-kiwi"><span class="actor kiwi-actor"></span></span></div>'+
       '<div class="ws-instrument">'+stop.view(v.board,stop.frameCount ? {id,title:game.title} : undefined)+'</div></div>'+
       '<div class="ws-desk">'+(v.message&&!done&&!stop.inlineFeedback?'<p class="ws-response">'+esc(v.message)+'</p>':"")+
       (done?'<p class="ws-reward" tabindex="-1">'+esc(reward||v.message||"Delivery complete!")+'</p>':"")+
-      '<div class="ws-controls">'+action+'</div></div></section><div class="ws-tools">'+extra+'</div></div>';
+      '<div class="ws-controls">'+action+'</div></div></section><div class="ws-tools">'+extra+(!example?navBtn("reset","Start over"):"")+'</div></div>';
     if(fieldLesson){
       const controls=main.querySelector(".ws-controls");
       const instrument=main.querySelector(".ws-instrument");
@@ -90,7 +91,12 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
         if(feedback){
           feedback.tabIndex=-1;
           const choices=target?.closest(".hs-bench,.cg-field,.fs-tray,.ws-controls");
-          if(choices)choices.prepend(feedback);
+          const map=target?.closest(".cg-atlas");
+          if(map){
+            const log=map.querySelector(".cg-trace-log");
+            if(map.querySelector("[data-missed=true]"))feedback.textContent=log.textContent;
+            log.replaceWith(feedback);
+          }else if(choices)choices.prepend(feedback);
           else if(target)target.after(feedback);
           else instrument.prepend(feedback);
         }
@@ -98,18 +104,24 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     }
     if(done){for(const b of main.querySelectorAll('[data-move],[data-dial-move]'))b.disabled=true;}
     else stop.bind?.(main,v.board,go);
+    const recommended=guideBoard(main,stop,id,v,island);
+    if(done&&motion==="success")celebrate(main.querySelector(".ws-scene"));
     if(focus){
       const nodes=[...main.querySelectorAll('button:not(:disabled):not([inert] *)')];
       const el=focus.nav?nodes.find(n=>n.dataset.nav===focus.nav):focus.dial?main.querySelector('input[data-dial-move]'):
         focus.move?nodes.find(n=>n.dataset.move===focus.move&&n.dataset.value===focus.value):null;
       const nextSelector=!done && !focus.newStage && stop.nextFocus?.(v.board);
-      const retryFeedback=fieldLesson && !done && v.feedback==="retry" && main.querySelector(".ws-response");
-      const nextFocus=retryFeedback||el||(nextSelector && main.querySelector(nextSelector))||main.querySelector(done?".ws-reward":".ws-brief h2");
+      const retryFeedback=!done && v.feedback==="retry" && main.querySelector(".ws-response");
+      if(retryFeedback)retryFeedback.tabIndex=-1;
+      const nextFocus=retryFeedback||(nextSelector && main.querySelector(nextSelector))||(!done&&!focus.newStage&&recommended&&!recommended.matches("[data-move=point],[data-move=trace],[data-move=mark]")&&!el?.classList.contains("wf-turn")?recommended:null)||el||main.querySelector(done?".ws-reward":".ws-brief h2");
       nextFocus.focus({preventScroll:true});
-      if(done || focus.newStage || nextSelector || retryFeedback){
+      if(done || focus.newStage || nextSelector || retryFeedback || recommended){
         const group=nextFocus.closest("[data-focus-group]");
         const visibleTarget=group && group.getBoundingClientRect().height <= window.innerHeight - 32 ? group : nextFocus;
-        visibleTarget.scrollIntoView({block:"nearest",behavior:"instant"});
+        const box=main.querySelector(".ws-cabinet");
+        const rect=box.getBoundingClientRect();
+        reveal(rect.height<innerHeight-16?box:visibleTarget,false);
+        if(done)reveal(main.querySelector(".ws-desk"),false);
       }
     }
     if(motion!=="idle")motionTimer=setTimeout(()=>{const scene=main.querySelector(".ws-scene");if(scene)scene.dataset.motion="idle"},1100);
@@ -158,10 +170,13 @@ export function mountWorkshop(main, who, game, id, practice, announce, subject="
     if(b.dataset.move){const v=example||state;go(b.dataset.move,game.stops[v.index].read?.(main,b) ?? b.dataset.value ?? "");return;}
     if(!b.dataset.nav)return;
     switch(b.dataset.nav){
+      case "reset":
+        restart(main,game.title,()=>{example=null;state=fresh(game);save();render("idle",{newStage:true});announce(main.querySelector(".ws-brief").innerText)});
+        return;
       case "skip":case "next":
         if(b.dataset.nav==="skip" && !skipExample)return;
         if(example || (!state.won&&state.index!==0) || state.index+1>=game.stops.length)return;
-        state.index++;state.board=game.stops[state.index].initial();state.won=false;state.mistakes=0;state.help=false;state.message="";if(island)state.feedback="";save();break;
+        state.index++;state.board=game.stops[state.index].initial();state.won=false;state.mistakes=0;state.help=false;state.message="";state.feedback="";save();break;
       case "again":{const records=state.records;state=fresh(game);state.records=records;save();break;}
       case "help":{
         state.help=true;save();example=fresh(game);

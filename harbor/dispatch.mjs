@@ -233,7 +233,8 @@ export function mountDispatch(root,api) {
     let status="";
     if(searching)status='<div class="dp-feedback" data-kind="searching"><strong>Viky lifts the flap at the '+notice(d.lastSearch).toLowerCase()+'…</strong></div>';
     else if(d.phase==="miss")status='<div class="dp-feedback" data-kind="miss"><strong tabindex="-1">No '+(state.caseId==="mailbag"?"mailbag":"map")+' at the '+notice(d.lastSearch).toLowerCase()+'.</strong><span>'+item().misses[d.lastSearch]+'</span></div>';
-    return status+placeCards()+journal()+button('school-open','Practice with Kiwi','quiet-link');
+    const clue='<p class="dp-lens-note"><b>Compare with the note</b> “'+escape(item().lensQuote)+'”</p>';
+    return status+clue+placeCards()+journal()+button('school-open','Practice with Kiwi','quiet-link');
   }
   function redraw(focus) {
     if(destroyed)return;

@@ -130,7 +130,7 @@ function river(b, chart, state) {
     : finalApproach&&validApproach
       ? '<span class="bh-map-traveler bh-map-passengers" data-ready="true" style="--bh-bank:'+position+'%"><img src="./viky-and-kiwi.webp" alt="Passengers arrived at the selected bank"></span>' : "";
   return (
-    '<div class="river-chart phase-' +
+    '<div class="river-chart ' + (b.phase===2&&b.chart===3?'bh-flood ':'')+'phase-' +
     b.phase +
     '"><div class="water' +
     (state.quiet ? " quiet-water" : "") +
@@ -140,7 +140,7 @@ function river(b, chart, state) {
     position +
     '%">' +
     landmarks + group + (lesson?'<span class="bh-example-path" aria-hidden="true"><b>Homes</b><i></i></span>':"") +
-    (b.phase>=1 && b.phase<=2?'<div class="bh-map-labels" aria-hidden="true">'+chart.sites.map(site=>'<span>'+esc(b.layer==="land"?site[1]:site[2])+'</span>').join("")+'</div>':"")+
+    (b.phase>=1 && b.phase<=2?'<div class="bh-map-labels" aria-hidden="true">'+chart.sites.map((site,i)=>'<span data-dock-target="'+i+'" class="'+(b.site===i?'selected-bank':'')+'">'+(b.chart===3&&b.phase===2&&i===2?'Flooded road':esc(b.layer==="land"?site[1]:site[2]))+'</span>').join("")+'</div>':"")+
     (b.phase===4 && b.approach?'<div class="bh-arrival"><strong>'+esc(b.job==="cargo"?chart.cargo+" delivered":"Passengers aboard!")+'</strong><span>'+esc(chart.sites[b.site][0])+'</span></div>':"")+
     (state.days.length >= 3
       ? '<span aria-label="Earned pennant" class="boat-flag flag ' +
@@ -171,30 +171,18 @@ function river(b, chart, state) {
     '<div class="map-key"><span>Map layer</span>' +
     button("layer", "Land", "land", "chip", 'aria-pressed="' + (b.layer === "land") + '"'+locked) +
     button("layer", "Community", "community", "chip", 'aria-pressed="' + (b.layer === "community") + '"'+locked) +
-    '</div><div class="site-list">' +
-    chart.sites
-      .map(
-        (s, i) =>
-          '<button class="site" data-act="land" data-val="' +
-          i +
-          '" aria-pressed="' +
-          (b.site === i) +
-          '"'+ locked +'><b>' +
-          letter(i) +
-          " · " +
-          esc(s[0]) +
-          "</b><span>" +
-          esc(s[b.layer === "land" ? 1 : 2]) +
-          "</span></button>",
-      )
-      .join("") +
     "</div></div>"
   );
 }
 export function boatScreen(row, state, purpose = "") {
   const b = boatState(row),
     chart = charts[b.phase >= 2 ? b.chart : 0];
-  const msg = '<p id="boat-feedback" class="response">' + esc(b.message) + "</p>";
+  const msg = b.message?'<p id="boat-feedback" class="response" tabindex="-1">' + esc(b.message) + "</p>":"";
+  const landing=chart.sites[b.site];
+  const task=b.job==="cargo"?chart.cargo:b.chart===3?"hikers":chart.people;
+  const origin=b.job==="cargo"?(b.chart===1?"the orchard":"the mill"):b.chart===3?"the lookout":b.chart===2?"school":"home";
+  const hint=b.site===null?"Follow the path and tap its dock on the map.":!b.land?"Tap the shore you see at "+landing[0]+".":!b.community?"Tap the path you see at "+landing[0]+".":"Try your route. Can the crew reach your ferry?";
+
   if (b.phase === 4)
     return (
       '<div class="finish"><h2 id="step-title" tabindex="-1">Captain’s route saved</h2>' +
@@ -223,20 +211,20 @@ export function boatScreen(row, state, purpose = "") {
     (b.phase === 0 ? "Practice cove · learn to sail" : b.phase === 1 ? "Practice delivery · your turn" : "Brass Heron’s challenge · " + esc(chart.name)) +
     '</div><h2 id="step-title" tabindex="-1">' +
     headings[b.phase] +
-    "</h2>" + purpose;
+    "</h2>" + (b.phase===0&&!b.captainExample?purpose:"");
   if (b.phase === 3) {
     const s = chart.sites[b.site];
     body += "<p>Guide " + (b.job === "cargo" ? "the cart of " + esc(chart.cargo) : "the " + esc(chart.people)) +
-      " to the ferry at <b>" + esc(s[0]) + "</b>.</p>" + river(b,chart,state)+
+      " to the ferry at <b>" + esc(s[0]) + "</b>.</p>" +
       '<p class="bh-chart-caption"><b>Land pin</b> · '+esc(b.land)+' · <b>Community pin</b> · '+esc(b.community)+'</p>' + loadingScene(b, chart) + msg +
       '<div class="controls">' + button("boat-back", "Back to the chart", "", "text-btn") + '</div>' +
-      '<details class="bh-other-route"' + (b.explanation ? ' open' : '') + '><summary>Explain your route another way</summary>' +
+      (b.explanation?'<details class="bh-other-route"' + (b.explanation ? ' open' : '') + '><summary>Explain your route another way</summary>' +
       '<label for="work">How do the shore and path help your crew?</label><textarea id="work" data-draft="boat" maxlength="1600">' +
       esc(b.explanation) +
       '</textarea><div class="controls">' +
       button("boat-save", "Save my explanation", "", "primary") +
       button("boat-share", "I explained aloud or on paper") +
-      "</div></details>";
+      "</div></details>":"");
     return body;
   }
   if (b.phase === 0) body += b.captainExample
@@ -247,19 +235,16 @@ export function boatScreen(row, state, purpose = "") {
     body +=
       (b.site === 1
         ? "<p>Your apples are aboard. Press Open the guardian chart to try a new river.</p>"
-        : "<p>Find a path for the apple cart. Tap Community to see the paths, then tap the dock connected to the orchard.</p>");
+        : "<p>Find a path for the apple cart. Use Community to find the orchard track. Tap its dock so the cart can roll aboard.</p>");
   if (b.phase === 2)
     body +=
-      (b.chart===3?"<p>The river has risen. Hikers are waiting at the lookout. The mill has a cart ready. Which shore and path will work for your job?</p>":"")+
-      '<fieldset><legend>Choose your ferry job</legend><div class="choices">' +
+      (b.chart===3?"<p>High water! The village road is flooded. Hikers wait at the lookout and supplies at the mill.</p>":"")+
+      '<fieldset class="bh-job"><legend>Choose a ferry job</legend><div class="choices">' +
       ["people", "cargo"]
         .map((k) => button("job", "Carry " + chart[k], k, "chip", 'aria-pressed="' + (b.job === k) + '"'))
         .join("") +
       "</div></fieldset><p>" +
-      (b.site === null ? "Compare the shores and paths. Choose a dock for " + esc(chart[b.job]) + "."
-        : !b.land ? "What is the bank like at your dock? Use the Land layer and pin the clue you see."
-        : !b.community ? "Where does the path at your dock go? Use the Community layer and pin your evidence."
-        : "Both clues are pinned. Press Guide my crew to try your route.") + "</p>";
+      "<b>Pick up "+esc(task)+" from "+esc(origin)+".</b> "+esc(hint)+"</p>";
   body += river(b, chart, state) + msg;
   if (b.phase === 0)
     body +=
@@ -276,15 +261,13 @@ export function boatScreen(row, state, purpose = "") {
       button("free", "Toy ferry") +
       "</div>";
   if (b.phase === 2 && b.site !== null) {
-    body +=
-      pinGroup("land", "Land clue", [...new Set(chart.sites.map((s) => s[1]))], b.land) +
-      pinGroup(
-        "community",
-        "Community clue",
-        chart.sites.map((s) => s[2]),
-        b.community,
-      ) +
-      button("explain", "Guide my crew", "", "primary", !b.land || !b.community ? "disabled" : "");
+    const options=type=>[...new Set(chart.sites.map(site=>site[type]))];
+    body+='<section class="bh-ticket"><b>'+esc(landing[0])+' · '+esc(task)+'</b>'+
+      (!b.land?pinGroup("land","What is the shore like here?",options(1),b.land):
+        '<div class="bh-pin">Shore · '+esc(b.land)+' '+button("revise-land","Change shore","","text-btn")+'</div>')+
+      (!b.land?"":!b.community?pinGroup("community","Which path reaches this dock?",options(2),b.community):
+        '<div class="bh-pin">Path · '+esc(b.community)+' '+button("revise-path","Change path","","text-btn")+'</div>'+
+        button("explain","Guide my crew","","primary"))+'</section>';
   }
   if (b.phase === 2)
     body +=
@@ -301,7 +284,7 @@ export function moveBoat(row, action, value) {
   switch (action) {
     case "boat-model":
       if(b.phase!==0)break;
-      b.site=2;
+      b.site=2;b.layer="land";
       b.captainExample=true;
       b.message="Home → village road → low bank → ferry.";
       break;
@@ -309,7 +292,11 @@ export function moveBoat(row, action, value) {
       const i = Number(value);
       if (!Number.isInteger(i) || !chart.sites[i] || b.phase > 2) break;
       if (b.phase === 2 && b.site === i) break;
+      if(b.chart===3&&b.phase===2&&i===2){
+        b.site=null;b.land="";b.community="";b.hinted=true;b.message="The river covered the village road. Find a different dock from the "+(b.job==="people"?"lookout":"mill")+".";break;
+      }
       b.site = i;
+      if(b.phase===2)b.layer="land";
       b.captainExample=false;
       b.land = "";
       b.community = "";
@@ -324,11 +311,11 @@ export function moveBoat(row, action, value) {
             : i === 0
               ? "The cart stopped at the steps. Find a path its wheels can follow."
               : "The village road reaches homes. Where do the apples grow? Trace a path from that place."
-          : b.phase===2 ? "Ferry at " + s[0] + ". The "+(b.layer==="land"?"land layer shows "+s[1]:"community layer shows "+s[2])+"." : "Ferry at " + s[0] + ". " + s[1] + ", " + s[2] + ".";
+          : b.phase===2 ? "" : "Ferry at " + s[0] + ". " + s[1] + ", " + s[2] + ".";
       break;
     }
     case "layer":
-      if (["land", "community"].includes(value)) b.layer = value;
+      if (["land", "community"].includes(value)) {b.layer=value;b.message="";}
       break;
     case "ring":
       b.message = "Ding-ding! The crew waves from the dock.";
@@ -349,25 +336,29 @@ export function moveBoat(row, action, value) {
       break;
     case "guardian":
       if (b.phase === 1 && b.site === 1) {
-        Object.assign(b, { phase: 2, site: null, land: "", community: "", approach: null, message: "", hinted: false });
+        Object.assign(b, { phase: 2, site: null, layer:"community",land: "", community: "", approach: null, message: "", hinted: false });
       }
       break;
     case "job":
       if (b.phase === 2 && ["people", "cargo"].includes(value) && b.job !== value) {
-        b.job = value;
+        b.job = value;b.site=null;b.land="";b.community="";b.layer="community";
         b.approach = null;
         b.explanation = "";
         b.message = "Your job is to carry " + chart[value] + ".";
       }
       break;
+    case "revise-land":
+      b.land="";b.community="";b.message="";b.layer="land";break;
+    case "revise-path":
+      b.community="";b.message="";b.layer="community";break;
     case "pin-land":
       if (b.phase !== 2 || !chart.sites[b.site] || !chart.sites.some((s) => s[1] === value)) break;
-      b.land = value;
+      b.land = value;b.layer="community";b.message="";
       counts = true;
       break;
     case "pin-community":
       if (b.phase !== 2 || !chart.sites[b.site] || !chart.sites.some((s) => s[2] === value)) break;
-      b.community = value;
+      b.community = value;b.message="";
       counts = true;
       break;
     case "boat-hint":
@@ -379,20 +370,24 @@ export function moveBoat(row, action, value) {
       const s = chart.sites[b.site];
       if (b.phase !== 2 || !s) break;
       if (s[1] !== b.land || s[2] !== b.community) {
-        b.message = "Check the two labels at " + s[0] + ". At least one pinned clue belongs elsewhere.";
+        const changeShore=b.land!==s[1],changePath=b.community!==s[2];
+        b.message=(changeShore?'That shore':'That path')+' belongs elsewhere. Check '+s[0]+' on the '+(changeShore?'land':'community')+' map. '+(changeShore&&changePath?'Then pick a path.':changeShore?'Your path is saved.':'Your shore is saved.');
+        b.layer=changeShore?'land':'community';
+        if(changeShore)b.land='';
+        if(changePath)b.community='';
         b.hinted = true;
         break;
       }
       if (b.job === "cargo" && s[3] !== "track") {
         b.hinted = true;
-        b.message =
+        b.land="";b.community="";b.site=null;b.layer="community";b.message =
           "These clues match the landing. Try the cart track so the wheels can reach the ferry from the " +
           (b.chart === 1 ? "orchard." : "mill.");
         break;
       }
       if (b.job === "people" && s[3] !== (b.chart===3?"steps":"road")) {
         b.hinted = true;
-        b.message = "Those clues describe this dock. The passengers start " +
+        b.land="";b.community="";b.site=null;b.layer="community";b.message = "Those clues describe this dock. The passengers start " +
           (b.chart===3?"at the lookout. Find the stairs that lead from there to the ferry.":b.chart === 2 ? "at the school. Find the landing reached by the school road." : "at home. Find the landing reached by the road from the homes.");
         break;
       }
@@ -463,7 +458,7 @@ export function moveBoat(row, action, value) {
     case "boat-next":
       if(b.phase!==4)break;
       Object.assign(b, {
-        phase: 2,
+        phase: 2,layer:"community",
         chart: action==="boat-high-water"?3:b.chart === 1 ? 2 : 1,
         site: null,
         land: "",
@@ -476,7 +471,7 @@ export function moveBoat(row, action, value) {
       });
       break;
     case "free":
-      Object.assign(b, { phase: 0, site: null, captainExample:false, land: "", community: "", approach: null, explanation: "", message: "" });
+      Object.assign(b, { phase: 0, layer:"land",site: null, captainExample:false, land: "", community: "", approach: null, explanation: "", message: "" });
       break;
   }
   row.boat = b;

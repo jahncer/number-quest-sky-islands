@@ -41,7 +41,10 @@ function makePump({kind,title,instruction,start,change,sign,choices,initialScale
       const marked=range(d+1).map(i=>button('mark',i,i,'aria-label="Mark '+i+' of '+d+'" '+picked(s.mark===i))).join('');
       const gauge=s.scale?'<label class="iq-gauge-dial">Move the prediction marker <input type="range" min="0" max="'+d+'" value="'+(s.mark??0)+'" data-dial-move="mark" aria-valuetext="'+(s.mark==null?'No prediction yet':s.mark+' of '+d+' equal parts')+'"></label>'+
         '<div class="wf-ruler" style="--marks:'+(d+1)+'">'+marked+'</div>':'';
-      return panel('Fuel dock · one tank',stand('pump-station',strip({n:d,fill,old,mark:s.mark})+gauge)+
+      const moved=s.tested?d*change[0]/change[1]:0;
+      const partner=sign===1?d*change[0]/change[1]-moved:moved;
+      const pair=s.scale?'<div class="fuel-pair"><span>'+(sign===1?'Supply jug':'Ship')+' · '+partner+'/'+d+'</span><meter aria-label="Transfer tank" min="0" max="'+d+'" value="'+partner+'"></meter><b>'+(sign===1?'→':'←')+'</b><meter aria-label="Viky’s fuel" max="'+d+'" value="'+fill+'"></meter><span>Viky · '+fill+'/'+d+'</span></div>':'';
+      return panel('Fuel dock · Viky’s tank',pair+stand('pump-station',strip({n:d,fill,old,mark:s.mark})+gauge)+
         '<div class="wf-tickets"><span>Starting fuel <b>'+ratio(...start)+'</b> tank</span><span>'+ (sign===1?'Incoming jug':'Fuel for the ship')+' <b>'+ratio(...change)+'</b> tank</span></div>'+
         (s.scale?'<p class="wf-readout">Dashed line = starting fuel · Gold pointer = your mark</p>'+keys(handle('test',verb+' and check my mark',disabled(s.mark==null))):''),'wf-pump');
     },

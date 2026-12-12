@@ -5,7 +5,7 @@ function formField(label,value) {
   return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value??'—')+'</dd></div>';
 }
 export function dispatchTicket(s,day,count,place) {
-  const fields=formField('Sailing',s.step>0?day:null)+formField('Cyclists',s.step>1?String(count):null)+formField('Pick up at',s.delivered?place:null);
+  const fields=formField('Sailing',s.pins.length>0?day:null)+formField('Cyclists',s.pins.length>1?String(count):null)+formField('Pick up at',s.pins.length>2?place:null);
   return '<section class="ds-ticket" aria-label="Skipper’s dispatch ticket"><strong>Skipper’s dispatch ticket</strong><dl>'+fields+'</dl>'+
     (s.delivered?'<p><img src="./field-guide/ferry.webp" alt=""> The skipper collects '+esc(String(count))+' cyclists at the '+esc(place.toLowerCase())+'.</p>':'')+'</section>';
 }
@@ -19,10 +19,10 @@ export function searchChart(s,sites) {
   const order=['west gate','east gate','west fence','east fence'];
   const path=sites[2].split(' ')[0];
   return '<div class="ds-compass" aria-hidden="true"><span>← West</span><span>East →</span></div><div class="fs-quill-map" role="group" aria-label="Quill’s four landing sites">'+order.map(name=>{
-    const index=sites.indexOf(name),onPath=s.step>0&&name.startsWith(path),arrived=s.delivered&&s.pins[2]===index;
-    return '<div class="fs-chart-site '+(onPath?'on-path ':'')+(arrived?'chosen':'')+'">'+
+    const index=sites.indexOf(name),onPath=s.showPath!==false&&s.step>0&&name.startsWith(path),arrived=s.delivered&&s.pins[2]===index,visited=!s.delivered && s.lastFlight===index;
+    return '<div class="fs-chart-site '+(onPath?'on-path ':'')+(arrived||visited?'chosen':'')+'">'+
       (s.step===2&&!s.delivered?btn('place-slip',index,name,'aria-label="Send Quill to '+esc(name)+'"'):'<span>'+esc(name)+'</span>')+
-      (arrived?'<img alt="Quill delivered the parcel here" src="./field-guide/guardian-reading.webp">':'')+'</div>';
+      (arrived||visited?'<img alt="'+(arrived?'Quill delivered the parcel here':'Quill last searched here')+'" src="./field-guide/guardian-reading.webp">':'')+'</div>';
   }).join('')+'</div>';
 }
 export function storyBookmarks(s,headings,passages,steps) {

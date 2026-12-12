@@ -48,6 +48,10 @@
           for(const file of ["cloudwing-rescue/characters.css","field-guide/workshop.css","field-guide/field-studios.css","field-guide/coastal-games.css"]){
             const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href="./"+file+"?v=first-play-3";document.head.append(sheet);
           }
+          if(["garden","dispatch"].includes(route.get("play"))){
+            const css=document.createElement("link");
+            css.rel="stylesheet";css.href="./field-guide/quests/play.css";document.head.append(css);
+          }
           if (route.get("play") === "trade") {
             const sheet = document.createElement("link");
             sheet.rel = "stylesheet";
@@ -55,12 +59,14 @@
             document.head.append(sheet);
           }
         }
-        await import("./field-guide/expeditions.mjs?v=first-play-4");
+        await import("./field-guide/expeditions.mjs?v=field-quests-1");
       }
     </script>
     <script type="module" src="./music.mjs?v=gentler-mix-1"></script>
     <link rel="stylesheet" href="./site-menu.css" />
-  </head>
+  <link rel="stylesheet" href="./field-guide/station-wave.css">
+<link rel="stylesheet" href="./field-guide/wayfinder.css">
+</head>
   <body>
     <a class="skip" href="#main">Skip to adventure</a>
     <header class="atlas-nav">

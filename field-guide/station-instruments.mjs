@@ -13,7 +13,7 @@ export function sampleTray(state,materials) {
 }
 
 export function gravityBoard(sites,arrows=[],released=false,attempted=false) {
-  const base=[[80,17],[135,72],[80,127],[25,72]],names=['top','right','bottom','left'];
+  const base=[[80,1],[151,72],[80,143],[9,72]],names=['top','right','bottom','left'];
   const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
   const rays=sites.map((site,i)=>{
     const [x,y]=base[site],d=arrows[i],name=String.fromCharCode(65+i);
@@ -24,9 +24,9 @@ export function gravityBoard(sites,arrows=[],released=false,attempted=false) {
     return '<g class="lab-token" data-released="'+(released||attempted)+'" style="--travel-x:'+(toward[0]*22)+'px;--travel-y:'+(toward[1]*22)+'px">'+
       (d==null?'':'<path d="M'+x+' '+y+' l'+dx+' '+dy+'" fill="none" stroke="'+(attempted&&!towards?'#a23a28':'#21597b')+'" stroke-width="3" stroke-dasharray="3 2"/><circle cx="'+endX+'" cy="'+endY+'" r="3" fill="#214861"/>')+
       (attempted||released?'<path d="M'+x+' '+y+' l'+toward[0]*22+' '+toward[1]*22+'" fill="none" stroke="#21735b" stroke-width="2"/>':'')+
-      '<circle class="lab-weight" cx="'+x+'" cy="'+y+'" r="5" fill="#ffe499" stroke="#744e24" stroke-width="2"/><text x="'+(x+8)+'" y="'+(y-6)+'" font-size="12">'+name+'</text></g>';
+      '<rect class="lab-weight" x="'+(x-5)+'" y="'+(y-5)+'" width="10" height="10" rx="2" fill="#ffe499" stroke="#744e24" stroke-width="2"/><text x="'+(x+8)+'" y="'+(y-6)+'" font-size="12">'+name+'</text></g>';
   }).join('');
-  return '<svg class="fs-board lab-globe" viewBox="-8 -8 176 160" role="img" aria-label="'+esc(sites.map((p,i)=>String.fromCharCode(65+i)+' at '+names[p]+', aim '+(['up','right','down','left'][arrows[i]]||'unset')).join('. '))+'"><circle cx="80" cy="72" r="48" fill="#87cbc3" stroke="#24697e" stroke-width="3"/><path d="M48 42q20 9 23 23t15 29 12 15-9 9q-13-23-23-28t-7-24z" fill="#588957"/><circle cx="80" cy="72" r="4" fill="#633d29"/>'+rays+'</svg>';
+  return '<svg class="fs-board lab-globe" viewBox="-24 -32 208 208" role="img" aria-label="'+esc(sites.map((p,i)=>String.fromCharCode(65+i)+' at '+names[p]+', aim '+(['up','right','down','left'][arrows[i]]||'unset')).join('. '))+'"><circle cx="80" cy="72" r="44" fill="#87cbc3" stroke="#24697e" stroke-width="3"/><path d="M48 42q20 9 23 23t15 29 12 15-9 9q-13-23-23-28t-7-24z" fill="#588957"/><circle cx="80" cy="72" r="4" fill="#633d29"/>'+rays+'</svg>';
 }
 export function forestPath(route,opts,s) {
   const markers={'Sunlight':'☀','Grass':'❧','Rabbit':'🐇','Leaf':'❧','New stem':'⚘','Decomposers':'🍄','Soil and air':'≈'};

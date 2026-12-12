@@ -375,8 +375,8 @@ export const missions = [
     "reading",
     1,
     "Wet footprints at the dock",
-    "5R1–3, 5R6",
-    "Follow a trail in the story to work out how someone moved the mailbag.",
+    "5R1",
+    "Find lost things at the dock. Pick the line in each note that proves where to look.",
     "Viky found the mailbag dry. Beside it lay a dripping glove. A line of wet prints led from the dock to the little roof. Rain ticked on the boards.",
     [
       choose(
@@ -560,9 +560,9 @@ export const missions = [
     "garden",
     "science",
     2,
-    "The garden exchange",
+    "The Garden Exchange",
     "5-PS3-1, 5-LS1-1, 5-LS2-1",
-    "Follow energy into a rabbit’s food and trace what happens when a leaf breaks down.",
+    "Grow leaves for a hungry caterpillar and discover how fungi recycle them.",
     "A bean plant uses light energy. Much of the material for its growth comes from air and water. A rabbit eats the leaves.",
     [
       order(

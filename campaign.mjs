@@ -185,7 +185,10 @@ export const cloudwingIsland = {
 export const worlds = [
   { id: "sunrise", name: "Sunrise Isles", difficulty: "First flight",
     description: "Learn the trail. Find five stars to wake the clockwork guardian.",
-    islands: [cloudwingIsland, ...sunriseLevels.slice(1).map((island) => ({ ...island, theme: island.id }))], boss: guardians[0] },
+    islands: [cloudwingIsland, ...sunriseLevels.slice(1).map((island) => ({ ...island, theme: island.id,skill:{
+      trail:"Predict the glider’s landing",fractions:"Focus two matching beams",
+      sums:"Balance the bridge stones",equations:"Set the gate’s runes"
+    }[island.id]||island.skill }))], boss: guardians[0] },
   { id: "crystal", name: "Crystalwilds", difficulty: "Rising challenge",
     description: "Focus the crystal beacons, balance the bridges, and open the Prism Wyrm’s gate.",
     islands: crystalIslands, boss: guardians[1] },

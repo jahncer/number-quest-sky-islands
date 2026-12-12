@@ -207,3 +207,44 @@
 .bh-perch .kiwi-actor {width:36%;left:2%}
 .bh-example-path b {position:absolute;bottom:calc(100% + 5px);left:-20px;background:#fff4cf;border-radius:5px;padding:.12rem .35rem;color:#234640;font-size:.8rem}
 .river-chart:is(.phase-3,.phase-4) :is(.map-key,.site-list,.piers) {display:none}
+
+.flight-panel:has(.river-chart,.bh-loading){max-width:880px;margin-inline:auto;padding:clamp(12px,1.6vw,22px)}
+.flight-panel:has(.river-chart,.bh-loading) :is(p,h2,fieldset,.controls){margin-block:6px;line-height:1.26}
+.flight-panel:has(.river-chart) .guardian-portrait{width:58px;float:right}
+.flight-panel:has(.river-chart) #boat-feedback{min-height:0;font-weight:730}
+.river-chart .water{height:clamp(254px,32svh,335px);isolation:isolate}
+.river-chart .water .piers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:9px;bottom:3%;left:2%;right:2%;width:auto}
+.river-chart .water .piers button.pier{max-width:100%;width:auto;font-size:clamp(.84rem,3.6vw,1.05rem);line-height:1.12;padding:5px 3px;min-height:47px;min-width:0;overflow-wrap:normal}
+.river-chart .water .ferry{bottom:30%;top:auto;width:clamp(77px,25%,148px);pointer-events:none}
+.river-chart .water .bh-chart-landmark{bottom:31%}
+.river-chart .water .bh-perch{bottom:37%;width:20%;max-width:112px}
+.river-chart:is(.phase-1,.phase-2) .bh-perch{display:none}
+.river-chart .bh-map-labels{gap:7px;top:3%}
+.river-chart .bh-map-labels span{font-size:clamp(.82rem,3.4vw,1rem);padding:6px 3px}
+.river-chart .bh-map-labels .selected-bank{background:#ffde85;outline:2px solid #53370e}
+.bh-flood .bh-map-labels span:last-child{background:#682f24;color:#fff4da}
+.bh-flood .water:before{position:absolute;content:'';inset:31% 0 0 64%;background:repeating-linear-gradient(168deg,#358bcb91 0 18px,#fff9 19px 20px);pointer-events:none}
+.bh-ticket{border:2px solid #cfab65;background:#fff1ce;padding:10px 12px;border-radius:15px;color:#173b3b}
+.bh-ticket fieldset{padding:0;border:0}.bh-ticket .choices,.bh-job .choices{display:flex;flex-wrap:wrap;gap:10px}
+.bh-ticket .choices button{flex:1;line-height:1.16}
+.bh-ticket .bh-pin{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.95rem}
+.bh-ticket .bh-pin button{min-height:42px;font-size:.9rem}
+.bh-ticket button.primary{width:100%;margin:5px 0}
+.flight-panel :is(.bh-ticket,.bh-loading,.river-chart,.controls) .wf-turn{outline:3px solid #ffc74f;outline-offset:1px}
+.flight-panel .river-chart .map-key{margin:10px 0}
+@media(max-width:560px){.flight-panel:has(.river-chart) .guardian-portrait,.bh-job legend{display:none}
+.flight-panel .bh-job .choices>button{flex:1;padding:4px 6px;font-size:.92rem}
+.flight-panel:has(.river-chart) #step-title{font-size:1.4rem}
+.flight-panel:has(.river-chart) .bh-job{margin:0}
+.river-chart .water .ferry{max-height:60px;object-fit:contain}
+}
+
+.river-chart .water .bh-chart-landmark{bottom:58%}
+.river-chart .water .ferry{bottom:29%;z-index:2}
+.river-chart .water .bh-map-labels span{pointer-events:auto;cursor:pointer}
+.bh-map-labels span{position:relative}
+.bh-map-labels span:after{content:'';position:absolute;left:50%;top:100%;height:32px;border-left:3px dashed #ffee8e;filter:drop-shadow(1px 1px 1px #47320a);pointer-events:none}
+.bh-flood .bh-map-labels span:last-child:after{display:none}
+.river-chart .water .bh-map-traveler{z-index:4}
+.river-chart.phase-0 .bh-chart-landmark{display:none}
+

@@ -1,0 +1,246 @@
+/* Adventure Atlas playfields. The illustrated scene remains the control surface. */
+.game-world:has(#quest) body{background:radial-gradient(ellipse at 30% 8%,#255560,transparent 74%),#0c242e}
+.quest-host{width:min(1100px,96%,159svh);margin:auto;padding:0;line-height:1.34}
+#quest{color:#fff5d7;--ink:#103a3d;font-family:"Avenir Next",Avenir,system-ui,sans-serif;--gold:#ffdb82;-webkit-user-select:none;user-select:none}
+#quest.dispatch{--ink:#18334a}
+#quest :is(h1,h2,p,small){margin:0;padding:0;color:inherit;font-family:inherit}
+#quest :is(h1,h2){font-weight:950;letter-spacing:-.045em;line-height:1.08}
+#quest h1{font-size:clamp(22px,3vw,35px)}#quest h2{font-size:clamp(22px,2.6vw,30px);outline:0}
+#quest button,#quest a,.qt-reset button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 16px/1.16 "Avenir Next",system-ui,sans-serif;touch-action:manipulation;border-radius:14px;min-height:48px;padding:11px 16px;border:1px solid #9ac8bc7d;background:#16474b;color:#fff5d7;text-decoration:none;cursor:pointer;box-shadow:0 3px #071d2399;transition:filter .15s}
+#quest :is(button,a):hover{filter:brightness(1.1)}
+#quest :is(button,a):focus-visible,.qt-reset button:focus-visible{outline:4px solid #ffa72e;outline-offset:3px}
+#quest button:active{filter:brightness(.9)}
+#quest .gold,#quest .blind,#quest .qt-exit{color:#47260a;background:linear-gradient(#fff4ad,#ffd466 53%,#ffb540);border:1px solid #c47a24;box-shadow:inset 0 2px #fff6ad,0 4px #9f561e,0 5px 9px #593b2330;font-weight:900;min-height:53px;font-size:17px}
+#quest .qt-exit{background:#14604e;color:#fff9d0;box-shadow:0 4px #063631;border:0}
+#quest .qt-top,#quest .qt-foot,#quest .progress,#quest .actions,#quest .console{display:flex;align-items:center;gap:12px}
+#quest .qt-top{min-height:81px}#quest .qt-top small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:850;color:#ace8dc}
+#quest .progress{margin-left:auto;gap:7px}#quest .progress i{width:19px;aspect-ratio:1;display:block;border:2px solid #769da1;border-radius:50%;background:#0b2a37}
+#quest .progress .got{background:#ffc259;box-shadow:inset 0 0 0 3px #ffec94;border-color:#ffe598}
+#quest .progress .now{border-color:white;background:#60ead3;box-shadow:0 0 9px #adf8eaa8,inset 0 0 0 3px #174745}
+#quest .cab{overflow:hidden;border:2px solid #f7cf7c;border-radius:25px;box-shadow:0 7px #061f2a,0 21px 42px #03182066}
+#quest .world{position:relative;isolation:isolate;overflow:hidden;height:clamp(368px,min(46vw,100svh - 340px),540px);background:#28625c;container-type:size}
+#quest .world:before,#quest .world:after{content:"";position:absolute;inset:0;background:url(../field-station.webp) center 50%/cover;z-index:-3}
+#quest .world:after{z-index:-2;background:linear-gradient(180deg,#052e454a,transparent 26%,#0d43332b 80%,#11353066);box-shadow:inset 0 0 35px #06272f6b}
+#quest .phase,#quest .path-tag,#quest .pot-tag,#quest .nib b,#quest .soil b{position:absolute;background:linear-gradient(#1c5553,#072d36);box-shadow:0 3px 7px #00211d66;border:1px solid #fcd58d;padding:7px 17px;border-radius:30px;font-size:16px;font-weight:850;color:#fff7d5;white-space:nowrap}
+#quest .phase{z-index:4;top:14px;left:16px}#quest .phase:before{content:"◆";color:#ffc652;margin-right:7px}
+#quest .team{position:absolute;width:29%;height:51%;left:0;bottom:11%;pointer-events:none;z-index:2;filter:drop-shadow(0 4px 2px #281c1385)}
+#quest .team .actor{position:absolute;bottom:0}#quest .viky-actor{width:min(84%,48cqh);left:18%}#quest .kiwi-actor{width:min(44%,28cqh);left:0}
+#quest .console{background:linear-gradient(120deg,#fffae5,#ffedb9);color:var(--ink);border-top:2px solid #f2c16e;justify-content:space-between;min-height:125px;padding:18px 23px;gap:16px}
+#quest .brief{flex:1 1 360px}#quest .brief p{font-size:17px;line-height:1.33;font-weight:600;margin-top:6px;max-width:66ch}
+#quest .actions{justify-content:center;gap:9px;flex-wrap:wrap;max-width:51%}#quest .actions:empty{display:none}
+#quest .qt-foot{margin:11px 0 4px;gap:10px}
+#quest .link{background:none;box-shadow:none;border:0;padding:5px;font-size:15px;text-decoration:underline;text-underline-offset:3px;color:#dfefe5}
+#quest .link:last-child{margin-left:auto}#quest button:disabled{opacity:.45;cursor:default}
+#quest .kit,#quest .choice,#quest .voice{background:linear-gradient(#feffef,#b9edda);color:var(--ink);border:2px solid #588775;box-shadow:0 3px #2e6055}
+#quest .kit{padding:8px 10px;touch-action:none}#quest .kit svg,#quest .path-tag svg{width:34px;height:34px}
+#quest .kit small{display:block;font-size:12px;margin-top:3px}
+#quest [aria-pressed=true]:is(.kit,.choice){background:#15504d;color:white;border-color:#ffbb36}
+#quest .qt-ghost{position:fixed;transform:translate(-50%,-70%);z-index:99;pointer-events:none;box-shadow:0 14px 18px #041b2377}
+#quest .voice{width:100%;text-align:left;font-size:15px;min-height:44px;padding:6px 12px}
+.qt-reset{max-width:min(420px,92vw);border:3px solid #edae47;border-radius:18px;background:#fff6d9;color:#173e42;padding:24px}
+.qt-reset::backdrop{background:#001f29b0}.qt-reset h2{margin:0}.qt-reset button:last-child{background:#994721}
+#quest .sparkles{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#quest .sparkles i{position:absolute;bottom:-10%;color:#fff4a1;text-shadow:0 1px 9px orange;font:34px Georgia;animation:qt-star 1.9s var(--wait) ease-out both}
+@keyframes qt-star{0%{opacity:0}20%{opacity:1}100%{bottom:98%;opacity:0;transform:rotate(200deg)}}
+#quest.busy .console{opacity:.72}#quest.busy button{pointer-events:none}
+/* Glasshouse */
+#quest .plants:before{content:"";position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(#fff7b0 0%,#cb843c 6%,#d89244 36%,#7f3d1b 38%,#e09348 41%,#733411 92%,#49210c);box-shadow:0 -6px 15px #49221a77;z-index:-1}
+#quest .plants{position:absolute;inset:0;isolation:isolate}
+#quest .pot-site{position:absolute;bottom:9%;height:79%;width:30%;left:47%;transform:translateX(-50%)}
+#quest .solo .pot-site{left:63%;height:85%}
+#quest .pot-site.p1{left:80%}
+#quest .pot{width:100%;height:100%;position:relative;display:block;padding:0;border:none;background:none;box-shadow:none}
+#quest .plant{height:100%;width:100%;display:block;overflow:visible;filter:drop-shadow(0 4px 4px #49250f70)}
+#quest .aim{outline:3px dashed #fff9a8;outline-offset:2px;background:#ffee7444}
+#quest .over{outline:5px solid #f9ffc6;background:#bdffbc88}
+#quest .pot-tag{top:-11%;left:50%;transform:translateX(-50%)}
+#quest .meters{display:flex;gap:3px;position:absolute;top:78%;left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap;font-weight:850;align-items:center;pointer-events:none}
+#quest .meters span{display:flex;align-items:center;gap:3px;border-radius:11px;padding:5px 6px;box-shadow:0 3px 6px #40220766;background:#efffeb;color:#13493b;border:1px solid #377959}
+#quest .meters .lack{background:#3e3543;color:#fff0c5;border:2px solid #ffba66}
+#quest .meters .lack svg{display:none}#quest .lack:before{content:'×';color:#ffb257}
+#quest .meters svg{width:21px;height:21px}
+#quest .path-tag{left:81%;top:29%;display:flex;align-items:center;gap:8px;white-space:normal;max-width:18%;background:#fff5d7;color:var(--ink);padding:6px 9px}
+#quest .path-tag svg{flex:none}
+#quest .supply{fill:none;stroke:#6ce6ff;stroke-width:9;stroke-dasharray:1 20;stroke-linecap:round;animation:qt-flow 1.6s linear infinite;filter:drop-shadow(0 1px 2px #124e55)}
+#quest .f1{stroke:#abffec;stroke-dasharray:14 20;stroke-width:6}#quest .f2{stroke:#fffc8b;stroke-dasharray:6 13;stroke-width:12;filter:drop-shadow(0 0 6px #ff9c04)}
+#quest .glow{stroke-width:13;filter:drop-shadow(0 0 5px white)}
+@keyframes qt-flow{to{stroke-dashoffset:-105}}
+#quest .motes{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 44%,#fffdd362,transparent 50%);pointer-events:none}
+#quest .sunrise .motes{z-index:4;animation:qt-day 1.15s both;background:linear-gradient(#2d185a,#ff7b41aa 70%,#ffe38f)}
+@keyframes qt-day{0%,100%{opacity:0}45%{opacity:.86}78%{background:#ffefac;opacity:.64}}
+#quest .bloom{transform-origin:50% 32%;animation:qt-grow .9s cubic-bezier(.2,.76,.44,1.36) both}
+@keyframes qt-grow{from{transform:scale(.03)}to{transform:scale(1)}}
+#quest .blind{position:absolute;left:63%;transform:translateX(-50%);top:6%;background:repeating-linear-gradient(105deg,#ffc25c 0 20px,#ffe89b 20px 40px);border:3px solid #fff6d8;box-shadow:0 5px #863b1e,0 0 16px #fff7ba;min-width:21%;font-size:20px}
+#quest .nib{position:absolute;left:22%;bottom:10%;width:12%;z-index:3;pointer-events:none}
+#quest .nib b{left:50%;top:93%;transform:translateX(-50%);font-size:14px;padding:1px 10px}
+#quest .bug{overflow:visible;width:100%;display:block;filter:drop-shadow(0 3px 2px #56320d88)}#quest .bug g{animation:qt-wiggle 1.15s ease-in-out infinite alternate;animation-delay:calc(var(--i,1)*-.2s)}
+@keyframes qt-wiggle{to{transform:translateY(-5px)}}
+#quest .fed{animation:qt-crawl 1.45s ease-out both} @keyframes qt-crawl{to{left:40%;bottom:28%}}
+#quest .soil{position:absolute;bottom:10%;left:37%;width:48%;height:34%;background:radial-gradient(ellipse at top,#bb814d,#693319 70%);border-radius:38% 38% 16px 16px;box-shadow:inset 0 10px #793915,0 5px #3d1e10,0 10px 16px #49301677}
+#quest .soil b{left:50%;top:58%;transform:translateX(-50%)}#quest .fallen{position:absolute;width:52%;bottom:22%;left:2%;transform:rotate(-20deg)}
+#quest .fungi{position:absolute;display:flex;bottom:62%;left:42%;width:52%;height:88%;align-items:end}
+#quest .fungi i{background:linear-gradient(100deg,#976240,#fff3c9,#bd945f);width:15%;margin:0 9%;height:74%;border-radius:36%;position:relative;transform-origin:bottom;animation:qt-grow 1.3s both}
+#quest .fungi i:nth-child(2){height:115%}#quest .fungi i:before{content:"";position:absolute;left:-79%;width:255%;height:52%;top:-22%;border-radius:90% 90% 24% 24%;background:radial-gradient(circle at 43% 22%,#ffb65f,#b44e1a 63%,#693718);box-shadow:0 5px #ffdf9e}
+#quest .dust{position:absolute;top:30%;left:40%;color:#fbd371;font-size:32px}
+
+/* A rain-washed harbor with a trail across the planks */
+#quest.dispatch .world:before{background-image:url(../dispatch-port.webp);background-position:center 62%}
+#quest.dispatch .world{height:clamp(405px,min(48vw,100svh - 336px),535px)}
+#quest.dispatch .world:after{background:linear-gradient(165deg,#143c5722,transparent 34%,#17324436 86%)}
+#quest.dispatch .team{width:25%;height:54%;bottom:5%;left:1%;z-index:3}
+#quest .ports{position:absolute;top:14%;left:3%;right:3%;display:grid;gap:5%;grid-template-columns:repeat(3,1fr)}
+#quest .port{display:flex;flex-direction:column;gap:0;justify-content:start;border-radius:15px;border:3px solid #f9d58a;overflow:hidden;padding:0;background:#153649;color:#fff8dd;box-shadow:0 5px #492a16,0 9px 15px #09132866}
+#quest .port img{width:100%;height:22cqh;object-fit:cover}#quest .port strong{font-weight:900;font-size:19px;margin-top:4px}#quest .port span{font-size:15px;padding-bottom:6px;color:#c6ede9;font-weight:650}
+#quest .port.maybe,#quest .port.chosen{box-shadow:0 0 0 4px #ffffe8,0 0 22px 7px #ffe337;background:#076963}
+#quest .port.chosen:after{content:"✓";position:absolute;right:4px;top:4px;border-radius:50%;background:#ffde79;color:#213931;font-weight:950;padding:5px 9px}
+#quest .port{position:relative;align-items:center}
+#quest .letter{position:absolute;bottom:4%;right:3%;background:repeating-linear-gradient(#fff3ce 0 26px,#e6dab6 26px 27px);color:#352719;padding:10px 16px 12px;border-radius:10px;border:2px solid #d2a161;box-shadow:0 4px #855325,0 12px 15px #2816017f;width:58%;z-index:2}
+#quest .letter b{font-family:Georgia,serif;font-style:italic;font-size:16px}
+#quest .quote{font:650 17px/1.19 'Avenir Next',system-ui,sans-serif;color:#282a2b;width:100%;justify-content:start;background:transparent;text-align:left;padding:6px;border:1.5px solid transparent;box-shadow:none;display:flex;align-items:center;gap:10px;min-height:43px;border-radius:8px;margin-top:3px}
+#quest button.quote{border-color:#c99246;background:#fffcf1}
+#quest .quote i{flex:none;background:#9c3c24;color:#fff9df;border-radius:50%;width:24px;height:24px;text-align:center;font-style:normal;line-height:24px;font-weight:900}
+#quest .quote.pinned,#quest .quote[aria-pressed=true]{background:#ffe18e;border-color:#935113}
+#quest .tracks{position:absolute;left:3%;width:94%;height:49%;top:47%;fill:none;stroke-dasharray:2 2;pointer-events:none}
+#quest .treasure{position:absolute;top:28%;transform:translate(-50%,-50%);color:#fff9df;font-weight:850;padding:3px 12px;background:#173748;border-radius:16px;z-index:2;white-space:nowrap}
+#quest .treasure img{width:84px;animation:qt-grow .7s both}#quest .treasure:has(img){background:radial-gradient(#ffffc8,#ffdf6588,transparent 68%)}
+@media(max-width:900px){
+#quest .actions{max-width:49%}#quest .path-tag{left:78%;max-width:21%;font-size:14px}
+#quest .meters span{flex-direction:column;font-size:13px;gap:0;padding:4px}
+#quest .letter{width:63%;right:2%;padding:6px 10px}
+#quest .quote{font-size:15px}#quest .port strong{font-size:17px}#quest .port span{font-size:14px}
+}
+@media(max-width:720px){
+.quest-host{width:calc(100% - 16px);min-width:0}
+#quest .qt-top{min-height:65px;gap:8px}#quest .qt-top small{font-size:10px}#quest .progress{gap:4px}#quest .progress i{width:12px}
+#quest .qt-top a{padding:6px 9px;min-height:43px;font-size:14px}
+#quest .cab{border-radius:18px}
+#quest .world{height:clamp(318px,46svh,428px)}
+#quest .phase{font-size:13px;top:10px;left:9px;padding:5px 11px}
+#quest .team{width:36%;bottom:12%}#quest .nib{left:26%;width:17%;bottom:11%}#quest .nib b{font-size:11px}
+#quest .solo .pot-site{height:73%;width:52%;left:67%;bottom:8%}
+#quest .path-tag{left:auto;right:7px;top:10px;padding:3px 7px;max-width:52%;font-size:12px;min-height:28px}#quest .path-tag svg{width:20px;height:20px}
+#quest .pot-tag{font-size:13px;top:-7%;padding:3px 10px}
+#quest .meters{gap:2px;top:77%}#quest .meters span{font-size:12px;line-height:1.1;padding:4px 5px}
+#quest .meters svg{width:16px;height:16px}
+#quest .blind{left:66%;top:17%;font-size:16px;white-space:nowrap;padding:6px 11px;min-height:44px}
+#quest .world:has(.twin) .team{width:25%;bottom:3%}
+#quest .world:has(.twin) .nib{left:44%;bottom:6%;width:14%}
+#quest .twin .pot-site{width:44%;height:61%;bottom:21%;left:26%}#quest .twin .p1.pot-site{left:74%}
+#quest .twin:before{height:31%}
+#quest .twin .meters{top:83%}
+#quest .console{display:block;min-height:0;padding:14px 13px 18px}
+#quest .brief p{font-size:16px;line-height:1.3}
+#quest .actions:not(:empty){margin-top:12px;max-width:100%;gap:8px}
+#quest .kit{gap:5px;flex:1;padding:6px 4px;font-size:15px}#quest .kit svg{width:27px;height:27px}
+#quest .actions .gold{flex:1 1 auto;min-height:47px;font-size:16px}
+#quest .choice{flex:1 1 40%;padding:6px 4px;font-size:15px;min-height:43px}
+#quest .soil{left:32%;width:66%;height:27%}#quest .soil b{font-size:13px;padding:5px 8px}
+#quest .qt-foot{gap:3px}#quest .link{font-size:14px}
+#quest.dispatch .world{height:clamp(398px,54svh,470px)}
+#quest.dispatch .team{bottom:46%;width:29%;height:27%;left:1%}
+#quest .ports{gap:3%;left:2%;right:2%;top:12%}
+#quest .port{border-width:2px;border-radius:9px}#quest .port img{height:15cqh}#quest .port strong{font-size:14px}#quest .port span{font-size:12px;text-align:center}
+#quest .letter{bottom:2%;width:96%;padding:5px 7px 8px}
+#quest .letter b{font-size:14px}#quest .quote{font-size:14px;gap:6px;padding:4px;min-height:44px;margin-top:2px}
+#quest .tracks{top:36%;height:17%}#quest .treasure{top:20%;font-size:13px}#quest .treasure img{width:48px}
+}
+@media(max-width:365px){#quest .progress{display:none}#quest .meters span{font-size:11px;padding:3px}
+#quest .port strong,#quest .port span{font-size:12px}#quest .port span{font-size:11px}#quest .quote{font-size:13px}#quest .phase{font-size:12px}#quest .path-tag{font-size:11px}}
+#quest.still *{animation:none!important;transition:none!important}
+#quest.still .actor{background-position-x:var(--viky-still,0%)}
+
+
+/* Keep the discovery and the actors on the same strip of dock. */
+#quest.dispatch .port img{object-position:50% 20%;height:19cqh}
+#quest .landmark{position:absolute;top:0;width:100%;height:19cqh;overflow:hidden}
+#quest .lm2:before{content:"";position:absolute;inset:0 0 70%;border-bottom:4px solid #773b20;background:repeating-linear-gradient(102deg,#ca4b28 0 11%,#fff1b4 11% 22%);box-shadow:0 5px 8px #68391b63}
+#quest .lm1:before{content:"";position:absolute;top:0;left:9%;width:30%;height:100%;background:radial-gradient(circle at 80% 57%,#ffda79 0 5%,transparent 6%),repeating-linear-gradient(90deg,#803914 0,#c47430 6%,#904016 20%);box-shadow:0 0 0 5px #532e15,inset 0 3px 13px #56230c}
+#quest .lm1:after{content:"";position:absolute;left:49%;width:43%;top:12%;height:63%;border:4px solid #763914;background:linear-gradient(90deg,transparent 47%,#763914 47% 54%,transparent 54%),linear-gradient(transparent 47%,#763914 47% 56%,transparent 56%)}
+#quest .lm0{background:repeating-linear-gradient(108deg,transparent 0 11px,#d5f3ffbf 11px 12px,transparent 13px 20px);animation:qt-rain 1s infinite linear}
+@keyframes qt-rain{to{background-position:-42px 0}}
+#quest .quote.read-next{background:#ffe698;border:2px solid #986122;box-shadow:0 2px #ad6b38}
+#quest.dispatch .team[data-grab]{pointer-events:auto;touch-action:none;cursor:grab}
+#quest .team.qt-ghost{width:130px;position:fixed;height:95px;bottom:auto;pointer-events:none}
+#quest .team.qt-ghost .actor{pointer-events:none}
+#quest.dispatch .team:before{content:"";position:absolute;inset:96% 2% -4%;background:#3923157a;filter:blur(4px);border-radius:50%}
+#quest .tracks{position:absolute;left:10%;top:auto;bottom:4%;height:30px;background:url(../prints.webp) left center/48px 42px repeat-x;filter:drop-shadow(0 2px 0 #423214) brightness(1.6);border-bottom:3px dashed #ffe17a;z-index:1}
+#quest.dispatch .letter{bottom:13%;width:61%}
+#quest.dispatch .team{width:21%;max-height:39%;bottom:5%;left:0}
+#quest.dispatch .team .viky-actor{max-width:41cqh}
+#quest.dispatch .team .kiwi-actor{max-width:20cqh}
+#quest.dispatch .world:has(.landed) .team{left:var(--place);transform:translateX(-50%)}
+#quest.dispatch .busy .letter,#quest.dispatch.busy .letter{opacity:.1;transition:opacity .28s}
+#quest.dispatch .world:has(.landed) .letter{bottom:2%;right:auto;left:2%;width:58%}
+#quest.dispatch .world:has(.landed) .team{left:81%}
+#quest.dispatch .world:has(.landed):has(.port0.chosen) .team{left:17%}
+#quest.dispatch .world:has(.landed):has(.port0.chosen) .letter{left:auto;right:2%}
+#quest.dispatch .world:has(.landed):has(.port1.chosen) .team{left:51%;width:15%}
+#quest.dispatch .world:has(.landed):has(.port1.chosen) .letter{left:1%;width:41%}
+#quest .treasure{z-index:1;top:23%}
+#quest.dispatch .world:has(.landed) .tracks{opacity:0}
+#quest .letter .quote{margin-top:2px}
+#quest .world:has(.quote:nth-of-type(3)) .letter{bottom:2%}
+#quest .world:has(.letter .quote+.quote+.quote) .letter{bottom:2%}
+#quest .team.west{transform:scaleX(-1)}
+@media(max-width:900px){
+ #quest .qt-top a{white-space:nowrap;flex:none}
+ #quest.dispatch .world{height:clamp(452px,56svh,515px)}
+ #quest.dispatch .port img,#quest .landmark{height:14cqh}
+ #quest.dispatch .team,#quest.dispatch .world:has(.landed):has(.port1.chosen) .team{width:min(25%,135px);bottom:43.5%;max-height:21cqh}
+ #quest.dispatch .team .viky-actor{max-width:19cqh}#quest.dispatch .team .kiwi-actor{max-width:10cqh}
+ #quest.dispatch .world:has(.landed) .letter,#quest.dispatch .world .letter,#quest.dispatch .world:has(.landed):has(.port1.chosen) .letter{bottom:1.5%;left:2%;right:auto;width:96%}
+ #quest.dispatch .letter{min-height:40%;max-height:41%;padding:5px 7px}
+ #quest.dispatch .world:after{background:linear-gradient(transparent 55%,#f8cb7f 55% 56%,#a66636 56% 57%,#6b3c20 57% 58%,transparent 58%)}
+ #quest .tracks{bottom:44%;height:27px}
+ #quest .treasure{top:18%}
+}
+@media(max-width:475px){
+ #quest .qt-top h1{font-size:clamp(17px,5vw,21px)}
+ #quest .qt-top{gap:6px}
+ #quest .qt-top a{font-size:13px;padding:4px 7px}
+ #quest .progress i{width:10px}
+ #quest .letter .quote{min-height:44px;font-size:14px;padding:3px 4px}
+}
+
+
+#quest .follow{position:absolute;border-radius:50%;width:64px;height:64px;background:#fffbda;border:3px solid #ffc14d;box-shadow:0 0 0 5px #fffbe77d,0 4px 10px #212a2d88;transform:translate(-50%,-50%);padding:7px}
+#quest .follow svg{width:100%;height:100%}
+#quest .follow0{left:50%;top:78%}#quest .follow1{left:89%;top:38%}#quest .follow2{left:26%;top:10%}
+#quest .pot-tag{pointer-events:none}
+#quest .installed{position:absolute;top:10%;left:0;right:0;display:flex;justify-content:center;gap:4px}
+#quest .installed i{font:800 13px system-ui;display:flex;align-items:center;flex-direction:column;padding:5px 9px;border-radius:13px;background:#fff7cc;color:#273427;box-shadow:0 3px #733a18;animation:qt-grow .35s both}
+#quest .installed svg{width:31px;height:31px}
+#quest .snack{position:absolute;left:53%;bottom:23%;width:12%;animation:qt-eat 1.8s 1s steps(4) forwards}
+@keyframes qt-eat{to{clip-path:inset(0 0 0 90%)}from{clip-path:inset(0 0 0 0)}}
+#quest .soil:has(.fungi) .fallen{transform:rotate(-20deg) scale(.4);transition:transform 1.3s}
+#quest .compost{position:absolute;bottom:7%;left:35%;width:62%;display:flex;gap:6%;height:62%;align-items:end}
+#quest .box{position:relative;display:block;width:47%;height:55%;background:linear-gradient(#573420 0 18%,#eebb66 18% 23%,#92542b 24%,#6b3016 60%,#b27339);border-radius:22% 22% 12px 12px;border:3px solid #ffd990;box-shadow:0 5px 6px #28150599}
+#quest .box[aria-pressed=true]{outline:5px solid #fff358;box-shadow:0 0 16px #fff59e}
+#quest .box[aria-pressed=true]:after{content:"✓";position:absolute;top:0;left:0;border-radius:50%;background:#ffe367;color:#194139;padding:6px 12px;font-size:20px}
+#quest .box .label{font-size:clamp(14px,2vw,18px);font-weight:900;position:absolute;bottom:17%;left:0;width:100%;text-align:center}
+#quest .apple{display:block;width:41%;aspect-ratio:1;position:absolute;bottom:85%;left:26%;border-radius:44% 50% 46% 41%;background:radial-gradient(circle at 30% 26%,#fff7af,#ff684b 15%,#ea2b10 42%,#921a15 70%,#fa7348);box-shadow:0 8px 9px #431a1077}
+#quest .apple:before{content:"";position:absolute;top:-18%;left:48%;width:7%;height:24%;background:#613e16;transform:rotate(14deg)}
+#quest .apple:after{content:"";position:absolute;top:-16%;left:50%;width:47%;height:24%;border-radius:0 100%;background:linear-gradient(18deg,#468e0f,#b2f255)}
+#quest .apple.eaten{transform-origin:bottom;transform:scale(.42);filter:sepia(.84) brightness(.7)}
+#quest .box .fungi{width:43%;height:65%;bottom:78%;left:57%}
+@media(max-width:720px){
+ #quest .compost{left:4%;width:92%;bottom:32%;height:48%}
+ #quest .world:has(.compost) .team{width:29%;bottom:3%}
+ #quest .world:has(.compost) .nib{bottom:7%;left:65%}
+ #quest .follow{height:52px;width:52px}
+ #quest .installed svg{width:22px;height:22px}
+ #quest .installed i{font-size:12px;padding:4px 6px}
+ #quest .installed{top:9%}
+ #quest .twin .pot-tag{top:-9%}
+ #quest .path-tag{max-width:47%}
+}
+
+#quest .port.chosen:after{content:"◆"}
+#quest .world:has(.treasure img) .port.chosen:after{content:"✓"}
+#quest .world:has(.treasure:not(:has(img))) .port.chosen{box-shadow:0 0 0 2px #562518}
+#quest .ports.revise .port:not(.chosen),#quest .letter.revise {box-shadow:0 0 0 3px #fffbd3,0 0 16px 6px #ffcf3c}
+#quest .letter.revise button.quote:not([aria-pressed=true]){border:2px solid #91652e;background:#fffcde}
+#quest .treasure{pointer-events:none}
+#quest.dispatch .team.qt-ghost[data-grab]{pointer-events:none}
+
+@media(min-width:901px){#quest .pot-site{bottom:7.5%}}

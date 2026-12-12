@@ -15,13 +15,13 @@ function ropePegs(marks, action, selected=[]) {
 function riggingBoard(s,model=false) {
   const q=s.lengths[s.active], matched=s.marks.filter(n=>n!==null).length;
   return '<div class="rope-bench"><b>Rigging ruler · meters</b><div class="rope-scale">'+
-     '<span class="sr">'+(s.aligned?'Left tip at zero. The right tip is '+q+' quarter-meter '+(q===1?'interval':'intervals')+' to the right.':'The left tip is past zero.')+'</span><span class="coil" style="--offset:'+(s.aligned?0:11)+'%;--length:'+(25*q)+'%"></span><div class="rope-ticks">'+lengths.map(t=>'<span>'+t+'</span>').join("")+'</div></div>'+
+     '<span class="sr">'+(s.aligned?'Left tip at zero. The right tip is '+q+' quarter-meter '+(q===1?'interval':'intervals')+' to the right.':'The left tip is past zero.')+'</span><span class="coil" data-aligned="'+!!s.aligned+'" style="--offset:'+(s.aligned?0:11)+'%;--length:'+(25*q)+'%"></span><div class="rope-ticks">'+lengths.map(t=>'<span>'+t+'</span>').join("")+'</div></div>'+
     (s.aligned?"":btn("align",0,model?"Line up the rope":"Slide rope to zero",'data-tool="handle"'))+
     ropePegs(s.marks,s.aligned&&matched<s.lengths.length?(model?"pin":"hang"):"")+
     '<small>'+matched+' of '+s.lengths.length+' ropes on the rack</small></div>';
 }
 function hangRopes(kind,title,lengthList) {
-  return {kind,title, instruction:"Slide the rope’s left tip to zero. Read its other tip, then hang a knot above that length.",
+  return {kind,title, instruction:s=>s.aligned?"Read the mark under the right tip. Tap that length on the rack to hang the knot.":"Tap Slide rope to zero. Start each measurement from the same mark.",
     work:["align","hang"],
     initial:()=>({lengths:[...lengthList],active:0,marks:lengthList.map(()=>null),aligned:false}),
     view:riggingBoard,
@@ -38,12 +38,12 @@ function rack(s,action) {
   return '<div class="rope-bench"><b>Ship’s rope rack</b>'+ropePegs(s.marks,action,s.clips)+
     '<small>'+ (s.removed?"One rope is now on the ferry.":"Every knot stands for one rope.")+'</small></div>';
 }
-const ropeExample={kind:"model",title:"Fit a line to the ferry",instruction:s=>s.aligned?"Read the far tip. Tap its peg to record this rope on the rack.":"Help Viky fit the ferry’s rigging. Slide the loose tip to zero to measure its length.",
+const ropeExample={kind:"model",title:"Fit a line to the ferry",instruction:s=>s.aligned?"Read the far tip. Tap its peg to record this rope on the rack.":"Help Viky fit the ferry’s rigging. Tap Line up the rope to put its left tip at zero.",
   work:["align","pin"],
   initial:()=>({active:0,lengths:[2],marks:[null],aligned:false}), view:s=>riggingBoard(s,true),
   act(s,a,v){if(a==="align"){s.aligned=true;return note("The far end touches ½. This rope is half a meter long.");}
     if(a==="pin"&&s.aligned){if(+v!==2)return wrong("Read the far rope tip at ½ meter.");s.marks[0]=2;return ok();}return {};},reward:"A knot above ½ means one half-meter rope. Another half-meter rope would stack on that same peg."};
-const difference={kind:"mission",title:"Size a spare line",instruction:"The rigger needs the difference between the shortest and longest ropes. Put one clip on each end of that gap.",
+const difference={kind:"mission",title:"Size a spare line",instruction:"The rigger needs the difference between the shortest and longest ropes. Tap the two pegs to clip the ends of that gap. Then cut a spare to fit.",
   work:["span"],
   initial:()=>({marks:[1,2,2,3],clips:[],answer:null}),view:s=>rack(s,"clip")+'<div class="rope-caliper" aria-label="Distance between clips">'+
     '<span class="caliper-line" style="left:'+((Math.min(...s.clips,4)-1)*25+12.5)+'%;width:'+(s.clips.length===2?Math.abs(s.clips[0]-s.clips[1])*25:0)+'%"></span>'+
@@ -85,10 +85,17 @@ function skyGrid(s,readOnly=false){
 }
 function route(kind,title,goal,buoys=[]){
   const [x,y]=goal;
-  return {kind,title,instruction:buoys.length?"Three lit buoys trace part of a rectangle. Tap the missing corner, then fly there to close the route.":"Start at (0, 0). The flight order is ("+x+", "+y+"). Tap your landing point, then launch the glider.",
+  return {kind,title,instruction:s=>s.marker&&!s.flown?"Check your marker at ("+s.marker.join(", ")+"). Tap Launch Viky to test "+(buoys.length?"the missing corner.":"the order ("+x+", "+y+")."):buoys.length?"Three lit buoys trace part of a rectangle. Tap the missing corner, then fly there to close the route.":"Start at (0, 0). The flight order is ("+x+", "+y+"). Tap your landing point, then launch the glider.",
     work:["launch"],
+    effect(main,s){
+      if(!s.flown||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      const img=main.querySelector(".iq-landing-glider"),grid=main.querySelector(".sky-board");
+      if(!img||!grid)return;
+      const [x,y]=s.flown,dx=grid.clientWidth*x/5,dy=grid.clientHeight*y/5;
+      img.animate([{translate:-dx+"px "+dy+"px"},{translate:"0px "+dy+"px",offset:x/(x+y||1)},{translate:"0px 0px"}],{duration:900,easing:"ease-in-out"});
+    },
     initial:()=>({marker:null,flown:null,buoys}),view:s=>skyGrid(s)+btn("launch",0,"Launch Viky",'data-tool="handle" '+(s.marker?"":"disabled")),
-    act(s,a,v){if(a==="point"){const [east,north]=v.split(",").map(Number);s.marker=[east,north];return note("Marker set. Launch when you’re ready.");}
+    act(s,a,v){if(a==="point"){const [east,north]=v.split(",").map(Number);s.marker=[east,north];s.flown=null;return note("Marker set. Launch when you’re ready.");}
       if(a==="launch"&&s.marker){s.flown=[...s.marker];if(x===s.marker[0]&&y===s.marker[1]){if(buoys.length)s.buoys=[...buoys,goal,buoys[0]];return ok();}
         return wrong(buoys.length?"The beacon needs opposite sides that line up. Trace the missing horizontal and vertical sides.":"Your trail shows "+s.marker[0]+" east and "+s.marker[1]+" north. Compare those moves to the flight order.");}return {};},
     reward:buoys.length?"The fourth buoy lights up. Opposite sides line up and the rescue route closes.":"Viky lands at ("+x+", "+y+"). The trail shows the east leg followed by the north leg."};

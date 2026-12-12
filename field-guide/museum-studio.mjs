@@ -1,5 +1,6 @@
 import { obsidianTrail as trade } from "./obsidian-trail.mjs?v=first-play-1";
-import { evidenceBench as assembly, onInstrument } from "./humanities-bench.mjs?v=first-play-3";
+import { evidenceDraft as assembly } from "./evidence-draft.mjs";
+import { onInstrument } from "./humanities-bench.mjs?v=first-play-3";
 import {installExhibit,marketCrossing} from './museum-installations.mjs?v=atlas-whole-1';
 import {esc,workedExample,btn,choices,miss,model,prop,say,slot,source,stage,tags,win} from './field-studio-tools.mjs?v=first-play-3';
 const links={
@@ -11,19 +12,21 @@ const links={
  inka:'https://americanindian.si.edu/inkaroad/engineering/video/bridge-qeswachaka.html',
  zemi:'https://americanindian.si.edu/exhibitions/infinityofnations/meso-carib/053753.html',taino:'https://higuayagua.com/?page_id=9',
  glass:'https://www.nps.gov/articles/000/hopewell-culture-obsidian.htm',travel:'https://www.nps.gov/teachers/classrooms/travel-or-trade.htm'};
-const archive=(name,text)=>source(name,text);
+const archive=(name,text,url)=>source(name,text,url);
 function label(kind,title,board,instruction,records,steps,reward){
  return assembly({kind,title,board,instruction,tool:{name:board,place:'Add to the '+(board.includes('drawer')?'drawer':'display'),hint:'Choose the evidence to add. Tap the display to place it, or drag it there.'},visual:s=>{
-   const recordsHtml=records.map(([name,text,url])=>archive(name,text,url)).join('');
+   const active = board==='Memorial reading table' && kind==='transfer' ? 1 : Math.min(s.step,records.length-1);
+   const cards=records.map(([name,text,url])=>archive(name,text,url));
+   const recordsHtml=s.delivered||records.length<2?cards.join(''):cards[active]+'<details class="mi-records"><summary>Compare the other record</summary>'+cards.filter((_,i)=>i!==active).join('')+'</details>';
    const exhibit=installExhibit(board,s,steps.length);
    return exhibit+(exhibit&&s.delivered?'<details class="mi-records"><summary>Reopen the source records</summary>'+recordsHtml+'</details>':recordsHtml);
- },steps,submit:'Set the exhibit label',reward,finishedWork:s=>{
+ },steps,submit:board.includes('drawer')?'File my archive entry':board.includes('Memorial')?'Set out the reading card':'Hang my finished label',reward,finishedWork:s=>{
     const title=board==="Memorial reading table"?"For the memorial reading table":board.includes("drawer")?"Argent’s archive entry":"Viky’s museum label";
     const parts=s.pins.map((choice,i)=>'<div><dt>'+esc(steps[i].slot)+'</dt><dd>'+esc(steps[i].options[choice])+'</dd></div>').join("");
-    return '<article class="museum-label"><strong>'+esc(title)+'</strong><dl>'+parts+'</dl></article>';
+    return '<article class="museum-label"><strong>'+esc(title)+'</strong><dl>'+parts+'</dl><small>Based on '+records.map(([name])=>esc(name)).join(' · ')+'</small></article>';
   }});
 }
-const nps=['Mesa Verde · National Park Service','Archaeologists document masonry rooms built in alcoves. Room sizes and arrangements vary among sites.',links.mesa];
+const nps=['Mesa Verde · National Park Service','Archaeologists found stone rooms in hollows in the cliffs. The rooms had different sizes and layouts.',links.mesa];
 const ipcc=['Indian Pueblo Cultural Center · Pueblo communities today','The 19 Pueblos of New Mexico are living communities with distinct histories and art traditions.',links.pueblo];
 function roomSketch(picked){
  return '<svg class="fs-board" viewBox="0 0 250 118" role="img" aria-label="Practice sketch: two adjoining rooms with a central doorway and stone blocks.">'+
@@ -33,10 +36,15 @@ function roomSketch(picked){
  '<rect x="125" y="61" width="26" height="34" fill="#42372c"/><path d="M108 30v64" stroke="#6d4b34" stroke-width="4"/>'+
  (picked!=null?'<rect x="'+[22,118,97][picked]+'" y="'+[39,54,29][picked]+'" width="'+[54,42,22][picked]+'" height="'+[46,47,70][picked]+'" rx="5" stroke="#fff5a1" stroke-width="5" fill="none"/>':'')+'</svg>';
 }
-const frame=stage('guided','Frame a visible room feature','Move a gold frame over part of the practice sketch. Choose a label you could support from that framed detail.',()=>({pick:null}),
- s=>prop('Curator’s magnifying frame',roomSketch(s.pick)),s=>choices('frame',[['0','Stone blocks'],['1','Doorway'],['2','Shared wall']],s.pick)+
- (s.pick==null?'':choices('caption',[['0','Blocks form the wall'],['1','There is an opening'],['2','The rooms share an edge'],['3','We know the builder’s name']],null)),
- (s,a,v)=>{if(a==='frame'&&[0,1,2].includes(+v)){s.pick=+v;return {};}if(a==='caption'&&s.pick!=null)return +v===s.pick?win():miss('Keep your frame. Which label describes what is actually inside it?');return {};},s=>['The frame and block label stay together.','The label marks the opening you framed.','The label points to the wall the two rooms share.'][s.pick]);
+function frameBoard(pick){
+  const markers=[["Stone blocks",18,43],["Doorway",58,70],["Shared wall",44,32]];
+  const buttons=markers.map(([name,x,y],i)=>'<button type="button" style="position:absolute;left:'+x+'%;top:'+y+'%;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none" data-move="frame" data-value="'+i+'" aria-label="Frame '+esc(name)+'" aria-pressed="'+(pick===i)+'"><span style="display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;border:2px solid #714a25;background:'+(pick===i?'#ffcf49':'#fff3cc')+';color:#392713;font-size:14px;font-weight:800">'+(i+1)+'</span></button>').join('');
+  return '<div class="exhibit-viewfinder" style="position:relative;max-width:35rem;margin:auto">'+roomSketch(pick)+buttons+'</div><p style="margin:.2rem 0;font-size:.87rem">1 · Stone blocks　2 · Doorway　3 · Shared wall</p>';
+}
+const frame=stage('guided','Frame a visible room feature','Touch a feature on the sketch to move the gold frame.',()=>({pick:null}),
+ s=>prop('Curator’s magnifying frame',frameBoard(s.pick)),s=>s.pick==null?'':'<p class="fs-prompt">Which caption fits your framed detail?</p>'+choices('caption',[['0','Blocks form the wall'],['1','There is an opening'],['2','The rooms share an edge'],['3','We know the builder’s name']],null),
+ (s,a,v)=>{if(a==='frame'&&[0,1,2].includes(+v)){s.pick=+v;return {};}if(a==='caption'&&s.pick!=null)return +v===s.pick?win():miss(+v===3?'The sketch shows stones and openings. A record naming the builder would help. Try a caption you can point to.':'Keep the frame in place. Choose a caption for the part inside it.');return {};},s=>['The frame and block label stay together.','The label marks the opening you framed.','The label points to the wall the two rooms share.'][s.pick]);
+frame.nextFocus=s=>s.pick==null?'button[data-move="frame"]':'button[data-move="caption"]';
 const curator={title:'The Curator’s Evidence',stops:[workedExample({
   title:"What does the doorway tell us?",purpose:"A visitor asks who built the rooms in this practice sketch. Help Viky show what the picture can tell us.",
   instrument:frame,
@@ -48,10 +56,10 @@ const curator={title:'The Curator’s Evidence',stops:[workedExample({
   ],
   result:"A picture can show a feature. A name or story needs evidence of its own.",nextLabel:"Frame your own detail"
 }),frame,
- label('transfer','Connect past and present','Gallery visitor desk','Choose which source supports each label. Keep a separate question open for a future contributor.',[nps,ipcc],
- [slot('Historic architecture','Which source can support the masonry-room label?',['Mesa Verde park record','Contemporary community overview'],0,'Look for the record describing rooms at the site.'),
- slot('Communities today','Which detail can you attribute to the contemporary account?',['Every community uses one style','The Cultural Center describes distinct Pueblo communities and art traditions'],1,'The Center describes variation across living communities.'),
- slot('Open question','What would a specific artist or community member be best placed to explain?',['What does this design mean to you?','Are all rooms the same size?','Which traditions would you like visitors to learn about?'],[0,2],'Choose a question that invites the contributor’s own perspective.')],
+ label('transfer','Connect past and present','Gallery visitor desk','Choose the record that backs up each label. Then pick a question to ask a visitor.',[nps,ipcc],
+ [slot('Historic architecture','Which record tells us about stone rooms?',['Mesa Verde park record','Pueblo communities today'],0,'Look for the record describing rooms at the site.'),
+ slot('Communities today','What does the Cultural Center tell us about Pueblo communities today?',['Every community uses one style','The Cultural Center describes distinct Pueblo communities and art traditions'],1,'The Center describes variation across living communities.'),
+ slot('Open question','Which question would you ask an artist about their own work?',['What does this design mean to you?','Are all rooms the same size?','Which traditions would you like visitors to learn about?'],[0,2],'Choose a question that invites the contributor’s own perspective.')],
  'A visitor can see which record supports the architecture label and which voice speaks about communities today.')]};
 const memorialRecords=[
  ['National Park Service · African Burial Ground','Colonial authorities restricted funeral gatherings to at most 12 people and barred burial at night. These rules limited how Africans could gather to mourn.',links.burial],
@@ -67,13 +75,13 @@ const memory={title:'A Memorial Label',stops:[workedExample({
   ],
   result:"Keep what the record says and what a person might tell you distinct.",nextLabel:"Prepare the memorial label"
 }),
- label('guided','Describe a restriction','Memorial reading table','Attach one documented detail to a respectful statement about how the rule limited mourning.',[memorialRecords[0]],
+ label('guided','Describe a restriction','Memorial reading table','Find the rule. Show visitors how it affected people gathering to remember someone who died.',[memorialRecords[0]],
  [slot('Source detail','Which rule concerns people gathering?',['The ground was outdoors','At most 12 could gather for a funeral'],1,'Find the rule that sets a limit on people.'),
  slot('Label','Which statement stays within that evidence?',['Officials restricted how many could gather to mourn.','The rule tells us how each family chose to mourn.'],0,'A gathering limit is documented. Individual feelings need their own accounts.')],'The label attributes the restriction to colonial authorities.'),
- label('transfer','Prepare a consultation card','Memorial reading table','Pair the record of community action with a question for descendant contributors.',memorialRecords,
+ label('transfer','Invite a family to share','Memorial reading table','Find how the community helped. Choose a question for families whose ancestors are buried here.',memorialRecords,
  [slot('Later account','Which detail belongs to the community-action record?',['Researchers alone made the later decisions','Descendants sought a voice in decisions'],1,'Read the later account describing what community members did.'),
  slot('Question to offer','Choose a question that leaves room for the person’s own perspective.',['How would you like visitors to remember this place?','Would you like to share something this label leaves out?','Why did every family think the same way?'],[0,1],'Ask without assuming how everyone feels.')],
- 'The attributed label and an open question are ready for community consultation.')]};
+ 'Your card names the source and invites families to share what matters to them.')]};
 const cultureSources=[
  ['2018 mug project · Myron Sarracino, Laguna Pueblo · Indian Pueblo Cultural Center','Sarracino describes choosing a Laguna rainbow design for his mug and teaching pottery in his village.',links.laguna],
  ['2025 exhibition · Sage Mountainflower · Indian Pueblo Cultural Center','The Center describes Mountainflower’s clothing collection drawing inspiration from black-on-black pottery associated with Maria and Julian Martinez of San Ildefonso Pueblo.',links.fashion]];
@@ -91,23 +99,23 @@ const culture={title:'A Living Community Label',stops:[workedExample({
  label('guided','Label one mug','Maker’s worktable','Keep a claim about this mug attached to this artist’s account.',[cultureSources[0]],
  [slot('Attribution','Who explains the choice?',['Myron Sarracino','The clothing exhibition curator'],0,'Use the source byline.'),
  slot('Supported detail','What did the artist choose for this mug?',['A pattern from the clothing exhibit','A Laguna rainbow design'],1,'Read about this particular mug.')],'The visitor can trace the detail to the maker.'),
- label('transfer','Pair two artists’ accounts','Comparison case','Clip one detail from each dated account, then choose a defensible comparison.',cultureSources,
+ label('transfer','Pair two artists’ accounts','Comparison case','Pick one detail from each year. Use the two details to compare the artists’ work.',cultureSources,
  [slot('2018 detail','Which detail belongs beside Sarracino’s account?',['Pottery classes in his village','A clothing runway'],0,'Keep the projects and dates distinct.'),
  slot('2025 detail','Which detail belongs in the exhibition account?',['A village pottery class','A clothing collection inspired by pottery'],1,'Identify the collection described in this source.'),
  slot('Comparison','Which comparison can these sources support?',['Both connect art to particular people and places.','They use different media: a mug and clothing.','The mug and the clothing come from one artist.'],[0,1],'These examples support a comparison between works, not a claim about everyone.')],
  'The case holds two named accounts and an interpretation that both can support.')]};
 const civicRecords=[['Government of Canada · Democracy in Canada','Canadian voters elect members of the House of Commons.',links.canada],['United States House of Representatives · The House Explained','U.S. voters elect members of the House of Representatives.',links.us]];
 function shipPlan(kind,fare,need){
- const fares=[fare,9],changed=need==='toll';return stage(kind,'Choose the market crossing','Viky has 10 tokens. Send the apple cart on the cheaper crossing. Tip: subtract the fare from 10 to see what stays in the purse.',
- ()=>({route:null,cost:null}),s=>prop('Market route chart',marketCrossing(s,fares)+'<div class="mi-market-order">'+archive('Market order',changed?'Market-day toll: the north fare rose from 6 to 10. Both landings fit the cart. Revise to the lower total fare.':'Choose the lower total fare. Both landings can take today’s cart.')+'</div>'+meterRoutes(fares,false)+'<div class="hm-purse" aria-label="Ten-token purse">'+Array.from({length:10},(_,i)=>'<i class="'+(s.cost!=null&&i<fares[s.cost]?'paid':'')+'">●</i>').join('')+'</div>'+tags(s.route!=null?['Route: '+['North','South'][s.route]]:[])),
- s=>s.arrived&&changed?source('A message for Viky','The crew wants to ask about the new toll. Who should receive its question about a public decision?')+choices('petition',[['0','The person collecting the toll'],['1','An elected local representative']],null):choices('route',[['0','North crossing'],['1','South crossing']],s.route)+ (s.route==null?'':choices('cost',fares.map((n,i)=>[String(i),'Spend '+n+' tokens']),s.cost)+btn('ship','','Run the apple ferry',s.cost==null?'disabled':'')),
+ const fares=[fare,9],changed=need==='toll';return stage(kind,changed?'Deliver the cart without stairs':'Choose the market crossing',changed?'The cart cannot climb steps. Find a ramp and pay a fare within Viky’s 10-token budget.':'Viky has 10 tokens. Send the apple cart on the cheaper crossing. Subtract its fare from 10 to find what stays in the purse.',
+ ()=>({route:null,cost:null}),s=>prop('Market route chart',marketCrossing(s,fares)+'<div class="mi-market-order">'+archive('Market order',changed?'Today the north landing has steps. Its cheap fare cannot get the cart up the steps. Find the route the cart can use.':'Choose the lower total fare. Both landings can take today’s cart.')+'</div>'+meterRoutes(fares,changed)+'<div class="hm-purse" aria-label="Ten-token purse">'+Array.from({length:10},(_,i)=>'<i class="'+(s.cost!=null&&i<fares[s.cost]?'paid':'')+'">●</i>').join('')+'</div>'+tags(s.route!=null?['Route: '+['North','South'][s.route]]:[])),
+ s=>s.arrived&&changed?source('A message for Viky','The crew wants a ramp at the cheaper landing. Who can bring that request to the council?')+choices('petition',[['0','The person collecting the toll'],['1','An elected local representative']],null):choices('route',[['0','North crossing'],['1','South crossing']],s.route)+ (s.route==null?'':choices('cost',fares.map((n,i)=>[String(i),'Spend '+n+' tokens']),s.cost)+btn('ship','','Run the apple ferry',s.cost==null?'disabled':'')),
  (s,a,v)=>{if(s.arrived&&changed){
    if(a!=='petition')return {};
-   if(v!=='1')return miss('The collector takes the posted fare. Who can speak for residents about changing the rule?');
+   if(v!=='1')return miss('The collector takes fares. Who represents residents when the council decides what to build?');
    s.sentQuestion=true;return win();
  }if(a==='route'&&[0,1].includes(+v)){s.route=+v;s.cost=null;return {};}if(a==='cost'&&s.route!=null){s.cost=+v;return {};}
- if(a==='ship'&&s.cost!=null){if(fares[s.cost]!==fares[s.route])return miss('Your proposed spending must match the selected crossing.');if(s.route!==(fares[0]<fares[1]?0:1))return miss(changed?'The toll changed the north fare. Compare the revised fares to keep more tokens for the crew.':'The shipment seeks the lower fare. Compare both totals.');s.arrived=true;return changed?say('The apples arrived. Send the crew’s question about the toll.'):win();}return {};},
- s=>'The cart reaches the market. The crew spends '+fares[s.route]+' tokens, leaving '+(10-fares[s.route])+'.'+(s.sentQuestion?' Viky forwards the crew’s toll question to its representative.':''));}
+ if(a==='ship'&&s.cost!=null){if(fares[s.cost]!==fares[s.route])return miss('Your proposed spending must match the selected crossing.');if(s.route!==(changed?1:fares[0]<fares[1]?0:1))return miss(changed?'The cart stops at the north steps. Keep your cargo and choose a landing with a ramp.':'The shipment seeks the lower fare. Compare both totals.');s.arrived=true;return changed?say('The apples arrived. Send the crew’s request for a ramp.'):win();}return {};},
+ s=>'The cart reaches the market. The crew spends '+fares[s.route]+' tokens, leaving '+(10-fares[s.route])+'.'+(s.sentQuestion?' Viky forwards the crew’s ramp request to its representative.':''));}
 function meterRoutes(fares,limited){return tags(['North · '+fares[0]+' tokens · '+(limited?'steps':'level landing'),'South · '+fares[1]+' tokens · ramp']);}
 const civic={title:'The Council Desk',stops:[workedExample({
   title:"Who gets to speak for voters?",purpose:"Help Viky answer a visitor comparing Canada and the United States. Start by comparing the same kind of decision in both places.",
@@ -120,11 +128,11 @@ const civic={title:'The Council Desk',stops:[workedExample({
   ],
   result:"Use both records to say exactly what is alike.",nextLabel:"Prepare the visitor’s comparison"
 }),
- label('guided','Prepare a council comparison','Council records','Use both records to make a comparison about the named chambers.',civicRecords,
+ label('guided','Prepare a council comparison','Council records','Check who voters elect in Canada and the United States. Then compare the two groups.',civicRecords,
  [slot('Canada','Which elected chamber does the Canadian source name?',['House of Commons','House of Representatives'],0,'Check the Canadian record.'),
  slot('United States','Which one appears in the U.S. record?',['House of Commons','House of Representatives'],1,'Use the United States record.'),
- slot('Comparison','What follows from both?',['Voters elect members of the named chambers.','The two elected chambers have the same name.'],0,'Compare only the feature both sources establish.')],'The council has a limited, supported civic comparison.'),
- shipPlan('mission',6,'cheapest'),shipPlan('transfer',10,'toll')]};
+ slot('Comparison','What is true in both countries?',['Voters elect members of the named chambers.','The two elected chambers have the same name.'],0,'Compare only the feature both sources establish.')],'The council has a limited, supported civic comparison.'),
+ shipPlan('mission',6,'cheapest'),shipPlan('transfer',6,'toll')]};
 const bridgeSources=[['Smithsonian National Museum of the American Indian · Q’eswachaka','Quechua communities make grass cord and combine cords into cables for the suspended crossing in Peru.',links.inka],
  ['UNESCO · Q’eswachaka renewal, inscribed 2013','Four Quechua-speaking communities take part in the annual renewal of the bridge across the Apurímac River.',links.bridge]];
 function cableWorkshop(){
@@ -148,10 +156,10 @@ const bridge={title:'The Woven Crossing',stops:[workedExample({
   result:"Small parts work together. Use what the communities do to build and explain the crossing.",nextLabel:"Operate the cable workshop"
 }),
  cableWorkshop(),
- label('transfer','Connect the crossing to its place','Canyon exhibit','Pin the gorge constraint and an attributed account of who maintains the Q’eswachaka.',bridgeSources,
+ label('transfer','Connect the crossing to its place','Canyon exhibit','Help visitors see why the bridge needs cables and who rebuilds it. Pick a detail, then add it to the display.',bridgeSources,
  [slot('Terrain','What does the design need to cross?',['A deep river gorge','A low, dry path'],0,'The bridge crosses the Apurímac River.'),
  slot('Design','What can span between the banks?',['A suspended cable crossing','A stairway ending at the water'],0,'Think about the open space between the two banks.'),
- slot('Maintenance','Which detail comes from the renewal account?',['One village renews it for the other three','Four communities participate in renewal'],1,'The account identifies collective work.')],
+ slot('Maintenance','Who works together to rebuild this bridge?',['One village renews it for the other three','Four communities participate in renewal'],1,'Look for how many communities rebuild the bridge together.')],
  'The exhibit links a suspended crossing to its setting and to the communities whose work renews it.')]};
 const caribSources=[['Smithsonian NMAI · Taíno ceramic figure, about 1200–1500 CE','The museum documents a ceramic figure of Deminán Caracaracol collected in Quisqueya, in what is now the Dominican Republic.',links.zemi],
  ['Higuayagua Taíno · community account today','Higuayagua describes its members’ Caribbean roots and its work sharing Taíno cultural continuity. This is the community’s own description.',links.taino]];
@@ -166,10 +174,10 @@ const caribbean={title:'Voices in a Caribbean Exhibit',stops:[workedExample({
   ],
   result:"Keep the date and the speaker attached to each account.",nextLabel:"Build the historical label"
 }),
- label('guided','Place the historical label','Island exhibit','Use the museum record to identify what the historical object establishes.',[caribSources[0]],
+ label('guided','Place the historical label','Island exhibit','Use the museum record to label the figure and say when it was made.',[caribSources[0]],
  [slot('Material','Which detail belongs to this object record?',['A present-day spoken language','A ceramic figure'],1,'Find the material the museum identified.'),
  slot('Time','Which label dates this object?',['About 1200–1500 CE','About 1500–1800 CE'],0,'Find the date for when the figure was made.')],'The historical label gives the museum’s material and date range.'),
- label('transfer','Set a two-voice label','Island exhibit','Choose an account for Taíno history and one for living Taíno perspectives. Give a contributor an open question.',caribSources,
+ label('transfer','Set a two-voice label','Island exhibit','Label the old figure. Find what the community says about its work today. Then choose a question to ask.',caribSources,
  [slot('Object evidence','Which claim can the historical record support?',['A ceramic Taíno figure is documented from Quisqueya.','The figure records Higuayagua’s work today.'],0,'Use the historical object for its own place and time.'),
  slot('Living voice','Which source can speak to Higuayagua’s current work?',['The museum record about the figure','Higuayagua’s own account'],1,'A community’s description provides a contemporary voice.'),
  slot('Question','What could you ask a contributor?',['Which part of this story would you like us to share?','What would you add about your community’s work today?','What does every Caribbean person believe?'],[0,1],'Invite a perspective without asking one person to speak for everyone.')],
@@ -186,15 +194,25 @@ const argent={title:'Argent’s Archive Desk',stops:[workedExample({
   ],
   result:"Choose a drawer by asking what the record actually says.",nextLabel:"Open Argent’s next ledger"
 }),
- label('guided','Open the practice ledger','Archive drawers','Sort the record and decide what would establish the later event.',[['Invented practice ledger','Monday: 4 baskets of apples loaded on the Dawn.']],
+ label('guided','Open the practice ledger','Archive drawers','What happened to the apples after loading? Sort what we know from what we still need to check.',[['Invented practice ledger','Monday: 4 baskets of apples loaded on the Dawn.']],
  [slot('Recorded','Which shelf label repeats a documented fact?',['A buyer ate the apples','Four baskets loaded'],1,'Read only what the ledger states.'),
  slot('Possible','Which label needs more evidence?',['The apples may have reached a market.','The boat’s name is Dawn.'],0,'Look for a proposed later event.'),
- slot('Research drawer','What would test that proposed sale?',['A market receipt naming this shipment','A drawing of the boat before loading'],0,'Seek an identifiable record linking the load to a later event.')],'The recorded entry, possible route and research question are filed separately.'),
- label('transfer','Open the obsidian archive','Provenance drawers','Apply the same method to an attributed historical record. Keep the unresolved part visible.',[obsRecord],
- [slot('Supported','Which claim is grounded in the NPS material evidence?',['Some Ohio artifacts contain obsidian traced to western sources.','The same trader took all the glass to Ohio.'],0,'Geological matching supports a material origin.'),
- slot('Uncertain','Which question is still open from the endpoint evidence alone?',['Is obsidian named in the record?','What exact route did a particular piece take?'],1,'Even a strong source match cannot trace every intermediate movement.'),
- slot('Research next','What could add evidence?',['A map showing the two endpoints again','A dated, sourced find between the endpoints'],1,'Look for a record linking a place and time to the material.')],
+ slot('Research drawer','What would show someone bought these apples?',['A market receipt naming this shipment','A drawing of the boat before loading'],0,'Find a record of a sale that names this load of apples.')],'The recorded entry, possible route and research question are filed separately.'),
+ label('transfer','Open the obsidian archive','Evidence drawers','Read the park record. Sort what it proves about the stone from what is still a mystery.',[obsRecord],
+ [slot('Supported','What do the stones tell the park researchers?',['Some Ohio artifacts contain obsidian traced to western sources.','The same trader took all the glass to Ohio.'],0,'Geological matching supports a material origin.'),
+ slot('Uncertain','We know where the stone started and ended. What is still a mystery?',['Is obsidian named in the record?','What exact route did a particular piece take?'],1,'Even a strong source match cannot trace every intermediate movement.'),
+ slot('Research next','What could help us trace the missing steps?',['A map showing the two endpoints again','A dated, sourced find between the endpoints'],1,'Look for a record linking a place and time to the material.')],
  'Argent keeps the documented origin, uncertain route and research lead in three separate drawers.')]};
+const newLedger=label('transfer','The undelivered sail','Evidence drawers','A visitor says the Dawn delivered a blue sail. Check the ship names on the ledger and receipt before you file that claim.',
+  [['Invented harbor ledger · Wednesday','One blue sail was loaded aboard the Dawn for Bay Dock.'],
+   ['Invented shop receipt · Thursday','One blue sail purchased at Bay Dock. Boat named on the receipt: Starling.']],
+  [slot('Recorded','Which record entry can Argent stand behind?',['A blue sail was loaded aboard the Dawn.','The Dawn sold its sail at Bay Dock.'],0,'The ledger records loading. The receipt names the Starling.'),
+   slot('Uncertain','What remains open?',['Was the Starling named on the receipt?','Did the Dawn deliver its blue sail?'],1,'Check the boat name on each record. The receipt does not identify the Dawn.'),
+   slot('Ask for a record','What evidence would answer the visitor?',['A painting of a blue sail','An arrival record naming the Dawn and its sail'],1,'Look for the ship, the sail and its arrival together.')],
+  'Argent records the loaded sail and keeps its arrival open. A receipt for a different ship cannot establish the Dawn’s delivery.');
+const previousArchive=argent.stops[2];
+argent.stops[2]={...newLedger,title:'Investigate the archive claim',instruction:s=>(s.caseId==='sail'?newLedger:previousArchive).instruction,initial:()=>({...newLedger.initial(),caseId:'sail'}),view:s=>(s.caseId==='sail'?newLedger:previousArchive).view(s),
+ act:(s,a,v)=>(s.caseId==='sail'?newLedger:previousArchive).act(s,a,v),reward:s=>s.caseId==='sail'?newLedger.reward:previousArchive.reward};
 export const historyStudio={curator,memory,culture,civic,bridge,caribbean,trade,'guardian-history':argent};
 
 // The ship, map pins and viewfinder each keep their controls attached to the instrument.
